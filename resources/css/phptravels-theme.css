@@ -319,3 +319,7 @@
 .umepata-site.is-home .site-header{position:fixed;inset:0 0 auto;background:transparent;border:0;box-shadow:none}
 .umepata-site.is-home .site-header.is-scrolled{background:#083E27;border-bottom:1px solid rgba(250,246,234,.10);box-shadow:0 8px 26px rgba(0,0,0,.16)}
 @media(max-width:900px){.umepata-site .header-inner{justify-content:space-between;gap:12px}.umepata-site .desktop-nav{display:none}.umepata-site .site-header{height:72px}.umepata-site .mobile-menu{margin-left:auto}}
+
+/* Inner pages retain normal document flow with the same solid sticky brand bar. */
+.umepata-site:not(.is-home) .site-header{position:sticky;top:0;background:#083E27;border-bottom:1px solid rgba(250,246,234,.10);box-shadow:0 5px 20px rgba(0,0,0,.10)}
+.umepata-site:not(.is-home) .nav-links-group{background:rgba(250,246,234,.08);border-color:rgba(250,246,234,.16);box-shadow:none}
