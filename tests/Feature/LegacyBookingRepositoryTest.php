@@ -135,6 +135,24 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->assertFalse($policy->update($readOnly, $booking));
     }
 
+    public function test_legacy_empty_string_permission_keys_grant_booking_access(): void
+    {
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'Admin',
+            'permissions' => json_encode(['bookings' => ['page_access' => '', 'edit' => '']]),
+        ]);
+
+        $admin = (new LegacyUser())->forceFill([
+            'user_type' => 'Admin', 'status' => '1', 'user_id' => 'admin-1',
+        ]);
+        $booking = (new FlightBooking())->forceFill($this->booking('FL-LEGACY-ROLE', 'customer-1', 'flights'));
+        $policy = new LegacyBookingPolicy();
+
+        $this->assertTrue($policy->viewAny($admin));
+        $this->assertTrue($policy->view($admin, $booking));
+        $this->assertTrue($policy->update($admin, $booking));
+    }
+
     private function booking(string $reference, string $userId, string $module): array
     {
         return [
