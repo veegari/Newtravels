@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\Schema;
+
 class HotelBooking extends LegacyBooking
 {
     protected $table = 'hotels_bookings';
@@ -20,7 +22,7 @@ class HotelBooking extends LegacyBooking
 
     public function setPnrAttribute(mixed $value): void
     {
-        $column = \\Illuminate\\Support\\Facades\\Schema::hasColumn($this->getTable(), 'booking_pnr')
+        $column = Schema::hasColumn($this->getTable(), 'booking_pnr')
             ? 'booking_pnr'
             : 'pnr';
 
