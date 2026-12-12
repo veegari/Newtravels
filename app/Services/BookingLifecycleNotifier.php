@@ -35,7 +35,8 @@ class BookingLifecycleNotifier
             }
             $email = trim((string) ($booking?->email ?? (is_array($userData) ? ($userData['email'] ?? '') : '')));
             if ($email === '' && $booking) {
-                $email = trim((string) DB::table('users')->where('user_id', $booking->user_id)->value('email'));
+                $ownerColumn = in_array($module, ['tours', 'cars'], true) ? 'id' : 'user_id';
+                $email = trim((string) DB::table('users')->where($ownerColumn, $booking->user_id)->value('email'));
             }
             if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 return;
