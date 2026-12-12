@@ -29,7 +29,7 @@ class LegacyBookingPolicy
 
         if ($user->user_type === 'Customer') {
             $ownerId = in_array($booking->getTable(), ['tours_bookings', 'cars_bookings'], true)
-                ? $user->getKey()
+                ? ($user->getKey() ?? $user->user_id)
                 : $user->user_id;
 
             return $ownerId !== null && (string) $booking->user_id === (string) $ownerId;
