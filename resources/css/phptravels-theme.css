@@ -346,3 +346,9 @@
 .umepata-site .site-header.is-scrolled .nav-account-group .header-cta{background:#F38C2B;border-color:#F38C2B;color:#083E27!important}
 .umepata-site .site-header.is-scrolled .nav-account-group .header-cta span{color:#083E27}
 @media(max-width:900px){.umepata-site .site-header,.umepata-site .site-header.is-scrolled{height:70px}.umepata-site .header-inner{width:calc(100% - 28px)}.umepata-site .site-brand .site-logo{width:140px;height:46px}.umepata-site .desktop-nav{display:none}}
+
+
+/* Requested translucent cream hover state for the two glass navigation links. */
+.umepata-site .nav-links-group a{background:transparent;color:#FAF6EA;transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+.umepata-site .nav-links-group a:hover,.umepata-site .nav-links-group a:focus-visible{background:rgba(250,246,234,.24);color:#FAF6EA;box-shadow:inset 0 0 0 1px rgba(250,246,234,.12)}
+.umepata-site .site-header.is-scrolled .nav-links-group a:hover,.umepata-site .site-header.is-scrolled .nav-links-group a:focus-visible{background:rgba(250,246,234,.20);color:#FAF6EA}
