@@ -35,20 +35,24 @@
                 </nav>
             </details>
             <nav class="desktop-nav" aria-label="Main navigation">
-                <a href="#services">Explore</a>
-                <a href="#why-us">Why book with us</a>
-                @auth
-                    @if (auth()->user()->user_type !== 'Customer')
-                        <a href="{{ route('admin.bookings.index') }}">Manage bookings</a>
+                <div class="nav-links-group">
+                    <a href="#services">Explore</a>
+                    <a href="#why-us">Why book with us</a>
+                </div>
+                <div class="nav-account-group">
+                    @auth
+                        @if (auth()->user()->user_type !== 'Customer')
+                            <a href="{{ route('admin.bookings.index') }}">Manage bookings</a>
+                        @else
+                            <a href="{{ route('customer.bookings') }}">My bookings</a>
+                        @endif
+                        <a href="{{ route('customer.dashboard') }}">My account</a>
+                        <form method="POST" action="{{ route('customer.logout') }}">@csrf<button class="header-cta header-cta-light" type="submit">Sign out</button></form>
                     @else
-                        <a href="{{ route('customer.bookings') }}">My bookings</a>
-                    @endif
-                    <a href="{{ route('customer.dashboard') }}">My account</a>
-                    <form method="POST" action="{{ route('customer.logout') }}">@csrf<button class="header-cta header-cta-light" type="submit">Sign out</button></form>
-                @else
-                    <a href="{{ route('login') }}">Sign in</a>
-                    <a class="header-cta" href="{{ route('customer.signup') }}">Create account <span aria-hidden="true">↗</span></a>
-                @endauth
+                        <a href="{{ route('login') }}">Sign in</a>
+                        <a class="header-cta" href="{{ route('customer.signup') }}">Create account <span aria-hidden="true">↗</span></a>
+                    @endauth
+                </div>
             </nav>
         </div>
     </header>
@@ -130,6 +134,15 @@
             </div>
         </div>
     </footer>
+    <script>
+        (() => {
+            const header = document.querySelector('.site-header');
+            if (!header) return;
+            const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
+            updateHeader();
+            window.addEventListener('scroll', updateHeader, { passive: true });
+        })();
+    </script>
     @livewireScripts
     @fluxScripts
     @stack('scripts')
