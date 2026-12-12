@@ -29,6 +29,9 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Create public storage symlink
+        run: php artisan storage:link --force
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

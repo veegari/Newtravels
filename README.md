@@ -15,28 +15,29 @@ This repository is the Laravel application for Umepata. It replaces the former P
 
 The application uses Laravel Cloud's injected `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` variables. Keep credentials in the Cloud environment; never commit them.
 
-**Database safety:** do not run `php artisan migrate`, `migrate:fresh`, seeders, or destructive schema commands against the connected database without an explicit, separately approved database change. The transfer itself does not alter the database. CI tests are configured for an isolated in-memory SQLite database.
+**Database safety:** the transfer did not execute migrations, seeders, schema changes, resets or writes against the connected database. Do not run `php artisan migrate`, `migrate:fresh`, seeders or destructive schema commands against the connected database without a separately approved database change. CI tests are configured for an isolated in-memory SQLite database.
 
 ## Local development
 
 ```sh
 composer install
-npm install
+npm ci
 cp .env.example .env
 php artisan key:generate
 npm run dev
 ```
 
-Set a disposable local database before running tests. The test suite uses SQLite in memory by default.
+Set a disposable local database before running tests.
 
-## Build
+## Build and deployment
 
 ```sh
 npm run build
-composer test
+php artisan storage:link --force
+php artisan test
 ```
 
-Composer's post-autoload hook creates or refreshes the public storage symlink. Inventory images are stored on Laravel's public disk under `storage/app/public`.
+Inventory images are stored on Laravel's public disk under `storage/app/public`. Ensure the deployment process creates or refreshes the public storage symlink.
 
 ## Supplier and payment integrations
 
