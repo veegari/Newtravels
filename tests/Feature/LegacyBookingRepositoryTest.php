@@ -141,6 +141,19 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->assertFalse($policy->update($editOnly, $otherBooking));
     }
 
+    public function test_customer_policy_matches_numeric_owners_for_tours_and_cars(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'id' => 42, 'user_type' => 'Customer', 'status' => '1', 'user_id' => 'customer-1',
+        ]);
+        $tour = (new TourBooking())->forceFill(['user_id' => '42']);
+        $car = (new CarBooking())->forceFill(['user_id' => '42']);
+        $policy = new LegacyBookingPolicy();
+
+        $this->assertTrue($policy->view($customer, $tour));
+        $this->assertTrue($policy->view($customer, $car));
+    }
+
     public function test_explicit_false_booking_permissions_are_not_granted(): void
     {
         LegacyUserRole::query()->forceCreate([
