@@ -28,7 +28,11 @@ class LegacyBookingPolicy
         }
 
         if ($user->user_type === 'Customer') {
-            return (string) $booking->user_id === (string) $user->user_id;
+            $ownerId = in_array($booking->getTable(), ['tours_bookings', 'cars_bookings'], true)
+                ? $user->getKey()
+                : $user->user_id;
+
+            return $ownerId !== null && (string) $booking->user_id === (string) $ownerId;
         }
 
         return $this->hasBookingPermission($user, 'page_access');
