@@ -30,12 +30,14 @@ class LegacyBookingRepository
      *
      * @return Collection<int, LegacyBooking>
      */
-    public function forCustomer(string|int $userId): Collection
+    public function forCustomer(LegacyUser|string|int $customer): Collection
     {
         return collect(self::MODULES)
-            ->flatMap(fn (string $model): Collection => $model::query()
-                ->forCustomer($userId)
-                ->get())
+            ->flatMap(function (string $model, string $module) use ($customer): Collection {
+                return $model::query()
+                    ->forCustomer($this->ownerIdFor($module, $customer))
+                    ->get();
+            })
             ->sortByDesc(fn (LegacyBooking $booking) => [
                 $booking->booking_date,
                 $booking->getKey(),
@@ -48,7 +50,7 @@ class LegacyBookingRepository
      *
      * @throws ModelNotFoundException
      */
-    public function findForCustomer(string $module, string $reference, string|int $userId): LegacyBooking
+    public function findForCustomer(string $module, string $reference, LegacyUser|string|int $customer): LegacyBooking
     {
         $model = self::MODULES[$module] ?? null;
 
@@ -57,9 +59,31 @@ class LegacyBookingRepository
         }
 
         return $model::query()
-            ->forCustomer($userId)
+            ->forCustomer($this->ownerIdFor($module, $customer))
             ->withReference($reference)
             ->firstOrFail();
+    }
+
+    /**
+     * The legacy schema is inconsistent: hotel/flight bookings store the
+     * public users.user_id string, while tour/car bookings store users.id.
+     * Keep that distinction at the repository boundary.
+     */
+    public function ownerIdFor(string $module, LegacyUser|string|int $customer): string
+    {
+        if (! isset(self::MODULES[$module])) {
+            throw (new ModelNotFoundException())->setModel(LegacyBooking::class);
+        }
+
+        if (! $customer instanceof LegacyUser) {
+            return (string) $customer;
+        }
+
+        if (in_array($module, ['tours', 'cars'], true) && $customer->getKey() !== null) {
+            return (string) $customer->getKey();
+        }
+
+        return (string) $customer->user_id;
     }
 
     /**
