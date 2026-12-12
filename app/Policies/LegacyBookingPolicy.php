@@ -63,9 +63,18 @@ class LegacyBookingPolicy
 
         $permissions = json_decode($rawPermissions);
 
-        return is_object($permissions)
-            && isset($permissions->bookings)
-            && is_object($permissions->bookings)
-            && ($permissions->bookings->{$permission} ?? false) === true;
+        if (! is_object($permissions)
+            || ! isset($permissions->bookings)
+            || ! is_object($permissions->bookings)
+            || ! property_exists($permissions->bookings, $permission)) {
+            return false;
+        }
+
+        // The legacy roles table stores granted permissions as empty strings,
+        // not booleans. Match the legacy permission-key semantics while still
+        // rejecting explicit false/null values.
+        $value = $permissions->bookings->{$permission};
+
+        return $value !== false && $value !== null;
     }
 }
