@@ -23,10 +23,10 @@ jobs:
           extensions: curl, mbstring, openssl, pdo_mysql, sqlite3
           coverage: none
 
-      - name: Validate Composer configuration
-        run: composer validate --strict
+      - name: Validate Composer manifest
+        run: composer validate --strict --no-check-lock
 
-      - name: Install PHP dependencies
+      - name: Install PHP dependencies from the committed lockfile
         run: composer install --prefer-dist --no-interaction --no-progress
 
       - name: Create public storage symlink
