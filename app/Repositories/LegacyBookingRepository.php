@@ -6,6 +6,7 @@ use App\Models\CarBooking;
 use App\Models\FlightBooking;
 use App\Models\HotelBooking;
 use App\Models\LegacyBooking;
+use App\Models\LegacyUser;
 use App\Models\TourBooking;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
