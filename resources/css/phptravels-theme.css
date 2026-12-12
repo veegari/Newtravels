@@ -1,0 +1,93 @@
+/* PHPTRAVELS-inspired storefront theme, adapted for the Laravel application. */
+.umepata-site { --pt-blue:#1765e8; --pt-blue-dark:#0f53c7; --pt-ink:#172033; --pt-muted:#64748b; --pt-line:#e4e9f0; --pt-navy:#0b1220; background:#f7f9fc; color:var(--pt-ink); }
+.umepata-site .site-container { width:min(1240px,calc(100% - 48px)); }
+.umepata-site .site-header { height:78px; background:#fff; border-bottom:1px solid var(--pt-line); box-shadow:0 3px 18px rgba(23,32,51,.05); }
+.umepata-site .brand-symbol { background:var(--pt-blue); color:#fff; border-radius:11px; }
+.umepata-site .brand-copy strong { color:#172033; }
+.umepata-site .brand-copy small { color:#718096; }
+.umepata-site .desktop-nav { gap:8px; color:#263247; }
+.umepata-site .desktop-nav>a { padding:11px 13px; border-radius:9px; }
+.umepata-site .desktop-nav>a:hover { color:var(--pt-blue); background:#eef5ff; }
+.umepata-site .header-cta { background:var(--pt-blue); border:1px solid var(--pt-blue); border-radius:999px; padding:12px 19px; }
+.umepata-site .header-cta span { color:#fff; }
+.umepata-site .header-cta-light { color:#263247!important; background:#fff; border-color:#dce3ed; }
+.umepata-site.is-home .site-header { position:absolute; inset:0 0 auto; z-index:30; background:transparent; border-color:transparent; box-shadow:none; }
+.umepata-site.is-home .brand-symbol { background:#fff; color:var(--pt-blue); }
+.umepata-site.is-home .brand-copy strong,.umepata-site.is-home .brand-copy small { color:#fff; }
+.umepata-site.is-home .desktop-nav { color:#fff; }
+.umepata-site.is-home .desktop-nav>a { color:#fff; }
+.umepata-site.is-home .desktop-nav>a:hover { color:#fff; background:rgba(255,255,255,.14); }
+.umepata-site.is-home .header-cta { background:#fff; color:var(--pt-blue)!important; border-color:#fff; }
+.umepata-site.is-home .header-cta span { color:var(--pt-blue); }
+.umepata-site .home-hero { min-height:570px; background:#164e91 url('/assets/img/hotel.jpg') center 48%/cover no-repeat; }
+.umepata-site .home-hero:before { content:""; position:absolute; inset:0; background:linear-gradient(112deg,rgba(8,24,52,.82),rgba(12,66,130,.48) 58%,rgba(8,24,52,.64)); }
+.umepata-site .hero-content { min-height:570px; display:flex; align-items:center; padding-top:100px; padding-bottom:110px; }
+.umepata-site .hero-copy { max-width:760px; padding:0; }
+.umepata-site .hero-copy .eyebrow { color:rgba(255,255,255,.82); }
+.umepata-site .hero-copy h1 { color:#fff; font-size:clamp(42px,5.4vw,64px); letter-spacing:-2.7px; margin:18px 0 14px; }
+.umepata-site .hero-copy h1 em { color:#fff; }
+.umepata-site .hero-lead { max-width:650px; color:rgba(255,255,255,.9); font-size:17px; }
+.umepata-site .hero-points { color:#fff; }
+.umepata-site .hero-points b { color:#fff; background:rgba(255,255,255,.2); }
+.umepata-site .hero-link { color:#fff!important; border-color:rgba(255,255,255,.65); }
+.umepata-site .hero-link span { color:#fff; }
+.umepata-site .hero-art,.umepata-site .hero-orb,.umepata-site .hero-bottom-line { display:none!important; }
+.umepata-site .search-section { position:relative; z-index:5; margin-top:-88px; padding:0 0 38px; background:transparent; }
+.umepata-site .search-intro { display:none; }
+.umepata-site .search-panel { padding:18px; border:1px solid rgba(228,233,240,.9); border-radius:19px; background:#fff; box-shadow:0 18px 55px rgba(10,24,48,.18); }
+.umepata-site .search-tabs { display:flex; flex-wrap:wrap; gap:6px; padding:6px; margin-bottom:14px; border-radius:13px; background:#f2f5f9; }
+.umepata-site .search-tab { min-height:45px; padding:10px 20px; border:0; border-radius:10px; background:transparent; color:#526176; font-size:14px; font-weight:700; }
+.umepata-site .search-tab.is-active { color:var(--pt-blue); background:#fff; box-shadow:0 2px 9px rgba(23,32,51,.09); }
+.umepata-site .search-tab span { margin-right:7px; font-size:17px; }
+.umepata-site .search-content { padding:4px 3px 2px; }
+.umepata-site .search-fields { gap:10px; }
+.umepata-site .search-field { min-width:0; padding:10px 12px; border:1px solid #dce3ed; border-radius:11px; background:#fff; }
+.umepata-site .search-field:focus-within { border-color:#8db5fa; box-shadow:0 0 0 3px rgba(23,101,232,.1); }
+.umepata-site .search-field>span { color:#65748a; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.umepata-site .search-field input,.umepata-site .search-field select { min-height:27px; color:#172033; font-size:14px; }
+.umepata-site .search-submit { min-height:49px; padding:0 23px; border:0; border-radius:11px; background:var(--pt-blue); color:#fff; font-size:14px; font-weight:750; }
+.umepata-site .search-submit:hover { background:var(--pt-blue-dark); }
+.umepata-site .search-submit span { color:#fff; }
+.umepata-site .search-hint,.umepata-site .search-feedback { color:#718096; }
+.umepata-site .search-assurance { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 28px; margin-top:16px; color:#64748b; font-size:12px; font-weight:650; }
+.umepata-site .services-section { padding:62px 0 90px; background:#f7f9fc; }
+.umepata-site .eyebrow-dark { color:var(--pt-blue); }
+.umepata-site .section-heading h2,.umepata-site .confidence-inner h2,.umepata-site .closing-inner h2 { color:#172033; }
+.umepata-site .service-card { border-color:var(--pt-line); border-radius:16px; box-shadow:0 6px 22px rgba(23,32,51,.05); }
+.umepata-site .service-card:hover { box-shadow:0 14px 30px rgba(23,32,51,.11); }
+.umepata-site .site-footer { background:#0b1220; color:#fff; }
+.umepata-site .site-footer .brand-copy strong,.umepata-site .site-footer .brand-copy small { color:#fff; }
+.umepata-site .site-footer .brand-symbol { background:var(--pt-blue); color:#fff; }
+.umepata-site .footer-main h3 { color:#fff; }
+.umepata-site .footer-main p,.umepata-site .footer-main a,.umepata-site .footer-main span,.umepata-site .footer-bottom { color:#aab5c5; }
+.umepata-site .footer-main a:hover { color:#fff; }
+.umepata-site .results-hero { background:linear-gradient(115deg,#0c2d5d,#1765e8); color:#fff; }
+.umepata-site .results-hero h1,.umepata-site .results-hero p,.umepata-site .results-back { color:#fff; }
+.umepata-site .results-content { padding-top:38px; padding-bottom:70px; }
+.umepata-site .result-card,.umepata-site .detail-main,.umepata-site .detail-sidebar { border-color:var(--pt-line); border-radius:16px; box-shadow:0 6px 22px rgba(23,32,51,.05); }
+.umepata-site .results-primary { border-radius:10px; background:var(--pt-blue); }
+.umepata-site .results-primary:hover { background:var(--pt-blue-dark); }
+.umepata-site .result-availability { color:#1765a5; }
+.umepata-site .detail-sidebar h2,.umepata-site .detail-copy h2 { color:#172033; }
+.umepata-site .site-alert { border-radius:10px; }
+@media(max-width:991.98px) {
+ .umepata-site.is-home .site-header { height:70px; }
+ .umepata-site.is-home .mobile-menu summary { border-color:rgba(255,255,255,.55); }
+ .umepata-site.is-home .mobile-menu summary span { background:#fff; }
+ .umepata-site.is-home .mobile-menu-panel { background:#fff; }
+ .umepata-site .home-hero,.umepata-site .hero-content { min-height:520px; }
+ .umepata-site .hero-content { padding-top:110px; padding-bottom:125px; }
+ .umepata-site .search-section { margin-top:-95px; }
+ .umepata-site .search-panel { padding:12px; }
+ .umepata-site .search-tabs { overflow-x:auto; flex-wrap:nowrap; }
+ .umepata-site .search-tab { white-space:nowrap; padding-inline:14px; }
+}
+@media(max-width:640px) {
+ .umepata-site .site-container { width:calc(100% - 30px); }
+ .umepata-site .hero-copy h1 { font-size:40px; letter-spacing:-1.8px; }
+ .umepata-site .hero-points { gap:8px 14px; }
+ .umepata-site .search-fields { grid-template-columns:1fr 1fr; }
+ .umepata-site .search-submit { width:100%; }
+ .umepata-site .section-heading { display:block; }
+ .umepata-site .section-heading>p { margin-top:14px; }
+}
