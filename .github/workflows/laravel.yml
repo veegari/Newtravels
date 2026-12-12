@@ -61,3 +61,40 @@ jobs:
           test -f routes/web.php
           test -f app/Http/Controllers/TravelSearchController.php
           test -f resources/views/travel/search.blade.php
+
+  sync-legacy-media:
+    if: github.event_name == 'push' && github.event.head_commit.message != 'Import legacy inventory image files'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the preserved legacy media source
+        uses: actions/checkout@v4
+        with:
+          repository: veegari/travels
+          ref: laravel-migration
+          path: .legacy-source
+
+      - name: Copy legacy inventory images into Laravel public storage paths
+        run: |
+          mkdir -p public/uploads public/assets/img
+          cd .legacy-source
+          find uploads -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) -print0 | xargs -0 -r -I{} cp --parents "{}" ../public/
+          cp assets/img/hotel.jpg ../public/assets/img/hotel.jpg
+          cp assets/img/umepata-logo.png ../public/assets/img/umepata-logo.png
+          cp assets/img/favicon.png ../public/assets/img/favicon.png
+
+      - name: Commit legacy inventory images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/uploads public/assets/img
+          if git diff --cached --quiet; then
+            echo "Legacy media is already synchronized."
+            exit 0
+          fi
+          git commit -m "Import legacy inventory image files"
+          git push
