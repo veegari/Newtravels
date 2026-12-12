@@ -323,3 +323,26 @@
 /* Inner pages retain normal document flow with the same solid sticky brand bar. */
 .umepata-site:not(.is-home) .site-header{position:sticky;top:0;background:#083E27;border-bottom:1px solid rgba(250,246,234,.10);box-shadow:0 5px 20px rgba(0,0,0,.10)}
 .umepata-site:not(.is-home) .nav-links-group{background:rgba(250,246,234,.08);border-color:rgba(250,246,234,.16);box-shadow:none}
+
+
+/* Header composition follows the supplied PHPTRAVELS reference: logo, compact glass menu, account actions. */
+.umepata-site .site-header{height:74px}
+.umepata-site .header-inner{width:calc(100% - 40px);max-width:1440px;gap:22px}
+.umepata-site .site-brand{display:flex;align-items:center;flex:0 0 auto;min-width:0}
+.umepata-site .site-brand .brand-copy{display:none}
+.umepata-site .site-brand .site-logo{width:158px;height:50px;max-height:50px;padding:0;background:transparent;object-fit:contain;object-position:left center}
+.umepata-site .desktop-nav{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;margin:0;gap:18px}
+.umepata-site .nav-links-group{display:flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:0;padding:5px 7px;border:1px solid rgba(250,246,234,.16);border-radius:16px;background:rgba(250,246,234,.16);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);box-shadow:0 5px 20px rgba(0,0,0,.10)}
+.umepata-site .nav-links-group a{min-height:40px;padding:0 17px;border-radius:11px;color:#FAF6EA;font-size:13px;font-weight:600;letter-spacing:.005em}
+.umepata-site .nav-links-group a:hover{background:rgba(250,246,234,.94);color:#083E27;transform:none}
+.umepata-site .nav-account-group{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 0 auto;margin-left:auto}
+.umepata-site .nav-account-group>a:not(.header-cta){min-height:42px;padding:0 17px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:#FAF6EA;font-size:13px;font-weight:600}
+.umepata-site .nav-account-group>a:not(.header-cta):hover{background:rgba(250,246,234,.14)}
+.umepata-site .nav-account-group .header-cta{min-height:44px;padding:0 21px;border-radius:14px;background:#FAF6EA;border:1px solid #FAF6EA;color:#083E27!important;font-size:13px;font-weight:700}
+.umepata-site .nav-account-group .header-cta span{margin-left:10px;color:#083E27}
+.umepata-site .site-header.is-scrolled{height:74px;background:#083E27;border-bottom:1px solid rgba(250,246,234,.12);box-shadow:0 7px 24px rgba(0,0,0,.15)}
+.umepata-site .site-header.is-scrolled .site-brand .site-logo{background:transparent}
+.umepata-site .site-header.is-scrolled .nav-links-group{background:rgba(250,246,234,.12);border-color:rgba(250,246,234,.14)}
+.umepata-site .site-header.is-scrolled .nav-account-group .header-cta{background:#F38C2B;border-color:#F38C2B;color:#083E27!important}
+.umepata-site .site-header.is-scrolled .nav-account-group .header-cta span{color:#083E27}
+@media(max-width:900px){.umepata-site .site-header,.umepata-site .site-header.is-scrolled{height:70px}.umepata-site .header-inner{width:calc(100% - 28px)}.umepata-site .site-brand .site-logo{width:140px;height:46px}.umepata-site .desktop-nav{display:none}}
