@@ -153,7 +153,10 @@ class LegacyBookingCreationService
         $attributes['booking_date'] = now()->toDateString();
         $attributes['booking_status'] = 'pending';
         $attributes['payment_status'] = 'unpaid';
-        $attributes['user_id'] = (string) $customer->user_id;
+        $bookingOwnerId = in_array($module, ['tours', 'cars'], true)
+            ? ($customer->getKey() ?? $customer->user_id)
+            : $customer->user_id;
+        $attributes['user_id'] = (string) $bookingOwnerId;
         $attributes['user_data'] = json_encode([
             'user_id' => (string) $customer->user_id,
             'first_name' => $customer->first_name,
