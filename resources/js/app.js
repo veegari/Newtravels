@@ -1,0 +1,77 @@
+import './bootstrap';
+
+
+// Storefront search tabs. Managed hotel, tour and car searches submit to Laravel GET routes;
+// flight search remains a clear placeholder until a supplier is connected.
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-travel-search]').forEach((search) => {
+        const tabs = [...search.querySelectorAll('[data-search-tab]')];
+        const panels = [...search.querySelectorAll('[data-search-panel]')];
+        const feedback = search.querySelector('[data-search-feedback]');
+
+        const activate = (name, focus = false) => {
+            tabs.forEach((tab) => {
+                const active = tab.dataset.searchTab === name;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                tab.tabIndex = active ? 0 : -1;
+                if (active && focus) tab.focus();
+            });
+            panels.forEach((panel) => {
+                const active = panel.dataset.searchPanel === name;
+                panel.hidden = !active;
+                panel.classList.toggle('is-active', active);
+            });
+            if (feedback) {
+                feedback.textContent = 'Hotel, tour and car searches use managed inventory. Flight supplier connection will follow.';
+            }
+        };
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activate(tab.dataset.searchTab));
+            tab.addEventListener('keydown', (event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                let next = index;
+                if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+                if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+                if (event.key === 'Home') next = 0;
+                if (event.key === 'End') next = tabs.length - 1;
+                activate(tabs[next].dataset.searchTab, true);
+            });
+        });
+
+        panels.forEach((panel) => {
+            if (panel.dataset.searchPanel === 'flights') {
+                panel.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    if (!panel.reportValidity()) return;
+                    if (feedback) {
+                        feedback.textContent = 'Flight supplier availability is not connected yet. No search or booking has been submitted.';
+                        feedback.classList.add('is-notice');
+                    }
+                });
+            }
+        });
+
+        activate('flights');
+    });
+
+    // Keep return/check-out dates from preceding their corresponding start date.
+    document.querySelectorAll('[data-travel-search] input[type="date"]').forEach((input) => {
+        const panel = input.closest('[data-search-panel]');
+        if (!panel) return;
+        const start = panel.querySelector('input[name="departure_date"], input[name="checkin"], input[name="pickup_date"], input[name="date"]');
+        const end = panel.querySelector('input[name="return_date"], input[name="checkout"]');
+        if (start && end) {
+            const sync = () => {
+                if (start.value) {
+                    end.min = start.value;
+                    if (end.value && end.value < start.value) end.value = '';
+                }
+            };
+            start.addEventListener('change', sync);
+            sync();
+        }
+    });
+});

@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class TravelDetailController extends \Illuminate\Routing\Controller
+{
+    public function show(string $module, int $id): View
+    {
+        abort_unless(in_array($module, ['hotels', 'tours', 'cars'], true), 404);
+
+        $item = match ($module) {
+            'hotels' => $this->hotel($id),
+            'tours' => $this->tour($id),
+            'cars' => $this->car($id),
+        };
+
+        abort_unless($item, 404);
+        $this->applyTranslation($module, $item);
+        $item->gallery = match ($module) {
+            'hotels' => DB::table('hotels_images')->where('hotel_id', $id)->orderBy('order')->orderBy('id')->pluck('img'),
+            'tours' => DB::table('tours_images')->where('tour_id', $id)->orderBy('id')->pluck('img'),
+            'cars' => DB::table('car_images')->where('car_id', $id)->orderBy('sort_order')->orderBy('id')->pluck('img'),
+        };
+
+        return view('travel.detail', [
+            'module' => $module,
+            'item' => $item,
+            'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
+            'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
+            'selectedLanguage' => strtolower((string) request()->query('lang', '')),
+        ]);
+    }
+
+    private function hotel(int $id): ?object
+    {
+        $hotel = DB::table('hotels')
+            ->leftJoin('locations', 'locations.city', '=', 'hotels.location')
+            ->where('hotels.id', $id)->where('hotels.status', '1')
+            ->select('hotels.*', 'locations.city as city_name', 'locations.country as country_name')
+            ->first();
+
+        if (! $hotel) return null;
+        $hotel->amenity_names = DB::table('hotels_amenties_fk')
+            ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_amenties_fk.amenity_id')
+            ->where('hotels_amenties_fk.hotel_id', $id)
+            ->where('hotels_settings.setting_type', 'hotel_amenities')
+            ->orderBy('hotels_settings.name')->pluck('hotels_settings.name');
+
+        $marker = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
+        $hotel->managed_rooms = DB::table('hotels_rooms')
+            ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
+            ->where('hotels_rooms.hotel_id', $id)->where('hotels_rooms.status', '1')
+            ->where('hotels_rooms.room_desc', $marker)
+            ->where('hotels_settings.setting_type', 'rooms_type')
+            ->select('hotels_rooms.id', 'hotels_rooms.room_quantity', 'hotels_settings.name as room_name')
+            ->get();
+
+        return $hotel;
+    }
+
+    private function tour(int $id): ?object
+    {
+        $tour = DB::table('tours')->where('id', $id)->where('status', '1')->where('tour_status', 'Yes')->first();
+        if (! $tour) return null;
+
+        $tour->type_name = $tour->tour_type ? DB::table('tours_types')->where('id', $tour->tour_type)->value('name') : null;
+        $tour->inclusions = DB::table('tours_inclusions_rel')
+            ->join('tours_inclusions', 'tours_inclusions.inclusions_id', '=', 'tours_inclusions_rel.inclusions_id')
+            ->where('tours_inclusions_rel.tour_id', $id)->pluck('tours_inclusions.name');
+        $tour->exclusions = DB::table('tours_exclusions_rel')
+            ->join('tours_exclusions', 'tours_exclusions.exclusions_id', '=', 'tours_exclusions_rel.exclusions_id')
+            ->where('tours_exclusions_rel.tour_id', $id)->pluck('tours_exclusions.name');
+        $tour->itinerary = DB::table('tours_itinerary')->where('tour_id', $id)->orderBy('id')->pluck('itinerary');
+
+        return $tour;
+    }
+
+    private function car(int $id): ?object
+    {
+        return DB::table('cars')->where('id', $id)->where('status', '1')->where('car_status', 'Yes')->first();
+    }
+
+    private function applyTranslation(string $module, object $item): void
+    {
+        $code = strtolower((string) request()->query('lang', ''));
+        if (! preg_match('/^[a-z]{2}$/', $code)) return;
+        $languageId = DB::table('languages')->where('language_code', $code)->where('status', '1')->value('id');
+        if (! $languageId) return;
+        $foreign = match ($module) { 'hotels' => 'hotel_id', 'tours' => 'tour_id', 'cars' => 'car_id' };
+        $translation = DB::table($module.'_translations')->where($foreign, $item->id)->where('language_id', $languageId)->first();
+        if (! $translation) return;
+        foreach (['name', 'desc', 'policy'] as $field) {
+            if (filled($translation->{$field} ?? null)) $item->{$field} = $translation->{$field};
+        }
+    }
+}

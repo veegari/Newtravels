@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="@yield('description', 'Discover stays, flights, tours and car rentals in one place.')">
+    <title>@yield('title', 'Discover your next journey') — {{ config('app.name', 'Umepata') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    @fluxAppearance
+    @stack('head')
+</head>
+<body class="umepata-site">
+    <header class="site-header">
+        <div class="site-container header-inner">
+            <a class="site-brand" href="{{ route('home') }}" aria-label="{{ config('app.name', 'Umepata') }} home">
+                <span class="brand-symbol">U</span>
+                <span class="brand-copy"><strong>{{ config('app.name', 'Umepata') }}</strong><small>Find it · Book it · Experience it</small></span>
+            </a>
+            <details class="mobile-menu">
+                <summary aria-label="Open navigation"><span></span><span></span><span></span></summary>
+                <nav class="mobile-menu-panel" aria-label="Mobile navigation">
+                    <a href="#services">Explore services</a>
+                    @auth
+                        <a href="{{ route('customer.bookings') }}">My bookings</a>
+                        <a href="{{ route('customer.dashboard') }}">My account</a>
+                    @else
+                        <a href="{{ route('login') }}">Sign in</a>
+                        <a href="{{ route('customer.signup') }}">Create account</a>
+                    @endauth
+                </nav>
+            </details>
+            <nav class="desktop-nav" aria-label="Main navigation">
+                <a href="#services">Explore</a>
+                <a href="#why-us">Why book with us</a>
+                @auth
+                    @if (auth()->user()->user_type !== 'Customer')
+                        <a href="{{ route('admin.bookings.index') }}">Manage bookings</a>
+                    @else
+                        <a href="{{ route('customer.bookings') }}">My bookings</a>
+                    @endif
+                    <a href="{{ route('customer.dashboard') }}">My account</a>
+                    <form method="POST" action="{{ route('customer.logout') }}">@csrf<button class="header-cta header-cta-light" type="submit">Sign out</button></form>
+                @else
+                    <a href="{{ route('login') }}">Sign in</a>
+                    <a class="header-cta" href="{{ route('customer.signup') }}">Create account <span aria-hidden="true">↗</span></a>
+                @endauth
+            </nav>
+        </div>
+    </header>
+
+    @if (session('status') || session('success'))
+        <div class="site-container site-alert" role="status">{{ session('status') ?? session('success') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="site-container site-alert site-alert-error" role="alert">
+            <strong>Please check the details below.</strong>
+            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
+    @endif
+
+    @yield('content')
+
+    <footer class="site-footer">
+        <div class="site-container footer-main">
+            <div class="footer-brand">
+                <a class="site-brand" href="{{ route('home') }}"><span class="brand-symbol">U</span><span class="brand-copy"><strong>{{ config('app.name', 'Umepata') }}</strong><small>Find it · Book it · Experience it</small></span></a>
+                <p>Thoughtful travel planning starts with the right place to look. Discover your next stay, flight or experience.</p>
+            </div>
+            <div><h3>Explore</h3><a href="#services">Flights</a><a href="#services">Hotels</a><a href="#services">Tours</a><a href="#services">Car rentals</a></div>
+            <div><h3>Your account</h3><a href="{{ route('login') }}">Sign in</a><a href="{{ route('customer.signup') }}">Create account</a>@auth<a href="{{ route('customer.bookings') }}">My bookings</a>@endauth</div>
+            <div><h3>Need help?</h3><p>Our team is here to help you plan with confidence.</p><span>Contact details will appear here.</span></div>
+        </div>
+        <div class="site-container footer-bottom"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}. All rights reserved.</span><span>Travel made easier.</span></div>
+    </footer>
+    @livewireScripts
+    @fluxScripts
+    @stack('scripts')
+</body>
+</html>

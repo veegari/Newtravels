@@ -1,11 +1,131 @@
 <?php
 
+use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerBookingController;
+use App\Http\Controllers\TravelSearchController;
+use App\Http\Controllers\TravelDetailController;
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Admin\ManagedInventoryController;
+use App\Http\Controllers\Admin\InventoryCreationController;
+use App\Http\Controllers\Admin\InventoryContentController;
+use App\Http\Controllers\Admin\SupplierReconciliationController;
+use App\Http\Controllers\Payments\StripeHotelCheckoutController;
+use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->name('travel.search');
+Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
+    ->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])
+    ->name('travel.detail');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
+    Route::post('/login', [CustomerAccountController::class, 'login'])->middleware('throttle:5,1')->name('customer.login.submit');
+    Route::get('/forgot-password', [CustomerAccountController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [CustomerAccountController::class, 'sendResetLink'])->middleware('throttle:3,1')->name('password.email');
+    Route::get('/reset-password/{token}', [CustomerAccountController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [CustomerAccountController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
+    Route::get('/signup', [CustomerAccountController::class, 'showSignup'])->name('customer.signup');
+    Route::post('/signup', [CustomerAccountController::class, 'signup'])->middleware('throttle:3,1')->name('customer.signup.submit');
+    Route::post('/resend-activation', [CustomerAccountController::class, 'resendActivation'])->middleware('throttle:3,1')->name('customer.activation.resend');
+    Route::get('/signup_success', [CustomerAccountController::class, 'signupSuccess'])->name('customer.signup.success');
 });
 
-require __DIR__.'/settings.php';
+Route::get('/account/activation/{user_id}/{email_code}', [CustomerAccountController::class, 'activate'])
+    ->where(['user_id' => '[0-9]+', 'email_code' => '[0-9]{6}'])->middleware('throttle:10,1')->name('customer.activation');
+
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
+    Route::patch('/customers/{userId}/status', [AdminCustomerController::class, 'updateStatus'])->where('userId', '[A-Za-z0-9._-]{1,64}')->middleware('throttle:10,1')->name('customers.status');
+    Route::get('/inventory/{module}/create', [InventoryCreationController::class, 'create'])->where('module', 'hotels|tours|cars')->name('inventory.create');
+    Route::post('/inventory/{module}', [InventoryCreationController::class, 'store'])->where('module', 'hotels|tours|cars')->name('inventory.store');
+    Route::get('/inventory/{module}', [ManagedInventoryController::class, 'index'])->where('module', 'hotels|tours|cars')->name('inventory.index');
+    Route::get('/inventory/{module}/{id}', [ManagedInventoryController::class, 'edit'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.edit');
+    Route::put('/inventory/{module}/{id}', [ManagedInventoryController::class, 'update'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.update');
+    Route::put('/inventory/hotels/{hotelId}/amenities', [InventoryContentController::class, 'updateHotelAmenities'])->whereNumber('hotelId')->name('inventory.hotels.amenities.update');
+    Route::put('/inventory/tours/{tourId}/lists', [InventoryContentController::class, 'updateTourLists'])->whereNumber('tourId')->name('inventory.tours.lists.update');
+    Route::post('/inventory/{module}/{id}/gallery', [InventoryContentController::class, 'uploadGallery'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.gallery.store');
+    Route::delete('/inventory/{module}/{id}/gallery/{imageId}', [InventoryContentController::class, 'deleteGalleryImage'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+', 'imageId' => '[0-9]+'])->name('inventory.gallery.destroy');
+    Route::post('/inventory/{module}/{id}/translations', [InventoryContentController::class, 'saveTranslation'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.translations.store');
+    Route::post('/inventory/hotels/{hotelId}/rooms/{roomId}/blocked-dates', [InventoryContentController::class, 'blockRoomDates'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.blocked-dates.store');
+    Route::delete('/inventory/hotels/{hotelId}/rooms/{roomId}/blocked-dates/{blockedDateId}', [InventoryContentController::class, 'unblockRoomDate'])->whereNumber('hotelId')->whereNumber('roomId')->whereNumber('blockedDateId')->name('inventory.rooms.blocked-dates.destroy');
+    Route::post('/inventory/tours/{tourId}/itinerary', [ManagedInventoryController::class, 'storeItinerary'])->whereNumber('tourId')->name('inventory.tours.itinerary.store');
+    Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
+    Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
+    Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
+    Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
+    Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
+    Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
+    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('bookings.show');
+    Route::post('/bookings/{module}/{reference}/retry-supplier', [AdminBookingController::class, 'retrySupplier'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.retry-supplier');
+    Route::post('/bookings/{module}/{reference}/resolve-cancellation', [AdminBookingController::class, 'resolveCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.resolve-cancellation');
+    Route::post('/bookings/{module}/{reference}/refund-cancellation', [AdminBookingController::class, 'refundCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:3,1')
+        ->name('bookings.refund-cancellation');
+    Route::post('/bookings/{module}/{reference}/reconcile-supplier', SupplierReconciliationController::class)
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.reconcile-supplier');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
+    Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
+    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+    Route::post('/quotes/managed-hotels', [CustomerBookingController::class, 'quoteManagedHotel'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.managed-hotels');
+    Route::post('/quotes/hotels', [CustomerBookingController::class, 'quoteHotel'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.hotels');
+    Route::post('/quotes/flights', [CustomerBookingController::class, 'quoteFlight'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.flights');
+    Route::post('/quotes/tours', [CustomerBookingController::class, 'quoteTour'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.tours');
+    Route::post('/quotes/cars', [CustomerBookingController::class, 'quoteCar'])
+        ->middleware('throttle:10,1')
+        ->name('customer.quotes.cars');
+    Route::post('/bookings/{module}/{reference}/pay/stripe', StripeModuleCheckoutController::class)
+        ->where(['module' => 'flights|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.modules.pay.stripe');
+    Route::post('/bookings/hotels/{reference}/pay/stripe', StripeHotelCheckoutController::class)
+        ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.hotels.pay.stripe');
+    Route::post('/bookings/{module}/{reference}/request-cancellation', [CustomerBookingController::class, 'requestCancellation'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:3,1')
+        ->name('customer.bookings.request-cancellation');
+    Route::post('/bookings/{module}', [CustomerBookingController::class, 'store'])
+        ->where(['module' => 'flights|hotels|tours|cars'])
+        ->middleware('throttle:5,1')
+        ->name('customer.bookings.store');
+    Route::get('/bookings/{module}/{reference}', [CustomerBookingController::class, 'show'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('customer.bookings.show');
+    Route::get('/bookings/{module}/{reference}/invoice', [CustomerBookingController::class, 'invoice'])
+        ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->name('customer.bookings.invoice');
+    Route::get('/wallet', [CustomerAccountController::class, 'wallet'])->name('customer.wallet');
+    Route::post('/logout', [CustomerAccountController::class, 'logout'])->name('customer.logout');
+    Route::get('/logout', [CustomerAccountController::class, 'logout']);
+});

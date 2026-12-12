@@ -1,0 +1,47 @@
+# Umepata — Laravel travel platform
+
+This repository is the Laravel application for Umepata. It replaces the former PHPTravel runtime with a native Laravel application; the legacy PHPTravel runtime is not part of this repository.
+
+## Application
+
+- Laravel 13 / PHP 8.3+
+- Livewire 4 and Flux UI
+- Tailwind CSS 4 and Vite Plus
+- MySQL through Laravel's standard database connection
+- Managed inventory for hotels, tours and cars
+- Customer accounts, booking management, supplier adapters, payment lifecycle and administrator tools
+
+## Laravel Cloud database
+
+The application uses Laravel Cloud's injected `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` variables. Keep credentials in the Cloud environment; never commit them.
+
+**Database safety:** do not run `php artisan migrate`, `migrate:fresh`, seeders, or destructive schema commands against the connected database without an explicit, separately approved database change. The transfer itself does not alter the database. CI tests are configured for an isolated in-memory SQLite database.
+
+## Local development
+
+```sh
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+npm run dev
+```
+
+Set a disposable local database before running tests. The test suite uses SQLite in memory by default.
+
+## Build
+
+```sh
+npm run build
+composer test
+```
+
+Composer's post-autoload hook creates or refreshes the public storage symlink. Inventory images are stored on Laravel's public disk under `storage/app/public`.
+
+## Supplier and payment integrations
+
+Supplier adapters are structured for provider credentials and API implementations to be configured later. Do not enable live suppliers until credentials, provider environments, test bookings and reconciliation procedures have been verified. Payment credentials are also configured later; never commit secrets.
+
+## Deployment readiness
+
+A successful code transfer or CI run is not production certification. Complete dependency-lockfile validation, MySQL compatibility testing, staging booking/payment tests, supplier certification and operational rollback planning before production cutover.
