@@ -86,6 +86,59 @@
         </div>
     </section>
 
+    @if($hotels->isNotEmpty() || $tours->isNotEmpty() || $cars->isNotEmpty())
+    <section class="featured-travel-section" id="featured">
+        <div class="site-container">
+            <div class="featured-section-heading">
+                <div><span class="eyebrow eyebrow-dark">HANDPICKED FOR YOUR NEXT TRIP</span><h2>Explore places and experiences.</h2></div>
+                <p>Discover stays, tours and car rentals currently listed in our managed travel inventory.</p>
+            </div>
+
+            @if($hotels->isNotEmpty())
+            <div class="featured-group">
+                <div class="featured-group-heading"><div><span class="featured-kicker">FIND YOUR STAY</span><h3>Featured hotels</h3></div><a href="{{ route('travel.search', 'hotels') }}">Explore stays <span>↗</span></a></div>
+                <div class="featured-cards">
+                    @foreach($hotels as $hotel)
+                    <a class="featured-card" href="{{ route('travel.detail', ['module' => 'hotels', 'id' => $hotel->id]) }}">
+                        <div class="featured-card-image"><img src="{{ $hotel->img ? asset('uploads/'.$hotel->img) : asset('assets/img/hotel.jpg') }}" alt="{{ $hotel->name }}" loading="lazy"></div>
+                        <div class="featured-card-body"><div class="featured-card-meta"><span>{{ $hotel->city_name ?: 'Destination' }}{{ $hotel->country_name ? ', '.$hotel->country_name : '' }}</span><span>{{ $hotel->stars ? str_repeat('★', min(5, max(0, (int) $hotel->stars))) : 'Stay' }}</span></div><h4>{{ $hotel->name }}</h4><p>View rooms, amenities and availability for your dates.</p><span class="featured-card-link">View hotel <b>→</b></span></div>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            @if($tours->isNotEmpty())
+            <div class="featured-group">
+                <div class="featured-group-heading"><div><span class="featured-kicker">MAKE IT MEMORABLE</span><h3>Popular tours</h3></div><a href="{{ route('travel.search', 'tours') }}">Explore tours <span>↗</span></a></div>
+                <div class="featured-cards">
+                    @foreach($tours as $tour)
+                    <a class="featured-card" href="{{ route('travel.detail', ['module' => 'tours', 'id' => $tour->id]) }}">
+                        <div class="featured-card-image"><img src="{{ $tour->img ? asset('uploads/'.$tour->img) : asset('assets/img/hotel.jpg') }}" alt="{{ $tour->name }}" loading="lazy"></div>
+                        <div class="featured-card-body"><div class="featured-card-meta"><span>{{ $tour->location ?: 'Explore Tanzania' }}</span><span>{{ $tour->tour_days ?: 'Flexible' }} {{ $tour->tour_days ? 'days' : '' }}</span></div><h4>{{ $tour->name }}</h4><p>Discover itinerary details, inclusions and availability.</p><span class="featured-card-link">View experience <b>→</b></span></div>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            @if($cars->isNotEmpty())
+            <div class="featured-group">
+                <div class="featured-group-heading"><div><span class="featured-kicker">TAKE THE ROAD</span><h3>Cars for your journey</h3></div><a href="{{ route('travel.search', 'cars') }}">Explore cars <span>↗</span></a></div>
+                <div class="featured-cards">
+                    @foreach($cars as $car)
+                    <a class="featured-card" href="{{ route('travel.detail', ['module' => 'cars', 'id' => $car->id]) }}">
+                        <div class="featured-card-image"><img src="{{ $car->img ? asset('uploads/'.$car->img) : asset('assets/img/hotel.jpg') }}" alt="{{ $car->name }}" loading="lazy"></div>
+                        <div class="featured-card-body"><div class="featured-card-meta"><span>{{ trim(($car->car_city ?? '').', '.($car->car_country ?? ''), ', ') ?: 'Flexible pick-up' }}</span><span>{{ $car->car_passengers ?: 'Various' }} seats</span></div><h4>{{ $car->name }}</h4><p>Review vehicle details and request a rental quote.</p><span class="featured-card-link">View car <b>→</b></span></div>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+        </div>
+    </section>
+    @endif
+
     <section class="services-section" id="services">
         <div class="site-container">
             <div class="section-heading"><div><span class="eyebrow eyebrow-dark">ONE PLACE, MANY POSSIBILITIES</span><h2>Where would you like to go?</h2></div><p>Choose the kind of journey you have in mind. We’re bringing your travel essentials together.</p></div>
