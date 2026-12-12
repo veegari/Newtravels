@@ -43,16 +43,20 @@ class LegacyBookingRepositoryTest extends TestCase
 
     public function test_customer_repository_returns_only_the_authenticated_customers_bookings(): void
     {
+        $customer = (new LegacyUser())->forceFill([
+            'id' => 42, 'user_id' => 'customer-1', 'user_type' => 'Customer', 'status' => '1',
+        ]);
         FlightBooking::query()->forceCreate($this->booking('FL-OWN', 'customer-1', 'flights'));
         HotelBooking::query()->forceCreate($this->booking('HT-OWN', 'customer-1', 'hotels'));
         TourBooking::query()->forceCreate($this->booking('TO-OTHER', 'customer-2', 'tours'));
-        CarBooking::query()->forceCreate($this->booking('CA-OWN', 'customer-1', 'cars'));
+        TourBooking::query()->forceCreate($this->booking('TO-OWN', '42', 'tours'));
+        CarBooking::query()->forceCreate($this->booking('CA-OWN', '42', 'cars'));
 
-        $bookings = app(LegacyBookingRepository::class)->forCustomer('customer-1');
+        $bookings = app(LegacyBookingRepository::class)->forCustomer($customer);
 
-        $this->assertCount(3, $bookings);
+        $this->assertCount(4, $bookings);
         $this->assertEqualsCanonicalizing(
-            ['FL-OWN', 'HT-OWN', 'CA-OWN'],
+            ['FL-OWN', 'HT-OWN', 'TO-OWN', 'CA-OWN'],
             $bookings->pluck('booking_ref_no')->all(),
         );
         $this->assertNotContains('TO-OTHER', $bookings->pluck('booking_ref_no')->all());
@@ -65,6 +69,25 @@ class LegacyBookingRepositoryTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 
         app(LegacyBookingRepository::class)->findForCustomer('flights', 'PRIVATE-REF', 'customer-1');
+    }
+
+    public function test_tour_and_car_ownership_uses_the_numeric_users_primary_key(): void
+    {
+        $customer = (new LegacyUser())->forceFill([
+            'id' => 42, 'user_id' => 'customer-1', 'user_type' => 'Customer', 'status' => '1',
+        ]);
+        $repository = app(LegacyBookingRepository::class);
+
+        $this->assertSame('42', $repository->ownerIdFor('tours', $customer));
+        $this->assertSame('42', $repository->ownerIdFor('cars', $customer));
+        $this->assertSame('customer-1', $repository->ownerIdFor('hotels', $customer));
+        $this->assertSame('customer-1', $repository->ownerIdFor('flights', $customer));
+
+        TourBooking::query()->forceCreate($this->booking('TO-OWNED', '42', 'tours'));
+        $this->assertSame(
+            'TO-OWNED',
+            $repository->findForCustomer('tours', 'TO-OWNED', $customer)->booking_ref_no,
+        );
     }
 
     public function test_repository_rejects_unknown_module_instead_of_using_it_as_a_table_name(): void
