@@ -24,7 +24,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 {
     public function show(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
-        $booking = $bookings->findForCustomer($module, $reference, (string) Auth::user()->user_id);
+        $booking = $bookings->findForCustomer($module, $reference, Auth::user());
         Gate::authorize('view', $booking);
 
         $bookingData = $booking->booking_data ?? [];
@@ -53,7 +53,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function invoice(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
-        $booking = $bookings->findForCustomer($module, $reference, (string) Auth::user()->user_id);
+        $booking = $bookings->findForCustomer($module, $reference, Auth::user());
         Gate::authorize('view', $booking);
 
         return view('customer.bookings.invoice', [
@@ -116,14 +116,14 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
-    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
+    public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, LegacyBookingRepository $bookings, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
         try {
-            $cancellations->request($module, $reference, (string) Auth::user()->user_id, $validated['reason']);
+            $cancellations->request($module, $reference, $bookings->ownerIdFor($module, Auth::user()), $validated['reason']);
             $notifier->send($module, $reference, 'Cancellation request received', 'We have received your cancellation request. Your booking remains active until the cancellation is reviewed and confirmed.');
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(['cancellation' => $exception->getMessage()]);
