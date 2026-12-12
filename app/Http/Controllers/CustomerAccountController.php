@@ -348,7 +348,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         Gate::authorize('viewAny', FlightBooking::class);
 
         $bookings = $bookingsRepository
-            ->forCustomer((string) Auth::user()->user_id);
+            ->forCustomer(Auth::user());
 
         return view('customer.bookings', compact('bookings'));
     }
@@ -361,7 +361,7 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
     public function dashboard(LegacyBookingRepository $bookingsRepository): View
     {
         $user = Auth::user();
-        $bookings = $bookingsRepository->forCustomer((string) $user->user_id);
+        $bookings = $bookingsRepository->forCustomer($user);
 
         $summary = [
             'currency' => $user->currency_id ?: '—',
