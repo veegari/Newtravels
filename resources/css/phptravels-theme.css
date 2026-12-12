@@ -352,3 +352,30 @@
 .umepata-site .nav-links-group a{background:transparent;color:#FAF6EA;transition:background .2s ease,color .2s ease,box-shadow .2s ease}
 .umepata-site .nav-links-group a:hover,.umepata-site .nav-links-group a:focus-visible{background:rgba(250,246,234,.24);color:#FAF6EA;box-shadow:inset 0 0 0 1px rgba(250,246,234,.12)}
 .umepata-site .site-header.is-scrolled .nav-links-group a:hover,.umepata-site .site-header.is-scrolled .nav-links-group a:focus-visible{background:rgba(250,246,234,.20);color:#FAF6EA}
+
+
+/* Full-bleed Umepata homepage hero image. */
+.umepata-site .home-hero{
+    width:100vw;
+    max-width:none;
+    margin-left:calc(50% - 50vw);
+    margin-right:calc(50% - 50vw);
+    min-height:650px;
+    border-radius:0;
+    background-image:url('/assets/img/hotel.jpg')!important;
+    background-position:center center!important;
+    background-size:cover!important;
+    background-repeat:no-repeat!important;
+}
+.umepata-site .home-hero:before{
+    background:linear-gradient(105deg,rgba(8,62,39,.82) 0%,rgba(8,62,39,.48) 58%,rgba(8,62,39,.30) 100%);
+}
+.umepata-site .hero-content{min-height:650px;padding-top:120px;padding-bottom:135px}
+@media(max-width:991.98px){
+    .umepata-site .home-hero{min-height:600px}
+    .umepata-site .hero-content{min-height:600px;padding-top:110px;padding-bottom:125px}
+}
+@media(max-width:640px){
+    .umepata-site .home-hero{min-height:570px;background-position:58% center!important}
+    .umepata-site .hero-content{min-height:570px;padding-top:100px;padding-bottom:120px}
+}
