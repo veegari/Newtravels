@@ -379,3 +379,20 @@
     .umepata-site .home-hero{min-height:570px;background-position:58% center!important}
     .umepata-site .hero-content{min-height:570px;padding-top:100px;padding-bottom:120px}
 }
+
+
+/* Remove any top offset above the full-bleed homepage hero. */
+html,body.umepata-site.is-home{
+    margin:0!important;
+    padding:0!important;
+}
+.umepata-site.is-home>main,
+.umepata-site.is-home main{
+    margin-top:0!important;
+    padding-top:0!important;
+}
+.umepata-site.is-home .home-hero{
+    position:relative;
+    top:0;
+    margin-top:0!important;
+}
