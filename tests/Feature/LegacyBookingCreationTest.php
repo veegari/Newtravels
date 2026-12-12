@@ -211,6 +211,7 @@ class LegacyBookingCreationTest extends TestCase
     public function test_signed_quotes_create_pending_unpaid_bookings_in_each_legacy_module_table(): void
     {
         $customer = (new LegacyUser())->forceFill([
+            'id' => 42,
             'user_id' => 'customer-42',
             'user_type' => 'Customer',
             'status' => '1',
@@ -272,7 +273,8 @@ class LegacyBookingCreationTest extends TestCase
                 'address' => 'Arusha', 'phone_country_code' => 1, 'phone' => '700000000', 'country' => 'TZ',
             ], [['first_name' => 'Asha', 'last_name' => 'Mushi']]);
 
-            $this->assertSame('customer-42', (string) $booking->user_id);
+            $expectedOwnerId = in_array($module, ['tours', 'cars'], true) ? '42' : 'customer-42';
+            $this->assertSame($expectedOwnerId, (string) $booking->user_id);
             $this->assertSame('pending', $booking->booking_status);
             $this->assertSame('unpaid', $booking->payment_status);
             $this->assertSame($module, $booking->module_type);
@@ -282,7 +284,7 @@ class LegacyBookingCreationTest extends TestCase
             $this->assertSame(17, strlen($booking->booking_ref_no));
             $this->assertDatabaseHas($booking->getTable(), [
                 'booking_ref_no' => $booking->booking_ref_no,
-                'user_id' => 'customer-42',
+                'user_id' => $expectedOwnerId,
                 'payment_status' => 'unpaid',
             ]);
         }
