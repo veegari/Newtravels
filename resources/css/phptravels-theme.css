@@ -408,3 +408,10 @@ html,body.umepata-site.is-home{
     padding:0 16px;
     border-radius:18px;
 }
+
+
+/* Keep glass navigation labels cream on both homepage and scrolled header. */
+.umepata-site .nav-links-group a,
+.umepata-site .site-header.is-scrolled .nav-links-group a{
+    color:#FAF6EA!important;
+}
