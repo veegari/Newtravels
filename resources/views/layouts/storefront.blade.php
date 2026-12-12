@@ -14,7 +14,7 @@
     @fluxAppearance
     @stack('head')
 </head>
-<body class="umepata-site">
+<body class="umepata-site {{ request()->routeIs('home') ? 'is-home' : '' }}">
     <header class="site-header">
         <div class="site-container header-inner">
             <a class="site-brand" href="{{ route('home') }}" aria-label="{{ config('app.name', 'Umepata') }} home">
