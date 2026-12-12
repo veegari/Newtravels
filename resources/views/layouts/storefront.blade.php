@@ -66,16 +66,69 @@
     @yield('content')
 
     <footer class="site-footer">
+        <div class="footer-cta-wrap">
+            <div class="site-container footer-cta">
+                <div class="footer-cta-copy">
+                    <span class="footer-kicker">YOUR NEXT CHAPTER STARTS HERE</span>
+                    <h2>Ready to go somewhere <em>new?</em></h2>
+                    <p>Find a place to stay, plan an experience and bring your next journey together.</p>
+                </div>
+                <div class="footer-cta-actions">
+                    <a class="footer-cta-primary" href="{{ route('home') }}#search">Start exploring <span aria-hidden="true">↗</span></a>
+                    <a class="footer-cta-secondary" href="{{ route('customer.signup') }}">Create an account</a>
+                </div>
+                <span class="footer-cta-orbit footer-cta-orbit-one" aria-hidden="true"></span>
+                <span class="footer-cta-orbit footer-cta-orbit-two" aria-hidden="true"></span>
+            </div>
+        </div>
         <div class="site-container footer-main">
             <div class="footer-brand">
-                <a class="site-brand" href="{{ route('home') }}"><span class="brand-symbol">U</span><span class="brand-copy"><strong>{{ config('app.name', 'Umepata') }}</strong><small>Find it · Book it · Experience it</small></span></a>
-                <p>Thoughtful travel planning starts with the right place to look. Discover your next stay, flight or experience.</p>
+                <a class="footer-logo" href="{{ route('home') }}" aria-label="{{ config('app.name', 'Umepata') }} home">
+                    <span class="footer-logo-mark">U</span>
+                    <span class="footer-logo-copy"><strong>{{ config('app.name', 'Umepata') }}</strong><small>TRAVEL • DISCOVER • EXPERIENCE</small></span>
+                </a>
+                <p class="footer-brand-description">The world is full of places worth discovering. Find your stay, plan your experience and make every journey count.</p>
+                <a class="footer-discover-link" href="{{ route('home') }}#services">Discover more <span aria-hidden="true">→</span></a>
             </div>
-            <div><h3>Explore</h3><a href="#services">Flights</a><a href="#services">Hotels</a><a href="#services">Tours</a><a href="#services">Car rentals</a></div>
-            <div><h3>Your account</h3><a href="{{ route('login') }}">Sign in</a><a href="{{ route('customer.signup') }}">Create account</a>@auth<a href="{{ route('customer.bookings') }}">My bookings</a>@endauth</div>
-            <div><h3>Need help?</h3><p>Our team is here to help you plan with confidence.</p><span>Contact details will appear here.</span></div>
+            <div class="footer-column">
+                <h3>Explore</h3>
+                <a href="{{ route('travel.search', 'flights') }}">Flights <span>↗</span></a>
+                <a href="{{ route('travel.search', 'hotels') }}">Hotels <span>↗</span></a>
+                <a href="{{ route('travel.search', 'tours') }}">Tours & experiences <span>↗</span></a>
+                <a href="{{ route('travel.search', 'cars') }}">Car rentals <span>↗</span></a>
+            </div>
+            <div class="footer-column">
+                <h3>Plan your trip</h3>
+                <a href="{{ route('home') }}#search">Find a journey</a>
+                <a href="{{ route('home') }}#services">Browse travel services</a>
+                <a href="{{ route('customer.signup') }}">Create an account</a>
+                <a href="{{ route('login') }}">Sign in</a>
+            </div>
+            <div class="footer-column footer-account-column">
+                <h3>Your bookings</h3>
+                @auth
+                    <a href="{{ route('customer.bookings') }}">My bookings</a>
+                    <a href="{{ route('customer.dashboard') }}">My dashboard</a>
+                    <a href="{{ route('customer.profile') }}">My profile</a>
+                @else
+                    <a href="{{ route('login') }}">View your bookings</a>
+                    <a href="{{ route('customer.signup') }}">Join {{ config('app.name', 'Umepata') }}</a>
+                @endauth
+                <p class="footer-column-note">Keep your travel plans and booking details together in your account.</p>
+            </div>
         </div>
-        <div class="site-container footer-bottom"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}. All rights reserved.</span><span>Travel made easier.</span></div>
+        <div class="site-container footer-trust-row">
+            <div><span class="footer-trust-icon">✓</span><span><strong>Plan with clarity</strong><small>Know what you are booking</small></span></div>
+            <div><span class="footer-trust-icon">⌑</span><span><strong>Your trips in one place</strong><small>Access your booking details</small></span></div>
+            <div><span class="footer-trust-icon">↗</span><span><strong>More to discover</strong><small>Stays, tours, flights and cars</small></span></div>
+        </div>
+        <div class="footer-bottom-wrap">
+            <div class="site-container footer-bottom">
+                <span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}. All rights reserved.</span>
+                <span class="footer-bottom-tagline">Made for the journeys ahead <b>✳</b></span>
+                <a href="{{ route('home') }}">Back to home ↑</a>
+            </div>
+        </div>
     </footer>
     @livewireScripts
     @fluxScripts
