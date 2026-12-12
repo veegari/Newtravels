@@ -1,0 +1,60 @@
+name: Laravel application checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, mbstring, openssl, pdo_mysql, sqlite3
+          coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Prepare isolated test environment
+        run: cp .env.example .env
+
+      - name: Run Laravel feature and unit tests
+        run: php artisan test
+
+      - name: Lint application PHP files
+        run: |
+          find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Verify Laravel application root
+        run: |
+          test -f artisan
+          test -f composer.json
+          test -f routes/web.php
+          test -f app/Http/Controllers/TravelSearchController.php
+          test -f resources/views/travel/search.blade.php
