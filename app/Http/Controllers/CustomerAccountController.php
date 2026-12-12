@@ -21,7 +21,9 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('customer.dashboard');
+            return redirect()->route(
+                Auth::user()->user_type === 'Customer' ? 'customer.dashboard' : 'admin.dashboard'
+            );
         }
 
         return view('customer.auth.login');
@@ -35,17 +37,20 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         ]);
 
         $credentials['email'] = mb_strtolower(trim($credentials['email']));
-        $credentials['user_type'] = 'Customer';
 
         if (! Auth::attempt($credentials, false)) {
             return back()->withErrors([
-                'email' => 'The email address or password is incorrect, or this account is not an active customer account.',
+                'email' => 'The email address or password is incorrect, or this account is not active.',
             ])->onlyInput('email');
         }
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('customer.dashboard'));
+        $destination = Auth::user()->user_type === 'Customer'
+            ? route('customer.dashboard')
+            : route('admin.dashboard');
+
+        return redirect()->intended($destination);
     }
 
     public function showSignup(): View|RedirectResponse
