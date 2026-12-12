@@ -29,8 +29,8 @@
                         <a href="{{ route('customer.bookings') }}">My bookings</a>
                         <a href="{{ route('customer.dashboard') }}">My account</a>
                     @else
-                        <a href="{{ route('login') }}">Sign in</a>
-                        <a href="{{ route('customer.signup') }}">Create account</a>
+                        <a href="{{ route('login') }}">Login</a>
+                        <a href="{{ route('customer.signup') }}">Signup</a>
                     @endauth
                 </nav>
             </details>
@@ -49,8 +49,8 @@
                         <a href="{{ route('customer.dashboard') }}">My account</a>
                         <form method="POST" action="{{ route('customer.logout') }}">@csrf<button class="header-cta header-cta-light" type="submit">Sign out</button></form>
                     @else
-                        <a href="{{ route('login') }}">Sign in</a>
-                        <a class="header-cta" href="{{ route('customer.signup') }}">Create account <span aria-hidden="true">↗</span></a>
+                        <a href="{{ route('login') }}">Login</a>
+                        <a class="header-cta" href="{{ route('customer.signup') }}">Signup <span aria-hidden="true">⌄</span></a>
                     @endauth
                 </div>
             </nav>
