@@ -15,7 +15,7 @@ use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
     ->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])
