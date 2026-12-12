@@ -2,6 +2,7 @@
 @import "tailwindcss/utilities" layer(utilities);
 @custom-variant dark (&:where(.dark, .dark *));
 @import "../../vendor/livewire/flux/dist/flux.css";
+@import "./phptravels-theme.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";
