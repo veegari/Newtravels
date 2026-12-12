@@ -62,6 +62,61 @@ jobs:
           test -f app/Http/Controllers/TravelSearchController.php
           test -f resources/views/travel/search.blade.php
 
+
+  mariadb-migration-smoke:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: travel_schema_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, mbstring, openssl, pdo_mysql
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+
+      - name: Load disposable legacy schema fixture
+        env:
+          MYSQL_PWD: root
+        run: mariadb --host=127.0.0.1 --port=3306 --user=root travel_schema_test < tests/Fixtures/legacy-booking-schema.sql
+
+      - name: Run all Laravel migrations against MariaDB 10.4
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: travel_schema_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan migrate --force
+
+      - name: Verify new and widened schema
+        env:
+          MYSQL_PWD: root
+        run: |
+          mariadb --host=127.0.0.1 --port=3306 --user=root travel_schema_test -e "SHOW COLUMNS FROM hotels_bookings LIKE 'phone_e164'; SHOW COLUMNS FROM hotels_bookings LIKE 'booking_pnr'; SHOW TABLES LIKE 'booking_audit_events'; SHOW TABLES LIKE 'booking_quote_claims'; SHOW TABLES LIKE 'car_images'; SHOW TABLES LIKE 'cars_translations'; SHOW TABLES LIKE 'hotel_room_blocked_dates';"
+
   sync-legacy-media:
     if: github.event_name == 'push' && github.event.head_commit.message != 'Import legacy inventory image files'
     needs: test
