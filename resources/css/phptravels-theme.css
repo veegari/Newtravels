@@ -1320,3 +1320,39 @@ html,body.umepata-site.is-home{
     width:100%!important;
     min-width:0!important;
 }
+
+
+/* Reference sizing: keep every homepage search control compact (67px maximum). */
+.umepata-site.is-home .search-field,
+.umepata-site.is-home .date-range-field {
+    box-sizing:border-box!important;
+    height:67px!important;
+    min-height:67px!important;
+    max-height:67px!important;
+    padding:9px 12px!important;
+    overflow:hidden!important;
+}
+.umepata-site.is-home .search-field:has(> .field-icon) {
+    row-gap:5px!important;
+}
+.umepata-site.is-home .date-range-part {
+    min-height:0!important;
+    height:100%!important;
+    align-content:center!important;
+    row-gap:4px!important;
+}
+.umepata-site.is-home .search-field > input,
+.umepata-site.is-home .search-field > select,
+.umepata-site.is-home .search-field > .umepata-select,
+.umepata-site.is-home .search-field > .umepata-date-control,
+.umepata-site.is-home .date-range-part > input,
+.umepata-site.is-home .date-range-part > .umepata-date-control {
+    min-height:18px!important;
+    height:20px!important;
+    line-height:20px!important;
+    padding-top:0!important;
+    padding-bottom:0!important;
+}
+.umepata-site.is-home .guests-rooms-field > .guest-room-selects {
+    align-self:center!important;
+}
