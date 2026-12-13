@@ -802,3 +802,20 @@ html,body.umepata-site.is-home{
     .umepata-site.is-home .date-range-arrow{animation:none!important;transition:none!important}
     .umepata-site.is-home .umepata-popover.is-open .umepata-option{animation:none!important;opacity:1;transform:none}
 }
+
+
+/* Small contextual icons make every search field easier to scan. */
+.umepata-site.is-home .search-field>.field-icon,
+.umepata-site.is-home .date-range-part>.field-icon{
+    display:inline-flex;align-items:center;justify-content:center;vertical-align:-2px;
+    margin-right:6px;color:#F38C2B;font-size:14px;line-height:1;
+    font-weight:500;letter-spacing:normal;text-transform:none;
+}
+.umepata-site.is-home .search-field>.field-icon.material-symbol,
+.umepata-site.is-home .date-range-part>.field-icon.material-symbol{
+    font-family:'Material Symbols Rounded','Material Symbols Outlined',sans-serif;
+    font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 18;
+}
+.umepata-site.is-home .search-field:focus-within>.field-icon,
+.umepata-site.is-home .date-range-part:focus-within>.field-icon{color:#083E27}
+.umepata-site.is-home .guests-rooms-field>.field-icon{margin-bottom:3px}
