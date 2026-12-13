@@ -725,7 +725,7 @@ html,body.umepata-site.is-home{
 .umepata-site.is-home .umepata-date-trigger{
     display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;
     min-height:27px;padding:0;border:0;background:transparent;color:#1d2b23;text-align:left;
-    font:600 14px/1.4 inherit;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer;
 }
 .umepata-site.is-home .umepata-select-trigger:after{
     content:"";flex:0 0 9px;width:9px;height:9px;border-right:1.5px solid #718078;border-bottom:1.5px solid #718078;
@@ -753,7 +753,7 @@ html,body.umepata-site.is-home{
 .umepata-site.is-home .umepata-select-popover{max-height:260px;overflow:auto}
 .umepata-site.is-home .umepata-option{
     display:flex;align-items:center;width:100%;min-height:39px;padding:8px 11px;border:0;border-radius:9px;
-    background:transparent;color:#26352c;text-align:left;font:550 12px/1.35 inherit;cursor:pointer;
+    background:transparent;color:#26352c;text-align:left;font-family:inherit;font-size:12px;font-weight:550;line-height:1.35;cursor:pointer;
     opacity:0;transform:translateY(5px);
 }
 .umepata-site.is-home .umepata-popover.is-open .umepata-option{
