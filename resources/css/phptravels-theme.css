@@ -456,3 +456,25 @@ html,body.umepata-site.is-home{
  .umepata-site.is-home .hero-content{min-height:430px;padding-top:112px;padding-bottom:22px}
  .umepata-site.is-home .hero-copy h1{font-size:36px}
 }
+
+/* Keep the homepage headline on one line and bring the search panel higher. */
+.umepata-site.is-home .hero-content{
+    min-height:420px;
+    padding-bottom:18px;
+}
+.umepata-site.is-home .hero-copy{
+    max-width:none;
+}
+.umepata-site.is-home .hero-copy h1{
+    white-space:nowrap;
+    font-size:clamp(40px,4.6vw,58px);
+}
+@media(max-width:900px){
+    .umepata-site.is-home .hero-content{
+        min-height:430px;
+        padding-bottom:22px;
+    }
+    .umepata-site.is-home .hero-copy h1{
+        white-space:normal;
+    }
+}
