@@ -417,12 +417,9 @@ html,body.umepata-site.is-home{
 }
 
 
-/* Use the supplied application mark only beside the Services header link. */
-.umepata-site .nav-links-group .nav-services-link{display:inline-flex;align-items:center;gap:8px}
-.umepata-site .nav-links-group .nav-services-link img{display:block;width:18px;height:18px;object-fit:contain;filter:brightness(0) saturate(100%) invert(96%) sepia(9%) saturate(330%) hue-rotate(345deg) brightness(104%) contrast(96%)}
 
-
-/* Application mark belongs to the Services navigation link, not the service cards. */
-.umepata-site .nav-links-group .nav-services-link{display:inline-flex;align-items:center;gap:8px}
-.umepata-site .nav-links-group .nav-services-link img{display:block;width:17px;height:17px;object-fit:contain;filter:brightness(0) saturate(100%) invert(96%) sepia(9%) saturate(330%) hue-rotate(345deg) brightness(104%) contrast(96%)}
-.umepata-site .nav-links-group .nav-services-link:hover img{filter:brightness(0) saturate(100%) invert(17%) sepia(31%) saturate(1042%) hue-rotate(99deg) brightness(92%) contrast(96%)}
+/* Main travel navigation with Material Symbols icons. */
+.umepata-site .nav-links-group{gap:3px;padding:4px 5px}
+.umepata-site .nav-links-group a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;white-space:nowrap}
+.umepata-site .nav-links-group .material-symbol{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;font-size:19px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased;font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 20}
+@media(max-width:1200px){.umepata-site .nav-links-group a{padding:0 9px;font-size:12px}.umepata-site .nav-links-group .material-symbol{font-size:17px}}
