@@ -1,0 +1,112 @@
+<?php
+
+namespace App\\Http\\Controllers\\Admin;
+
+use App\\Models\\FlightBooking;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
+use Illuminate\\Support\\Facades\\Crypt;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Gate;
+use Illuminate\\View\\View;
+
+class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
+{
+    private const PROVIDERS = [
+        'ratehawk' => [
+            'name' => 'RateHawk',
+            'module' => 'Hotels',
+            'environment' => ['sandbox', 'test', 'production'],
+            'fields' => ['key_id' => 'API Key ID', 'api_key' => 'API Key'],
+            'description' => 'Accommodation search, rates and reservations through Emerging Travel Group.',
+        ],
+        'duffel' => [
+            'name' => 'Duffel',
+            'module' => 'Flights',
+            'environment' => ['test', 'live'],
+            'fields' => ['access_token' => 'Access token'],
+            'description' => 'Flight offer search, offer refresh and airline orders.',
+        ],
+    ];
+
+    public function index(): View
+    {
+        $this->authorizeAdmin();
+        $saved = DB::table('supplier_integrations')->get()->keyBy('provider');
+        $integrations = [];
+
+        foreach (self::PROVIDERS as $key => $definition) {
+            $row = $saved->get($key);
+            $credentials = $row && $row->credentials
+                ? Crypt::decryptString($row->credentials)
+                : '{}';
+            $decoded = json_decode($credentials, true) ?: [];
+            $integrations[$key] = [
+                'definition' => $definition,
+                'enabled' => (bool) ($row->enabled ?? false),
+                'environment' => $row->environment ?? $definition['environment'][0],
+                'connection_status' => $row->connection_status ?? 'not_configured',
+                'last_tested_at' => $row->last_tested_at ?? null,
+                'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($decoded[$field] ?? null)),
+            ];
+        }
+
+        return view('admin.suppliers.index', compact('integrations'));
+    }
+
+    public function update(Request $request, string $provider): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        abort_unless(isset(self::PROVIDERS[$provider]), 404);
+        $definition = self::PROVIDERS[$provider];
+        $rules = [
+            'environment' => ['required', 'in:'.implode(',', $definition['environment'])],
+            'enabled' => ['nullable', 'boolean'],
+        ];
+        foreach ($definition['fields'] as $field => $label) {
+            $rules['credentials.'.$field] = ['nullable', 'string', 'max:5000'];
+        }
+        $data = $request->validate($rules);
+
+        $existing = DB::table('supplier_integrations')->where('provider', $provider)->first();
+        $credentials = [];
+        if ($existing?->credentials) {
+            $credentials = json_decode(Crypt::decryptString($existing->credentials), true) ?: [];
+        }
+        foreach ($definition['fields'] as $field => $label) {
+            $value = trim((string) data_get($data, 'credentials.'.$field, ''));
+            if ($value !== '') {
+                $credentials[$field] = $value;
+            }
+        }
+
+        $complete = collect($definition['fields'])->keys()->every(fn ($field) => filled($credentials[$field] ?? null));
+        $enabled = $request->boolean('enabled');
+        // Providers cannot be switched on until their API adapter has been implemented and tested.
+        if ($enabled) {
+            return back()->withErrors(['enabled' => 'This supplier adapter is not yet certified for live search and booking. Save its credentials first; activation will become available after integration tests pass.']);
+        }
+
+        DB::table('supplier_integrations')->updateOrInsert(
+            ['provider' => $provider],
+            [
+                'enabled' => false,
+                'environment' => $data['environment'],
+                'credentials' => $credentials ? Crypt::encryptString(json_encode($credentials, JSON_THROW_ON_ERROR)) : null,
+                'connection_status' => $complete ? 'credentials_saved' : 'not_configured',
+                'last_error' => null,
+                'updated_at' => now(),
+                'created_at' => $existing->created_at ?? now(),
+            ]
+        );
+
+        return back()->with('status', $definition['name'].' credentials saved securely. Supplier remains disabled until its adapter passes integration tests.');
+    }
+
+    private function authorizeAdmin(): void
+    {
+        abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer', 403);
+        Gate::authorize('viewAny', FlightBooking::class);
+    }
+}
