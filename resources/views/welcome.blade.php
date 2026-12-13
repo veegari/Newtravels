@@ -47,22 +47,22 @@
                             <input type="hidden" name="trip_type" value="one_way" data-trip-type-value>
                         </div>
                         <div class="search-fields flight-fields">
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">flight_takeoff</span><span>Departure From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">flight_takeoff</span><span>From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
                             <button class="location-swap" type="button" data-swap-locations aria-label="Swap departure and arrival">⇄</button>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">flight_land</span><span>Arrival To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">flight_land</span><span>To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
                             <div class="search-field date-range-field" data-date-range>
-                                <label class="date-range-part"><span class="field-icon material-symbol" aria-hidden="true">calendar_today</span><span>Departure Date</span><input name="departure_date" type="date" required></label>
+                                <label class="date-range-part"><span class="field-icon material-symbol" aria-hidden="true">calendar_today</span><span>Depart</span><input name="departure_date" type="date" required></label>
                                 <span class="date-range-arrow" aria-hidden="true">→</span>
-                                <label class="date-range-part return-date-field" hidden><span class="field-icon material-symbol" aria-hidden="true">event_available</span><span>Return Date</span><input name="return_date" type="date"></label>
+                                <label class="date-range-part return-date-field" hidden><span class="field-icon material-symbol" aria-hidden="true">event_available</span><span>Return</span><input name="return_date" type="date"></label>
                             </div>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">groups</span><span>Passengers</span><select name="travellers"><option value="1">1 Passenger</option><option value="2">2 Passengers</option><option value="3">3 Passengers</option><option value="4">4 Passengers</option><option value="5">5 Passengers</option><option value="6">6 Passengers</option><option value="7">7 Passengers</option><option value="8">8 Passengers</option><option value="9">9 Passengers</option></select></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">groups</span><span>Travellers</span><select name="travellers"><option value="1">1 Passenger</option><option value="2">2 Passengers</option><option value="3">3 Passengers</option><option value="4">4 Passengers</option><option value="5">5 Passengers</option><option value="6">6 Passengers</option><option value="7">7 Passengers</option><option value="8">8 Passengers</option><option value="9">9 Passengers</option></select></label>
                         </div>
                         
                         <button class="search-submit" type="submit">Search flights <span>↗</span></button>
                     </form>
                     <form class="search-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
                         <div class="search-fields hotel-fields">
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">hotel</span><span>Destination or Hotel Name</span><input name="destination" type="text" placeholder="Where are you going?" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">hotel</span><span>Destination</span><input name="destination" type="text" placeholder="Where are you going?" required></label>
                             <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">calendar_today</span><span>Check-in</span><input name="checkin" type="date" required></label>
                             <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">event_available</span><span>Check-out</span><input name="checkout" type="date" required></label>
                             <div class="search-field guests-rooms-field"><span class="field-icon material-symbol" aria-hidden="true">groups</span><span>Guests &amp; Rooms</span><div class="guest-room-selects">
@@ -93,12 +93,12 @@
                             <input type="hidden" name="rental_type" value="rental">
                         </div>
                         <div class="search-fields car-fields">
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">pin_drop</span><span>Pick-up Location</span><input name="pickup_location" type="text" placeholder="Pick-up location" required></label>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">location_on</span><span>Return Location</span><input name="return_location" type="text" placeholder="Return location"></label>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">calendar_today</span><span>Pick-up Date</span><input name="pickup_date" type="date" required></label>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">schedule</span><span>Time</span><input name="pickup_time" type="time" value="10:00" required></label>
-                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">event</span><span>Drop-off Date</span><input name="return_date" type="date" required></label>
-                            <label class="search-field"><span>Time</span><input name="return_time" type="time" value="10:00"></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">pin_drop</span><span>Pick-up</span><input name="pickup_location" type="text" placeholder="Pick-up location" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">location_on</span><span>Return</span><input name="return_location" type="text" placeholder="Return location"></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">calendar_today</span><span>Pick-up date</span><input name="pickup_date" type="date" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">schedule</span><span>Pick-up time</span><input name="pickup_time" type="time" value="10:00" required></label>
+                            <label class="search-field"><span class="field-icon material-symbol" aria-hidden="true">event</span><span>Drop-off date</span><input name="return_date" type="date" required></label>
+                            <label class="search-field"><span>Drop-off time</span><input name="return_time" type="time" value="10:00"></label>
                         </div>
                         <button class="search-submit" type="submit">Find a car <span>↗</span></button>
                     </form>
