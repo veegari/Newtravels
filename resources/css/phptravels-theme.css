@@ -517,3 +517,24 @@ html,body.umepata-site.is-home{
  .umepata-site.is-home .guest-room-selects select{font-size:11px}
  .umepata-site.is-home .search-submit{min-height:58px}
 }
+
+
+/* Keep each search button on the same row as its matching fields. */
+.umepata-site.is-home .search-form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.umepata-site.is-home .search-fields{display:contents}
+.umepata-site.is-home .search-options{grid-column:1/-1}
+.umepata-site.is-home .search-submit{width:100%;min-width:0;justify-self:stretch}
+.umepata-site.is-home #panel-flights{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) minmax(130px,.7fr)}
+.umepata-site.is-home #panel-hotels{grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.45fr) minmax(0,.9fr) minmax(125px,.7fr)}
+.umepata-site.is-home #panel-tours{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(125px,.7fr)}
+.umepata-site.is-home #panel-cars{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(125px,.8fr)}
+.umepata-site.is-home .search-feedback{grid-column:1/-1}
+@media(max-width:1100px){
+ .umepata-site.is-home .search-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .umepata-site.is-home .search-options,.umepata-site.is-home .search-feedback{grid-column:1/-1}
+ .umepata-site.is-home .search-submit{grid-column:1/-1}
+}
+@media(max-width:640px){
+ .umepata-site.is-home .search-form{grid-template-columns:1fr}
+ .umepata-site.is-home .search-options,.umepata-site.is-home .search-feedback,.umepata-site.is-home .search-submit{grid-column:1}
+}
