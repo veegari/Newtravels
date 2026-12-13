@@ -1,0 +1,165 @@
+/* Homepage travel search: tab bar, white card and rounded grey fields. */
+.umepata-site .ts-section { position: relative; z-index: 6; margin-top: -76px; padding: 0 0 54px; }
+.umepata-site .ts-section > .site-container { width: min(1232px, calc(100% - 40px)); }
+
+.umepata-site .ts {
+    --ts-ink: #0b0b0b;
+    --ts-fill: #f3f3f2;
+    --ts-fill-hover: #ececea;
+    --ts-text: #1c1c1c;
+    --ts-muted: #76797c;
+    font-family: "Inter", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    color: var(--ts-text);
+}
+.umepata-site .ts [hidden] { display: none !important; }
+.umepata-site .ts button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.umepata-site .ts button:disabled { cursor: not-allowed; }
+.umepata-site .ts :is(button, input[type="checkbox"]):focus-visible { outline: 2px solid var(--ts-ink); outline-offset: 2px; }
+.umepata-site .ts .ts-tabs :focus-visible { outline-color: #fff; }
+.ts-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.umepata-site .ts-icon { flex: 0 0 auto; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tabs */
+.umepata-site .ts-tabs { display: flex; gap: 6px; width: max-content; max-width: 100%; margin-bottom: 10px; padding: 5px; overflow-x: auto; border-radius: 999px; background: rgba(255, 255, 255, .16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.umepata-site .ts button.ts-tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.umepata-site .ts button.ts-tab:hover { background: rgba(255, 255, 255, .14); }
+.umepata-site .ts button.ts-tab[aria-selected="true"] { background: #fff; color: var(--ts-ink); }
+.umepata-site .ts .ts-tab .ts-icon { width: 19px; height: 19px; }
+
+/* Card */
+.umepata-site .ts-panel { padding: 26px; border-radius: 26px; background: #fff; box-shadow: 0 16px 42px rgba(0, 0, 0, .18); }
+.umepata-site .ts-form { display: flex; flex-direction: column; gap: 12px; margin: 0; animation: ts-in .25s ease both; }
+@keyframes ts-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* First row: trip type, cabin, flexible dates */
+.umepata-site .ts-options { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.umepata-site .ts-seg { display: inline-flex; gap: 4px; max-width: 100%; padding: 4px; overflow-x: auto; border-radius: 999px; background: var(--ts-fill); }
+.umepata-site .ts button.ts-seg-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: #44474a; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.umepata-site .ts button.ts-seg-btn[aria-pressed="true"] { background: var(--ts-ink); color: #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, .2); }
+.umepata-site .ts button.ts-seg-btn:disabled { opacity: .6; }
+.umepata-site .ts-pill { position: relative; display: flex; align-items: center; min-width: 210px; min-height: 52px; border-radius: 999px; background: var(--ts-fill); }
+.umepata-site .ts button.ts-pill-trigger { display: flex; flex: 1; align-items: center; gap: 9px; min-height: 52px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 600; text-align: left; }
+.umepata-site .ts .ts-chevron { margin-left: auto; }
+.umepata-site label.ts-flex-dates { gap: 10px; margin: 0 0 0 auto; padding: 6px 18px; cursor: pointer; }
+.umepata-site .ts-flex-dates span { display: flex; flex-direction: column; line-height: 1.35; }
+.umepata-site .ts-flex-dates strong { font-size: 14px; font-weight: 600; }
+.umepata-site .ts-flex-dates small { color: var(--ts-muted); font-size: 12px; }
+.umepata-site .ts-flex-dates input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0 0 0 auto; appearance: none; -webkit-appearance: none; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); cursor: pointer; }
+.umepata-site .ts-flex-dates input:checked { background: #fff; border: 6px solid var(--ts-ink); }
+
+/* Field rows */
+.umepata-site .ts-row { display: grid; gap: 12px; align-items: stretch; }
+.umepata-site .ts-row-flights { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.45fr) minmax(0, 1fr) 150px; }
+.umepata-site .ts-row-hotels { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) minmax(0, 1.05fr) minmax(0, .9fr) 150px; }
+.umepata-site .ts-row-tours { grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 150px; }
+.umepata-site .ts-row-cars { grid-template-columns: repeat(4, minmax(0, 1fr)) 150px; }
+
+.umepata-site .ts-field { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 66px; margin: 0; border-radius: 18px; background: var(--ts-fill); transition: background .15s ease, box-shadow .15s ease; }
+.umepata-site .ts-field:hover { background: var(--ts-fill-hover); }
+.umepata-site .ts-field:focus-within { box-shadow: inset 0 0 0 1.5px #b9bab7; }
+.umepata-site .ts-field.is-invalid { box-shadow: inset 0 0 0 1.5px #b42318; }
+.umepata-site label.ts-text { padding: 0 18px; cursor: text; }
+.umepata-site .ts button.ts-trigger { display: flex; flex-direction: column; justify-content: center; align-items: stretch; width: 100%; height: 100%; padding: 0 18px; border-radius: 18px; text-align: left; }
+.umepata-site .ts-label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ts-muted); font-size: 13.5px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+.umepata-site .ts-value { overflow: hidden; color: var(--ts-text); font-size: 15.5px; font-weight: 500; line-height: 24px; white-space: nowrap; text-overflow: ellipsis; }
+.umepata-site .ts-value:empty { display: none; }
+.umepata-site .ts .ts-text input { width: 100%; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; color: var(--ts-text); font: 500 15.5px/24px "Inter", "DM Sans", sans-serif; }
+/* An empty, unfocused text field shows only its label, centred. */
+.umepata-site .ts .ts-text input:placeholder-shown:not(:focus) { height: 1px; opacity: 0; }
+.umepata-site .ts .ts-native { position: absolute; bottom: 0; left: 18px; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+
+/* Departure / arrival with the swap button between them */
+.umepata-site .ts-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.umepata-site .ts-pair > .ts-field:first-child { padding-right: 24px; }
+.umepata-site .ts-pair > .ts-field:last-child { padding-left: 30px; }
+.umepata-site .ts button.ts-swap { position: absolute; top: 50%; left: 50%; z-index: 2; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 50%; background: var(--ts-ink); color: #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, .16); transform: translate(-50%, -50%); }
+
+/* Two controls joined into one field */
+.umepata-site .ts-group { display: flex; align-items: stretch; min-width: 0; border-radius: 18px; background: var(--ts-fill); }
+.umepata-site .ts-group > .ts-field { flex: 1 1 0; background: transparent; }
+.umepata-site .ts-group > .ts-field:hover { background: var(--ts-fill-hover); }
+.umepata-site .ts-group-time > .ts-field:first-child { flex: 1.55 1 0; }
+.umepata-site .ts-group button.ts-trigger { padding: 0 14px; }
+.umepata-site .ts-group[data-flight-dates] button.ts-trigger { padding: 0 18px; }
+.umepata-site .ts-sep { display: grid; flex: 0 0 auto; place-items: center; color: var(--ts-muted); }
+/* Half-width round-trip fields have no room for the word "Date". */
+.umepata-site .ts-group.is-round .ts-date-word { display: none; }
+.umepata-site .ts-divider { flex: 0 0 1px; background: #dcdcda; }
+
+.umepata-site .ts button.ts-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 66px; border-radius: 18px; background: var(--ts-ink); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 8px 18px rgba(0, 0, 0, .18); transition: background .15s ease; }
+.umepata-site .ts button.ts-submit:hover { background: #2a2a2a; }
+
+/* Dropdowns */
+.umepata-site .ts-popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; min-width: 100%; padding: 8px; border: 1px solid #e9e9e7; border-radius: 18px; background: #fff; color: var(--ts-text); box-shadow: 0 18px 48px rgba(0, 0, 0, .18); }
+.umepata-site .ts-popover.is-right { right: 0; left: auto; }
+.umepata-site .ts-list { max-height: 250px; overflow-y: auto; }
+.umepata-site .ts .ts-list button { display: block; width: 100%; min-height: 38px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-align: left; white-space: nowrap; }
+.umepata-site .ts .ts-list button:hover { background: var(--ts-fill); }
+.umepata-site .ts .ts-list button[aria-selected="true"] { background: var(--ts-ink); color: #fff; }
+.umepata-site .ts-steps { min-width: max(100%, 240px); }
+.umepata-site .ts-step { display: grid; grid-template-columns: 1fr 34px 34px 34px; align-items: center; gap: 4px; padding: 6px 8px; font-size: 14px; }
+.umepata-site .ts-step output { text-align: center; font-weight: 600; }
+.umepata-site .ts .ts-step button { width: 34px; height: 34px; border-radius: 50%; background: var(--ts-fill); font-size: 18px; line-height: 1; }
+.umepata-site .ts .ts-step button:disabled { opacity: .35; }
+
+/* Calendar */
+.umepata-site .ts-calendar { width: 300px; min-width: 300px; padding: 12px; }
+.umepata-site .ts-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+.umepata-site .ts .ts-cal-head button { width: 34px; height: 34px; border-radius: 50%; background: var(--ts-fill); font-size: 20px; line-height: 1; }
+.umepata-site .ts .ts-cal-head button:disabled { opacity: .3; }
+.umepata-site .ts-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.umepata-site .ts-cal-grid span { color: var(--ts-muted); font-size: 11px; line-height: 26px; }
+.umepata-site .ts .ts-cal-grid button { height: 36px; border-radius: 10px; font-size: 13px; }
+.umepata-site .ts .ts-cal-grid button:hover:not(:disabled) { background: var(--ts-fill); }
+.umepata-site .ts .ts-cal-grid button.is-selected { background: var(--ts-ink); color: #fff; }
+.umepata-site .ts .ts-cal-grid button:disabled { opacity: .25; }
+
+.umepata-site .ts p.ts-message { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff6e5; color: #7a4d00; font-size: 13px; line-height: 1.5; }
+
+/* Smaller laptops: keep one row by tightening spacing and type. */
+@media (max-width: 1260px) {
+    .umepata-site .ts-panel { padding: 18px; }
+    .umepata-site .ts-row { gap: 8px; }
+    .umepata-site .ts-row-flights { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.6fr) minmax(0, 1fr) 112px; }
+    .umepata-site .ts-row-hotels { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, .85fr) 112px; }
+    .umepata-site .ts-row-tours { grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 112px; }
+    .umepata-site .ts-row-cars { grid-template-columns: minmax(0, .85fr) minmax(0, .85fr) minmax(0, 1.15fr) minmax(0, 1.15fr) 112px; }
+    .umepata-site .ts button.ts-trigger,
+    .umepata-site .ts-group button.ts-trigger,
+    .umepata-site .ts-group[data-flight-dates] button.ts-trigger { padding: 0 10px; }
+    .umepata-site .ts-label { gap: 5px; font-size: 12px; }
+    .umepata-site .ts-value { font-size: 14px; }
+}
+
+@media (max-width: 1140px) {
+    .umepata-site .ts-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .umepata-site .ts-row-flights .ts-pair,
+    .umepata-site .ts-submit { grid-column: 1 / -1; }
+}
+
+@media (max-width: 720px) {
+    .umepata-site .ts-section { margin-top: -60px; padding-bottom: 38px; }
+    .umepata-site .ts-section > .site-container { width: calc(100% - 24px); }
+    .umepata-site .ts-tabs { width: 100%; gap: 2px; }
+    .umepata-site .ts button.ts-tab { flex: 1 0 auto; justify-content: center; min-height: 40px; padding: 0 10px; gap: 6px; font-size: 13px; }
+    .umepata-site .ts-panel { padding: 14px; border-radius: 20px; }
+    .umepata-site .ts-row { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ts-pair { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .umepata-site .ts-pair > .ts-field:first-child,
+    .umepata-site .ts-pair > .ts-field:last-child { padding: 0 64px 0 18px; }
+    .umepata-site .ts button.ts-swap { left: auto; right: 12px; transform: translateY(-50%) rotate(90deg); }
+    .umepata-site .ts-seg { width: 100%; }
+    .umepata-site .ts button.ts-seg-btn { flex: 1 0 auto; justify-content: center; min-height: 40px; padding: 0 10px; font-size: 13px; }
+    .umepata-site .ts-pill { flex: 1 1 100%; }
+    .umepata-site label.ts-flex-dates { margin-left: 0; }
+}
+
+@media (max-width: 420px) {
+    .umepata-site .ts-tab .ts-icon,
+    .umepata-site .ts-seg-btn .ts-icon { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .ts-form { animation: none; }
+    .umepata-site .ts-field, .umepata-site .ts button.ts-submit { transition: none; }
+}

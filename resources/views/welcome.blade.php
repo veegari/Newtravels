@@ -20,92 +20,10 @@
             </div>
         </div>
         <div class="hero-bottom-line"></div>
-    <section class="search-section" id="search" aria-labelledby="search-title">
+    <section class="ts-section" id="search" aria-label="Search for travel">
         <div class="site-container">
-            <div class="search-intro">
-                <div><span class="eyebrow eyebrow-dark">START PLANNING</span><h2 id="search-title">Let’s find your next trip.</h2></div>
-                <p>Choose what you’re looking for and tell us a little about your plans.</p>
-            </div>
-            <div class="search-experience" data-travel-search>
-                <div class="search-tabs" role="tablist" aria-label="Choose a travel service">
-                    <button class="search-tab is-active" id="tab-flights" type="button" role="tab" aria-selected="true" aria-controls="panel-flights" data-search-tab="flights"><span class="material-symbol" aria-hidden="true">flight_takeoff</span> Flights</button>
-                    <button class="search-tab" id="tab-hotels" type="button" role="tab" aria-selected="false" aria-controls="panel-hotels" data-search-tab="hotels"><span class="material-symbol" aria-hidden="true">apartment</span> Stays</button>
-                    <button class="search-tab" id="tab-tours" type="button" role="tab" aria-selected="false" aria-controls="panel-tours" data-search-tab="tours"><span class="material-symbol" aria-hidden="true">explore</span> Tours</button>
-                    <button class="search-tab" id="tab-cars" type="button" role="tab" aria-selected="false" aria-controls="panel-cars" data-search-tab="cars"><span class="material-symbol" aria-hidden="true">directions_car</span> Cars</button>
-                </div>
-                <div class="search-panel">
-                <div class="search-content">
-                    <form class="search-form is-active" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
-                        <div class="search-options flight-options">
-                            <div class="search-subtabs" role="group" aria-label="Trip type">
-                                <button type="button" class="search-subtab is-active" data-trip-type="one_way">→ One Way</button>
-                                <button type="button" class="search-subtab" data-trip-type="round_trip">⇄ Round Trip</button>
-                                <button type="button" class="search-subtab" disabled title="Multi-city search is coming soon">↗ Multi-City</button>
-                            </div>
-                            <label class="search-field compact-option"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M8 11v6M16 11v6"/></svg></span><span>Cabin</span><select name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select></label>
-                            <label class="flexible-dates"><input type="checkbox" name="flexible_dates" value="1"><span><strong>Flexible Dates</strong><small>+/- 7 Days</small></span></label>
-                            <input type="hidden" name="trip_type" value="one_way" data-trip-type-value>
-                        </div>
-                        <div class="search-fields flight-fields">
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l18-7-7 18-2-8-9-3z" /></svg></span><span>From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
-                            <button class="location-swap" type="button" data-swap-locations aria-label="Swap departure and arrival">⇄</button>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l18-7-7 18-2-8-9-3z" /></svg></span><span>To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
-                            <div class="search-field date-range-field" data-date-range>
-                                <label class="date-range-part"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Depart</span><input name="departure_date" type="date" required></label>
-                                <span class="date-range-arrow" aria-hidden="true">→</span>
-                                <label class="date-range-part return-date-field" hidden><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Return</span><input name="return_date" type="date"></label>
-                            </div>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Travellers</span><select name="travellers"><option value="1">1 Passenger</option><option value="2">2 Passengers</option><option value="3">3 Passengers</option><option value="4">4 Passengers</option><option value="5">5 Passengers</option><option value="6">6 Passengers</option><option value="7">7 Passengers</option><option value="8">8 Passengers</option><option value="9">9 Passengers</option></select></label>
-                        </div>
-                        
-                        <button class="search-submit" type="submit">Search flights <span>↗</span></button>
-                    </form>
-                    <form class="search-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
-                        <div class="search-fields hotel-fields">
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Destination</span><input name="destination" type="text" placeholder="Where are you going?" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Check-in</span><input name="checkin" type="date" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Check-out</span><input name="checkout" type="date" required></label>
-                            <div class="search-field guests-rooms-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Guests &amp; Rooms</span><div class="guest-room-selects">
-                                <label><small>Guests</small><select name="adults"><option value="1">1 Guest</option><option value="2" selected>2 Guests</option><option value="3">3 Guests</option><option value="4">4 Guests</option><option value="5">5 Guests</option><option value="6">6 Guests</option></select></label>
-                                <label><small>Rooms</small><select name="rooms"><option value="1">1 Room</option><option value="2">2 Rooms</option><option value="3">3 Rooms</option><option value="4">4 Rooms</option></select></label>
-                                <label><small>Children</small><select name="children"><option value="0" selected>0</option><option value="1">1 Child</option><option value="2">2 Children</option></select></label>
-                            </div></div>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></span><span>Nationality</span><select name="nationality"><option value="TZ" selected>Tanzania</option><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="RW">Rwanda</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="OTHER">Other</option></select></label>
-                        </div>
-                        <button class="search-submit" type="submit">Search stays <span>↗</span></button>
-                    </form>
-                    <form class="search-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
-                        <div class="search-fields tour-fields">
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Destination</span><input name="destination" type="text" placeholder="Where would you like to explore?" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Tour date</span><input name="date" type="date" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Adults</span><select name="adults"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M8 21l1-7-3 2-2-3M16 21l-1-7 3 2 2-3M8 9l4 2 4-2"/></svg></span><span>Children</span><select name="children"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-                        </div>
-                        <button class="search-submit" type="submit">Explore tours <span>↗</span></button>
-                    </form>
-                    <form class="search-form" id="panel-cars" action="{{ route('travel.search', 'cars') }}" method="GET" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
-                        <div class="search-options car-options">
-                            <div class="search-subtabs" role="group" aria-label="Car service type">
-                                <button type="button" class="search-subtab is-active" data-car-type="rental">▣ Car Rental</button>
-                                <button type="button" class="search-subtab" disabled title="Airport transfers are coming soon">Airport Transfer</button>
-                                <button type="button" class="search-subtab" disabled title="Hourly rentals are coming soon">◷ Hourly</button>
-                            </div>
-                            <input type="hidden" name="rental_type" value="rental">
-                        </div>
-                        <div class="search-fields car-fields">
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Pick-up</span><input name="pickup_location" type="text" placeholder="Pick-up location" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Return</span><input name="return_location" type="text" placeholder="Return location"></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Pick-up date</span><input name="pickup_date" type="date" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span>Pick-up time</span><input name="pickup_time" type="time" value="10:00" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Drop-off date</span><input name="return_date" type="date" required></label>
-                            <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span>Drop-off time</span><input name="return_time" type="time" value="10:00"></label>
-                        </div>
-                        <button class="search-submit" type="submit">Find a car <span>↗</span></button>
-                    </form>
-                </div>
-                </div>
-            </div>
-            <div class="search-assurance"><span>✓ Clear booking details</span><span>✓ Secure checkout</span><span>✓ Help when you need it</span></div>
+            @include('partials.home-search')
+            <div class="search-assurance"><span>Clear booking details</span><span>Secure checkout</span><span>Help when you need it</span></div>
         </div>
     </section>
     </section>
