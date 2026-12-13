@@ -8,8 +8,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const tabs = [...search.querySelectorAll('[data-search-tab]')];
         const panels = [...search.querySelectorAll('[data-search-panel]')];
         const feedback = search.querySelector('[data-search-feedback]');
+        let panelTransitionTimer = null;
 
         const activate = (name, focus = false) => {
+            const nextPanel = panels.find((panel) => panel.dataset.searchPanel === name);
+            if (!nextPanel) return;
+
             tabs.forEach((tab) => {
                 const active = tab.dataset.searchTab === name;
                 tab.classList.toggle('is-active', active);
@@ -17,15 +21,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 tab.tabIndex = active ? 0 : -1;
                 if (active && focus) tab.focus();
             });
-            panels.forEach((panel) => {
-                const active = panel.dataset.searchPanel === name;
-                panel.hidden = !active;
-                panel.classList.toggle('is-active', active);
+
+            window.clearTimeout(panelTransitionTimer);
+            const outgoingPanels = panels.filter((panel) => panel !== nextPanel && !panel.hidden);
+            outgoingPanels.forEach((panel) => {
+                panel.classList.remove('is-entering');
+                panel.classList.add('is-leaving');
+                panel.setAttribute('aria-hidden', 'true');
             });
+
+            if (nextPanel.hidden) {
+                nextPanel.hidden = false;
+                nextPanel.classList.remove('is-leaving');
+                nextPanel.classList.add('is-entering');
+            }
+            nextPanel.classList.add('is-active');
+            nextPanel.setAttribute('aria-hidden', 'false');
+
+            panelTransitionTimer = window.setTimeout(() => {
+                panels.forEach((panel) => {
+                    if (panel !== nextPanel) {
+                        panel.hidden = true;
+                        panel.classList.remove('is-active', 'is-leaving', 'is-entering');
+                    }
+                });
+            }, outgoingPanels.length ? 155 : 0);
+
             if (feedback) {
                 feedback.textContent = 'Hotel, tour and car searches use managed inventory. Flight supplier connection will follow.';
             }
         };
+
+        panels.forEach((panel) => {
+            panel.addEventListener('animationend', (event) => {
+                if (event.target === panel) panel.classList.remove('is-entering', 'is-leaving');
+            });
+        });
 
         tabs.forEach((tab, index) => {
             tab.addEventListener('click', () => activate(tab.dataset.searchTab));
