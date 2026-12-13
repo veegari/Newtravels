@@ -22,41 +22,54 @@
             </div>
         </div>
         <div class="hero-bottom-line"></div>
-    </section>
     <section class="search-section" id="search" aria-labelledby="search-title">
         <div class="site-container">
             <div class="search-intro">
                 <div><span class="eyebrow eyebrow-dark">START PLANNING</span><h2 id="search-title">Let’s find your next trip.</h2></div>
                 <p>Choose what you’re looking for and tell us a little about your plans.</p>
             </div>
-            <div class="search-panel" data-travel-search>
+            <div class="search-experience" data-travel-search>
                 <div class="search-tabs" role="tablist" aria-label="Choose a travel service">
-                    <button class="search-tab is-active" id="tab-flights" type="button" role="tab" aria-selected="true" aria-controls="panel-flights" data-search-tab="flights"><span aria-hidden="true">↗</span> Flights</button>
-                    <button class="search-tab" id="tab-hotels" type="button" role="tab" aria-selected="false" aria-controls="panel-hotels" data-search-tab="hotels"><span aria-hidden="true">⌂</span> Hotels</button>
-                    <button class="search-tab" id="tab-tours" type="button" role="tab" aria-selected="false" aria-controls="panel-tours" data-search-tab="tours"><span aria-hidden="true">✳</span> Tours</button>
-                    <button class="search-tab" id="tab-cars" type="button" role="tab" aria-selected="false" aria-controls="panel-cars" data-search-tab="cars"><span aria-hidden="true">⌁</span> Car rentals</button>
+                    <button class="search-tab is-active" id="tab-flights" type="button" role="tab" aria-selected="true" aria-controls="panel-flights" data-search-tab="flights"><span class="material-symbol" aria-hidden="true">flight_takeoff</span> Flights</button>
+                    <button class="search-tab" id="tab-hotels" type="button" role="tab" aria-selected="false" aria-controls="panel-hotels" data-search-tab="hotels"><span class="material-symbol" aria-hidden="true">apartment</span> Stays</button>
+                    <button class="search-tab" id="tab-tours" type="button" role="tab" aria-selected="false" aria-controls="panel-tours" data-search-tab="tours"><span class="material-symbol" aria-hidden="true">explore</span> Tours</button>
+                    <button class="search-tab" id="tab-cars" type="button" role="tab" aria-selected="false" aria-controls="panel-cars" data-search-tab="cars"><span class="material-symbol" aria-hidden="true">directions_car</span> Cars</button>
                 </div>
+                <div class="search-panel">
                 <div class="search-content">
                     <form class="search-form is-active" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
-                        <div class="search-fields flight-fields">
-                            <label class="search-field"><span>From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
-                            <label class="search-field"><span>To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
-                            <label class="search-field"><span>Departure</span><input name="departure_date" type="date" required></label>
-                            <label class="search-field"><span>Return</span><input name="return_date" type="date"></label>
-                            <label class="search-field"><span>Travellers</span><select name="travellers"><option value="1">1 traveller</option><option value="2">2 travellers</option><option value="3">3 travellers</option><option value="4">4 travellers</option><option value="5">5 travellers</option><option value="6">6 travellers</option><option value="7">7 travellers</option><option value="8">8 travellers</option><option value="9">9 travellers</option></select></label>
-                            <label class="search-field"><span>Cabin</span><select name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select></label>
+                        <div class="search-options flight-options">
+                            <div class="search-subtabs" role="group" aria-label="Trip type">
+                                <button type="button" class="search-subtab is-active" data-trip-type="one_way">→ One Way</button>
+                                <button type="button" class="search-subtab" data-trip-type="round_trip">⇄ Round Trip</button>
+                                <button type="button" class="search-subtab" disabled title="Multi-city search is coming soon">↗ Multi-City</button>
+                            </div>
+                            <label class="search-field compact-option"><span>Cabin</span><select name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select></label>
+                            <label class="flexible-dates"><input type="checkbox" name="flexible_dates" value="1"><span><strong>Flexible Dates</strong><small>+/- 7 Days</small></span></label>
+                            <input type="hidden" name="trip_type" value="one_way" data-trip-type-value>
                         </div>
-                        <p class="search-hint">Leave the return date empty for a one-way journey.</p>
+                        <div class="search-fields flight-fields">
+                            <label class="search-field"><span>Departure From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
+                            <button class="location-swap" type="button" data-swap-locations aria-label="Swap departure and arrival">⇄</button>
+                            <label class="search-field"><span>Arrival To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
+                            <label class="search-field"><span>Departure Date</span><input name="departure_date" type="date" required></label>
+                            <label class="search-field return-date-field" hidden><span>Return Date</span><input name="return_date" type="date"></label>
+                            <label class="search-field"><span>Passengers</span><select name="travellers"><option value="1">1 Passenger</option><option value="2">2 Passengers</option><option value="3">3 Passengers</option><option value="4">4 Passengers</option><option value="5">5 Passengers</option><option value="6">6 Passengers</option><option value="7">7 Passengers</option><option value="8">8 Passengers</option><option value="9">9 Passengers</option></select></label>
+                        </div>
+                        
                         <button class="search-submit" type="submit">Search flights <span>↗</span></button>
                     </form>
                     <form class="search-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
                         <div class="search-fields hotel-fields">
-                            <label class="search-field"><span>Destination</span><input name="destination" type="text" placeholder="City, area or hotel" required></label>
+                            <label class="search-field"><span>Destination or Hotel Name</span><input name="destination" type="text" placeholder="Where are you going?" required></label>
                             <label class="search-field"><span>Check-in</span><input name="checkin" type="date" required></label>
                             <label class="search-field"><span>Check-out</span><input name="checkout" type="date" required></label>
-                            <label class="search-field"><span>Rooms</span><select name="rooms"><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option><option value="4">4 rooms</option></select></label>
-                            <label class="search-field"><span>Adults</span><select name="adults"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option><option value="5">5 adults</option><option value="6">6 adults</option></select></label>
-                            <label class="search-field"><span>Children</span><select name="children"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option></select></label>
+                            <div class="search-field guests-rooms-field"><span>Guests &amp; Rooms</span><div class="guest-room-selects">
+                                <label><small>Guests</small><select name="adults"><option value="1">1 Guest</option><option value="2" selected>2 Guests</option><option value="3">3 Guests</option><option value="4">4 Guests</option><option value="5">5 Guests</option><option value="6">6 Guests</option></select></label>
+                                <label><small>Rooms</small><select name="rooms"><option value="1">1 Room</option><option value="2">2 Rooms</option><option value="3">3 Rooms</option><option value="4">4 Rooms</option></select></label>
+                                <label><small>Children</small><select name="children"><option value="0" selected>0</option><option value="1">1 Child</option><option value="2">2 Children</option></select></label>
+                            </div></div>
+                            <label class="search-field"><span>Nationality</span><select name="nationality"><option value="TZ" selected>Tanzania</option><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="RW">Rwanda</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="OTHER">Other</option></select></label>
                         </div>
                         <button class="search-submit" type="submit">Search stays <span>↗</span></button>
                     </form>
@@ -70,20 +83,32 @@
                         <button class="search-submit" type="submit">Explore tours <span>↗</span></button>
                     </form>
                     <form class="search-form" id="panel-cars" action="{{ route('travel.search', 'cars') }}" method="GET" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
+                        <div class="search-options car-options">
+                            <div class="search-subtabs" role="group" aria-label="Car service type">
+                                <button type="button" class="search-subtab is-active" data-car-type="rental">▣ Car Rental</button>
+                                <button type="button" class="search-subtab" disabled title="Airport transfers are coming soon">Airport Transfer</button>
+                                <button type="button" class="search-subtab" disabled title="Hourly rentals are coming soon">◷ Hourly</button>
+                            </div>
+                            <input type="hidden" name="rental_type" value="rental">
+                        </div>
                         <div class="search-fields car-fields">
-                            <label class="search-field"><span>Pick-up location</span><input name="pickup_location" type="text" placeholder="City or airport" required></label>
-                            <label class="search-field"><span>Pick-up date</span><input name="pickup_date" type="date" required></label>
-                            <label class="search-field"><span>Pick-up time</span><input name="pickup_time" type="time" value="10:00" required></label>
-                            <label class="search-field"><span>Return date</span><input name="return_date" type="date" required></label>
-                            <label class="search-field"><span>Passengers</span><select name="passengers"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+                            <label class="search-field"><span>Pick-up Location</span><input name="pickup_location" type="text" placeholder="Pick-up location" required></label>
+                            <label class="search-field"><span>Return Location</span><input name="return_location" type="text" placeholder="Return location"></label>
+                            <label class="search-field"><span>Pick-up Date</span><input name="pickup_date" type="date" required></label>
+                            <label class="search-field"><span>Time</span><input name="pickup_time" type="time" value="10:00" required></label>
+                            <label class="search-field"><span>Drop-off Date</span><input name="return_date" type="date" required></label>
+                            <label class="search-field"><span>Time</span><input name="return_time" type="time" value="10:00"></label>
                         </div>
                         <button class="search-submit" type="submit">Find a car <span>↗</span></button>
                     </form>
                     <p class="search-feedback" data-search-feedback role="status" aria-live="polite">Search managed hotel, tour and car inventory. Flight supplier connection will follow.</p>
                 </div>
+                </div>
             </div>
             <div class="search-assurance"><span>✓ Clear booking details</span><span>✓ Secure checkout</span><span>✓ Help when you need it</span></div>
         </div>
+    </div>
+    </section>
     </section>
 
     @if($hotels->isNotEmpty() || $tours->isNotEmpty() || $cars->isNotEmpty())
