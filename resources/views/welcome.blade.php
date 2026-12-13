@@ -50,8 +50,11 @@
                             <label class="search-field"><span>Departure From</span><input name="origin" type="text" placeholder="City or airport" autocomplete="off" required></label>
                             <button class="location-swap" type="button" data-swap-locations aria-label="Swap departure and arrival">⇄</button>
                             <label class="search-field"><span>Arrival To</span><input name="destination" type="text" placeholder="Where to?" autocomplete="off" required></label>
-                            <label class="search-field"><span>Departure Date</span><input name="departure_date" type="date" required></label>
-                            <label class="search-field return-date-field" hidden><span>Return Date</span><input name="return_date" type="date"></label>
+                            <div class="search-field date-range-field" data-date-range>
+                                <label class="date-range-part"><span>Departure Date</span><input name="departure_date" type="date" required></label>
+                                <span class="date-range-arrow" aria-hidden="true">→</span>
+                                <label class="date-range-part return-date-field" hidden><span>Return Date</span><input name="return_date" type="date"></label>
+                            </div>
                             <label class="search-field"><span>Passengers</span><select name="travellers"><option value="1">1 Passenger</option><option value="2">2 Passengers</option><option value="3">3 Passengers</option><option value="4">4 Passengers</option><option value="5">5 Passengers</option><option value="6">6 Passengers</option><option value="7">7 Passengers</option><option value="8">8 Passengers</option><option value="9">9 Passengers</option></select></label>
                         </div>
                         
