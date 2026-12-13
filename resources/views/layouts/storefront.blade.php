@@ -36,7 +36,7 @@
             </details>
             <nav class="desktop-nav" aria-label="Main navigation">
                 <div class="nav-links-group">
-                    <a href="#services">Explore</a>
+                    <a class="nav-services-link" href="#services"><img src="{{ asset('assets/img/application.png') }}" alt="" aria-hidden="true">Services</a>
                     <a href="#why-us">Why book with us</a>
                 </div>
                 <div class="nav-account-group">
