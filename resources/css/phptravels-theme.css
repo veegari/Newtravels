@@ -1151,3 +1151,72 @@ html,body.umepata-site.is-home{
 @media(max-width:640px){
     .umepata-site.is-home .search-field:has(> .field-icon){min-height:70px!important}
 }
+
+
+/* Match the supplied search reference: crisp outline icons sit beside labels. */
+.umepata-site.is-home .search-field:has(> .field-icon),
+.umepata-site.is-home .date-range-part{
+    display:grid!important;
+    grid-template-columns:16px minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;
+    align-content:center!important;
+    align-items:center!important;
+    column-gap:7px!important;
+    row-gap:7px!important;
+    min-width:0!important;
+}
+.umepata-site.is-home .search-field > .field-icon,
+.umepata-site.is-home .date-range-part > .field-icon{
+    grid-column:1!important;
+    grid-row:1!important;
+    display:inline-flex!important;
+    width:16px!important;
+    height:16px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    margin:0!important;
+    color:#92989a!important;
+}
+.umepata-site.is-home .field-icon svg{
+    display:block;
+    width:15px;
+    height:15px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+.umepata-site.is-home .search-field > span:not(.field-icon),
+.umepata-site.is-home .date-range-part > span:not(.field-icon){
+    grid-column:2!important;
+    grid-row:1!important;
+    display:block!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    font-size:12px!important;
+    line-height:1.25!important;
+    color:#92989a!important;
+    letter-spacing:0!important;
+}
+.umepata-site.is-home .search-field > input,
+.umepata-site.is-home .search-field > select,
+.umepata-site.is-home .search-field > .umepata-select,
+.umepata-site.is-home .search-field > .umepata-date-control,
+.umepata-site.is-home .search-field > .guest-room-selects,
+.umepata-site.is-home .date-range-part > input,
+.umepata-site.is-home .date-range-part > .umepata-date-control{
+    grid-column:1/-1!important;
+    grid-row:2!important;
+    width:100%!important;
+    min-width:0!important;
+}
+.umepata-site.is-home .guests-rooms-field > .guest-room-selects{
+    grid-column:1/-1!important;
+    grid-row:2!important;
+}
