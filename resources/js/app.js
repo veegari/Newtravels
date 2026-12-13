@@ -330,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'umepata-date-trigger';
-        trigger.dataset.placeholder = input.getAttribute('aria-label') || input.closest('label')?.querySelector('span')?.textContent || 'Choose date';
+        trigger.dataset.placeholder = input.getAttribute('aria-label') || input.closest('label')?.querySelector('span:not(.field-icon)')?.textContent || 'Choose date';
         trigger.textContent = input.value ? dateFormat.format(fromIso(input.value)) : trigger.dataset.placeholder;
         trigger.classList.toggle('has-value', Boolean(input.value));
         trigger.setAttribute('aria-haspopup', 'dialog');
