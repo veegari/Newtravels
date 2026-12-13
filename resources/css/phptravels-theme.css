@@ -927,58 +927,197 @@ html,body.umepata-site.is-home{
     .umepata-site.is-home #panel-flights > .location-swap{display:none}
 }
 
-
-/* Corrected field layout: icons and labels share a grid row, controls sit below. */
-.umepata-site.is-home .search-field:has(> .field-icon){
-    display:grid!important;
-    grid-template-columns:17px minmax(0,1fr);
-    grid-template-rows:auto auto;
+/* Homepage search fields: one predictable two-row layout.
+   Context icon + label share the first row; the selected value sits below. */
+.umepata-site.is-home .search-field:has(> .field-icon),
+.umepata-site.is-home .date-range-part{
+    display:grid;
+    grid-template-columns:16px minmax(0,1fr);
+    grid-template-rows:16px 27px;
     align-content:center;
     align-items:center;
     column-gap:6px;
-    row-gap:4px;
+    row-gap:3px;
+    min-width:0;
 }
-.umepata-site.is-home .search-field:has(> .field-icon) > .field-icon{
+.umepata-site.is-home .search-field:has(> .field-icon){
+    box-sizing:border-box;
+    height:67px;
+    min-height:67px;
+    max-height:67px;
+    padding:8px 12px;
+    overflow:visible;
+}
+.umepata-site.is-home .search-field > .field-icon,
+.umepata-site.is-home .date-range-part > .field-icon{
     grid-column:1;
     grid-row:1;
-    width:17px;
-    height:17px;
-    margin:0!important;
-    display:inline-flex!important;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:16px;
+    height:16px;
+    margin:0;
+    color:#92999e;
 }
-.umepata-site.is-home .search-field:has(> .field-icon) > span:not(.field-icon){
+.umepata-site.is-home .field-icon svg{
+    display:block;
+    width:15px;
+    height:15px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+.umepata-site.is-home .search-field > span:not(.field-icon),
+.umepata-site.is-home .date-range-part > span:not(.field-icon){
     grid-column:2;
     grid-row:1;
-    display:block!important;
+    display:block;
     min-width:0;
-    margin:0!important;
-    line-height:1.25;
+    max-width:100%;
+    margin:0;
+    overflow:hidden;
+    color:#92999e;
+    font-size:11px;
+    font-weight:550;
+    line-height:16px;
+    letter-spacing:0;
+    text-overflow:ellipsis;
+    white-space:nowrap;
 }
 .umepata-site.is-home .search-field:has(> .field-icon) > input,
 .umepata-site.is-home .search-field:has(> .field-icon) > select,
 .umepata-site.is-home .search-field:has(> .field-icon) > .umepata-select,
 .umepata-site.is-home .search-field:has(> .field-icon) > .umepata-date-control,
-.umepata-site.is-home .search-field:has(> .field-icon) > .guest-room-selects{
+.umepata-site.is-home .search-field:has(> .field-icon) > .guest-room-selects,
+.umepata-site.is-home .date-range-part > input,
+.umepata-site.is-home .date-range-part > .umepata-date-control{
     grid-column:1 / -1;
     grid-row:2;
+    display:block;
     width:100%;
     min-width:0;
+    height:27px;
+    min-height:27px;
+    margin:0;
+}
+.umepata-site.is-home .search-field:has(> .field-icon) > input,
+.umepata-site.is-home .search-field:has(> .field-icon) > select{
+    padding:0;
+    font-size:13px;
+    line-height:27px;
+}
+.umepata-site.is-home .date-range-field{
+    box-sizing:border-box;
+    height:67px;
+    min-height:67px;
+    max-height:67px;
+    padding:8px 12px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:center;
+    gap:0;
+    min-width:0;
+    overflow:visible;
+}
+.umepata-site.is-home .date-range-field.is-round-trip{
+    grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);
+    column-gap:5px;
 }
 .umepata-site.is-home .date-range-part{
-    display:grid!important;
-    grid-template-columns:17px minmax(0,1fr);
-    grid-template-rows:auto auto;
-    align-items:center;
-    column-gap:5px;
-    row-gap:3px;
+    grid-template-columns:16px minmax(0,1fr);
+    grid-template-rows:16px 27px;
+    gap:3px 5px;
+    margin:0;
 }
-.umepata-site.is-home .date-range-part > .field-icon{grid-column:1;grid-row:1;margin:0!important}
-.umepata-site.is-home .date-range-part > span:not(.field-icon){grid-column:2;grid-row:1;display:block!important;margin:0!important}
-.umepata-site.is-home .date-range-part > input,
-.umepata-site.is-home .date-range-part > .umepata-date-control{grid-column:1/-1;grid-row:2;width:100%}
+.umepata-site.is-home .date-range-part input{
+    width:100%;
+    min-width:0;
+    height:27px;
+    min-height:27px;
+    padding:0;
+    font-size:12px;
+    line-height:27px;
+}
+.umepata-site.is-home .date-range-arrow{
+    display:none;
+}
+.umepata-site.is-home .date-range-field.is-round-trip .date-range-arrow{
+    display:block;
+    grid-column:2;
+    grid-row:1 / -1;
+    justify-self:center;
+    color:#92999e;
+}
+.umepata-site.is-home .date-range-part[hidden],
+.umepata-site.is-home .return-date-field[hidden]{
+    display:none!important;
+}
+.umepata-site.is-home .guests-rooms-field > .guest-room-selects{
+    grid-column:1 / -1;
+    grid-row:2;
+    display:flex;
+    align-items:center;
+    width:100%;
+    min-width:0;
+    gap:5px;
+}
+.umepata-site.is-home .guest-room-selects > label{
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    min-width:0;
+    gap:1px;
+}
+.umepata-site.is-home .guest-room-selects small{
+    overflow:hidden;
+    color:#89938b;
+    font-size:9px;
+    line-height:11px;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.umepata-site.is-home .guest-room-selects .umepata-select-trigger{
+    min-height:16px;
+    height:16px;
+    font-size:11px;
+    line-height:16px;
+}
+.umepata-site.is-home .guest-room-selects .umepata-select-trigger:after{
+    flex-basis:7px;
+    width:7px;
+    height:7px;
+}
+.umepata-site.is-home .search-field:hover,
+.umepata-site.is-home .search-field:focus-within{
+    transform:none;
+}
+@media(max-width:1100px){
+    .umepata-site.is-home .search-field:has(> .field-icon),
+    .umepata-site.is-home .date-range-field{
+        height:67px;
+        min-height:67px;
+        max-height:67px;
+    }
+    .umepata-site.is-home .flight-fields > label.search-field:first-child,
+    .umepata-site.is-home .flight-fields > label.search-field:nth-of-type(2){
+        margin:0;
+        padding-left:12px;
+        padding-right:12px;
+        border-radius:14px;
+    }
+    .umepata-site.is-home .flight-fields > .location-swap{display:none}
+}
+@media(max-width:640px){
+    .umepata-site.is-home .search-field:has(> .field-icon),
+    .umepata-site.is-home .date-range-field{
+        width:100%;
+    }
+}
 
-/* The flight fields are DOM children of .flight-fields (display:contents), not
-   direct children of #panel-flights. Target their real DOM parent. */
+/* Flight origin/destination pair with a centered swap control. */
 .umepata-site.is-home #panel-flights{column-gap:8px}
 .umepata-site.is-home .flight-fields > label.search-field:first-child{
     margin-right:-13px;
@@ -1013,310 +1152,9 @@ html,body.umepata-site.is-home{
     .umepata-site.is-home .flight-fields > label.search-field:first-child,
     .umepata-site.is-home .flight-fields > label.search-field:nth-of-type(2){
         margin:0;
-        padding-left:17px;
-        padding-right:17px;
-        border-radius:17px;
+        padding-left:12px;
+        padding-right:12px;
+        border-radius:14px;
     }
     .umepata-site.is-home .flight-fields > .location-swap{display:none}
-}
-
-
-/* Compact, consistent search labels prevent long field names colliding. */
-.umepata-site.is-home .search-field > span:not(.field-icon),
-.umepata-site.is-home .date-range-part > span:not(.field-icon){
-    min-width:0;
-    max-width:100%;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-    font-size:10px;
-    line-height:1.2;
-    letter-spacing:.015em;
-}
-.umepata-site.is-home .search-field:has(> .field-icon){
-    row-gap:5px;
-}
-.umepata-site.is-home .search-field,
-.umepata-site.is-home .date-range-field{
-    min-width:0;
-}
-.umepata-site.is-home .guest-room-selects{
-    min-width:0;
-}
-.umepata-site.is-home .guest-room-selects > label{
-    min-width:0;
-}
-.umepata-site.is-home .guest-room-selects small{
-    white-space:nowrap;
-}
-@media(max-width:1100px){
-    .umepata-site.is-home .search-field > span:not(.field-icon),
-    .umepata-site.is-home .date-range-part > span:not(.field-icon){
-        font-size:10px;
-    }
-}
-
-
-/* Definitive search-field layout: labels occupy a dedicated full-width row.
-   Icons are hidden inside fields so they cannot squeeze or overlap label text. */
-.umepata-site.is-home .search-field:has(> .field-icon){
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    align-content:center!important;
-    align-items:start!important;
-    column-gap:0!important;
-    row-gap:7px!important;
-    min-width:0!important;
-    min-height:78px!important;
-    padding:12px 15px!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > .field-icon{
-    display:none!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > span:not(.field-icon){
-    display:block!important;
-    grid-column:1!important;
-    grid-row:1!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
-    font-size:10px!important;
-    line-height:1.25!important;
-    letter-spacing:.025em!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > input,
-.umepata-site.is-home .search-field:has(> .field-icon) > select,
-.umepata-site.is-home .search-field:has(> .field-icon) > .umepata-select,
-.umepata-site.is-home .search-field:has(> .field-icon) > .umepata-date-control,
-.umepata-site.is-home .search-field:has(> .field-icon) > .guest-room-selects{
-    grid-column:1!important;
-    grid-row:2!important;
-    width:100%!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .date-range-part{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    row-gap:6px!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .date-range-part > .field-icon{display:none!important}
-.umepata-site.is-home .date-range-part > span:not(.field-icon){
-    display:block!important;
-    grid-column:1!important;
-    grid-row:1!important;
-    width:100%!important;
-    min-width:0!important;
-    margin:0!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
-    font-size:10px!important;
-    line-height:1.25!important;
-}
-.umepata-site.is-home .date-range-part > input,
-.umepata-site.is-home .date-range-part > .umepata-date-control{
-    grid-column:1!important;
-    grid-row:2!important;
-    width:100%!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .guests-rooms-field > .guest-room-selects{
-    grid-column:1!important;
-    grid-row:2!important;
-    display:flex!important;
-    width:100%!important;
-    min-width:0!important;
-    gap:8px!important;
-}
-.umepata-site.is-home .guest-room-selects > label{
-    flex:1 1 0!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .guest-room-selects small{
-    display:block;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-}
-@media(max-width:1100px){
-    .umepata-site.is-home .search-field:has(> .field-icon){min-height:76px!important}
-}
-@media(max-width:640px){
-    .umepata-site.is-home .search-field:has(> .field-icon){min-height:70px!important}
-}
-
-
-/* Match the supplied search reference: crisp outline icons sit beside labels. */
-.umepata-site.is-home .search-field:has(> .field-icon),
-.umepata-site.is-home .date-range-part{
-    display:grid!important;
-    grid-template-columns:16px minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    align-content:center!important;
-    align-items:center!important;
-    column-gap:7px!important;
-    row-gap:7px!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .search-field > .field-icon,
-.umepata-site.is-home .date-range-part > .field-icon{
-    grid-column:1!important;
-    grid-row:1!important;
-    display:inline-flex!important;
-    width:16px!important;
-    height:16px!important;
-    align-items:center!important;
-    justify-content:center!important;
-    margin:0!important;
-    color:#92989a!important;
-}
-.umepata-site.is-home .field-icon svg{
-    display:block;
-    width:15px;
-    height:15px;
-    fill:none;
-    stroke:currentColor;
-    stroke-width:1.7;
-    stroke-linecap:round;
-    stroke-linejoin:round;
-}
-.umepata-site.is-home .search-field > span:not(.field-icon),
-.umepata-site.is-home .date-range-part > span:not(.field-icon){
-    grid-column:2!important;
-    grid-row:1!important;
-    display:block!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
-    font-size:12px!important;
-    line-height:1.25!important;
-    color:#92989a!important;
-    letter-spacing:0!important;
-}
-.umepata-site.is-home .search-field > input,
-.umepata-site.is-home .search-field > select,
-.umepata-site.is-home .search-field > .umepata-select,
-.umepata-site.is-home .search-field > .umepata-date-control,
-.umepata-site.is-home .search-field > .guest-room-selects,
-.umepata-site.is-home .date-range-part > input,
-.umepata-site.is-home .date-range-part > .umepata-date-control{
-    grid-column:1/-1!important;
-    grid-row:2!important;
-    width:100%!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .guests-rooms-field > .guest-room-selects{
-    grid-column:1/-1!important;
-    grid-row:2!important;
-}
-
-
-/* Restore the inline contextual SVG icons shown in the supplied flight-search reference.
-   Each icon sits to the left of its label; the field value remains on the next line. */
-.umepata-site.is-home .search-field:has(> .field-icon) {
-    display:grid!important;
-    grid-template-columns:16px minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    align-content:center!important;
-    align-items:center!important;
-    column-gap:7px!important;
-    row-gap:7px!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > .field-icon {
-    display:inline-flex!important;
-    grid-column:1!important;
-    grid-row:1!important;
-    width:16px!important;
-    height:16px!important;
-    margin:0!important;
-    color:#9AA3A8!important;
-    align-items:center!important;
-    justify-content:center!important;
-}
-.umepata-site.is-home .search-field > .field-icon svg,
-.umepata-site.is-home .date-range-part > .field-icon svg {
-    display:block!important;
-    width:15px!important;
-    height:15px!important;
-    fill:none!important;
-    stroke:currentColor!important;
-    stroke-width:1.7!important;
-    stroke-linecap:round!important;
-    stroke-linejoin:round!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > span:not(.field-icon) {
-    display:block!important;
-    grid-column:2!important;
-    grid-row:1!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    color:#9AA3A8!important;
-    font-size:12px!important;
-    line-height:1.25!important;
-    letter-spacing:0!important;
-    white-space:nowrap!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-}
-.umepata-site.is-home .search-field:has(> .field-icon) > input,
-.umepata-site.is-home .search-field:has(> .field-icon) > select,
-.umepata-site.is-home .search-field:has(> .field-icon) > .umepata-select,
-.umepata-site.is-home .search-field:has(> .field-icon) > .umepata-date-control,
-.umepata-site.is-home .search-field:has(> .field-icon) > .guest-room-selects {
-    grid-column:1 / -1!important;
-    grid-row:2!important;
-    width:100%!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .date-range-part {
-    display:grid!important;
-    grid-template-columns:16px minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    align-items:center!important;
-    column-gap:6px!important;
-    row-gap:6px!important;
-    min-width:0!important;
-}
-.umepata-site.is-home .date-range-part > .field-icon {
-    display:inline-flex!important;
-    grid-column:1!important;
-    grid-row:1!important;
-    width:16px!important;
-    height:16px!important;
-    margin:0!important;
-    color:#9AA3A8!important;
-}
-.umepata-site.is-home .date-range-part > span:not(.field-icon) {
-    display:block!important;
-    grid-column:2!important;
-    grid-row:1!important;
-    min-width:0!important;
-    margin:0!important;
-    color:#9AA3A8!important;
-    font-size:12px!important;
-    line-height:1.25!important;
-    white-space:nowrap!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-}
-.umepata-site.is-home .date-range-part > input,
-.umepata-site.is-home .date-range-part > .umepata-date-control {
-    grid-column:1 / -1!important;
-    grid-row:2!important;
-    width:100%!important;
-    min-width:0!important;
 }
