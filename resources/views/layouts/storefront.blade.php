@@ -8,7 +8,7 @@
     <title>@yield('title', 'Discover your next journey') — {{ config('app.name', 'Umepata') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @fluxAppearance
@@ -36,8 +36,10 @@
             </details>
             <nav class="desktop-nav" aria-label="Main navigation">
                 <div class="nav-links-group">
-                    <a class="nav-services-link" href="#services"><img src="{{ asset('assets/img/application.png') }}" alt="" aria-hidden="true">Services</a>
-                    <a href="#why-us">Why book with us</a>
+                    <a class="nav-services-link" href="#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
+                    <a href="#" aria-label="Houses Vacation Rentals"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Houses Vacation Rentals</span></a>
+                    <a href="#"><span class="material-symbol" aria-hidden="true">flight</span><span>Flights</span></a>
+                    <a href="#"><span class="material-symbol" aria-hidden="true">tour</span><span>Tours</span></a>
                 </div>
                 <div class="nav-account-group">
                     @auth
