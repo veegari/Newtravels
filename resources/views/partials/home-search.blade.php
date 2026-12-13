@@ -38,7 +38,7 @@
 
 <div class="ts" data-travel-search>
     <div class="ts-tabs" role="tablist" aria-label="Choose a travel service">
-        @foreach (['flights' => ['ts-takeoff', 'Flights'], 'hotels' => ['ts-stays', 'Vacation Rentals (bnb)'], 'tours' => ['ts-compass', 'Tours'], 'cars' => ['ts-car', 'Cars']] as $key => [$icon, $label])
+        @foreach (['flights' => ['ts-takeoff', 'Flights'], 'houses' => ['ts-stays', 'Houses'], 'hotels' => ['ts-stays', 'Hotels'], 'vacation-rentals' => ['ts-stays', 'Vacation Rentals (bnb)'], 'tours' => ['ts-compass', 'Tours'], 'cars' => ['ts-car', 'Cars']] as $key => [$icon, $label])
             <button class="ts-tab" id="tab-{{ $key }}" type="button" role="tab" aria-selected="{{ $key === 'flights' ? 'true' : 'false' }}" aria-controls="panel-{{ $key }}" tabindex="{{ $key === 'flights' ? '0' : '-1' }}" data-search-tab="{{ $key }}">
                 <svg class="ts-icon" aria-hidden="true"><use href="#{{ $icon }}"/></svg>{{ $label }}
             </button>
@@ -124,8 +124,18 @@
             </div>
         </form>
 
-        {{-- Stays --}}
-        <form class="ts-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
+        {{-- Houses placeholder --}}
+        <div class="ts-form ts-coming-soon" id="panel-houses" role="tabpanel" aria-labelledby="tab-houses" data-search-panel="houses" hidden>
+            <p>House listings for sale and rent are coming soon.</p>
+        </div>
+
+        {{-- Hotels placeholder --}}
+        <div class="ts-form ts-coming-soon" id="panel-hotels" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
+            <p>Hotel search is coming soon.</p>
+        </div>
+
+        {{-- Vacation Rentals (existing hotel search) --}}
+        <form class="ts-form" id="panel-vacation-rentals" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
             <div class="ts-row ts-row-hotels">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Hotel Name</span>
