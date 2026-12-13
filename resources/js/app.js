@@ -376,3 +376,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key === 'Escape') closePopovers();
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-trip-type]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const form = button.closest('[data-search-panel]');
+            const returnInput = form?.querySelector('input[name="return_date"][type="date"]');
+            if (!returnInput) return;
+            const required = button.dataset.tripType === 'round_trip';
+            returnInput.required = false;
+            returnInput.dataset.customRequired = required ? 'true' : 'false';
+            returnInput.closest('.umepata-date-control')?.querySelector('.umepata-date-trigger')?.classList.remove('is-invalid');
+        });
+    });
+});
