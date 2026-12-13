@@ -12,8 +12,6 @@
                 <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR JOURNEY STARTS HERE</span>
                 <h1>Go beyond the <em>ordinary.</em></h1>
                 <p class="hero-lead">Find your next stay, flight or unforgettable experience — all in one place.</p>
-                <div class="hero-points"><span><b>✓</b> More ways to explore</span><span><b>✓</b> Clear booking details</span><span><b>✓</b> Support when you need it</span></div>
-                <a class="hero-link" href="#services">Explore travel services <span aria-hidden="true">↓</span></a>
             </div>
             <div class="hero-art" aria-label="Abstract landscape inspired by travel">
                 <div class="art-sun"></div><div class="art-mountain art-mountain-back"></div><div class="art-mountain art-mountain-front"></div><div class="art-water"></div>
