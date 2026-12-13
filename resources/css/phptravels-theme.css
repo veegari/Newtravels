@@ -834,3 +834,40 @@ html,body.umepata-site.is-home{
     vertical-align:middle;
     margin:0 0 3px;
 }
+
+
+/* Force the icon and its label onto one shared line; keep controls below. */
+.umepata-site.is-home .search-field > .field-icon,
+.umepata-site.is-home .date-range-part > .field-icon{
+    display:inline-flex!important;
+    width:17px;
+    height:17px;
+    align-items:center;
+    justify-content:center;
+    vertical-align:middle;
+    margin:0 6px 2px 0!important;
+}
+.umepata-site.is-home .search-field > span:not(.field-icon),
+.umepata-site.is-home .date-range-part > span:not(.field-icon){
+    display:inline-block!important;
+    width:auto;
+    vertical-align:middle;
+    margin:0 0 3px!important;
+}
+.umepata-site.is-home .search-field > input,
+.umepata-site.is-home .search-field > select,
+.umepata-site.is-home .search-field > .umepata-select,
+.umepata-site.is-home .search-field > .umepata-date-control{
+    display:block;
+    width:100%;
+}
+.umepata-site.is-home .date-range-part > input,
+.umepata-site.is-home .date-range-part > .umepata-date-control{
+    display:block;
+    width:100%;
+}
+.umepata-site.is-home .guests-rooms-field > .field-icon,
+.umepata-site.is-home .guests-rooms-field > span:not(.field-icon){
+    display:inline-block!important;
+    vertical-align:middle;
+}
