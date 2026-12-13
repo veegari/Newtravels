@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (flightPanel) {
             const returnField = flightPanel.querySelector('.return-date-field');
             const returnInput = returnField?.querySelector('input');
+            const dateRange = flightPanel.querySelector('[data-date-range]');
             const tripTypeInput = flightPanel.querySelector('[data-trip-type-value]');
             flightPanel.querySelectorAll('[data-trip-type]').forEach((button) => {
                 button.addEventListener('click', () => {
@@ -83,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     flightPanel.querySelectorAll('[data-trip-type]').forEach((item) => item.classList.toggle('is-active', item === button));
                     if (tripTypeInput) tripTypeInput.value = type;
                     if (returnField) returnField.hidden = type !== 'round_trip';
+                    if (dateRange) dateRange.classList.toggle('is-round-trip', type === 'round_trip');
                     if (returnInput) returnInput.required = type === 'round_trip';
                 });
             });
