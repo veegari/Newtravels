@@ -102,7 +102,6 @@
                         </div>
                         <button class="search-submit" type="submit">Find a car <span>↗</span></button>
                     </form>
-                    <p class="search-feedback" data-search-feedback role="status" aria-live="polite">Search managed hotel, tour and car inventory. Flight supplier connection will follow.</p>
                 </div>
                 </div>
             </div>
