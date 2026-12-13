@@ -107,7 +107,6 @@
             </div>
             <div class="search-assurance"><span>✓ Clear booking details</span><span>✓ Secure checkout</span><span>✓ Help when you need it</span></div>
         </div>
-    </div>
     </section>
     </section>
 
