@@ -448,7 +448,7 @@ html,body.umepata-site.is-home{
 
 /* Homepage search experience: reference-matched floating tabs and full-width white search card. */
 .umepata-site.is-home .home-hero{min-height:0;padding-bottom:0;overflow:visible}
-.umepata-site.is-home .hero-content{min-height:500px;padding-top:128px;padding-bottom:105px}
+.umepata-site.is-home .hero-content{min-height:500px;padding-top:128px;padding-bottom:22px}
 .umepata-site.is-home .hero-copy{max-width:680px}
 .umepata-site.is-home .search-section{z-index:6;margin-top:-76px;padding:0 0 54px;background:transparent}
 .umepata-site.is-home .search-section>.site-container{width:min(1440px,calc(100% - 40px))}
@@ -499,7 +499,7 @@ html,body.umepata-site.is-home{
  .umepata-site.is-home .search-submit{justify-self:stretch;width:100%}
 }
 @media(max-width:640px){
- .umepata-site.is-home .hero-content{min-height:430px;padding-top:112px;padding-bottom:100px}
+ .umepata-site.is-home .hero-content{min-height:430px;padding-top:112px;padding-bottom:22px}
  .umepata-site.is-home .hero-copy h1{font-size:36px}
  .umepata-site.is-home .search-section{margin-top:-60px;padding-bottom:38px}
  .umepata-site.is-home .search-section>.site-container{width:calc(100% - 24px)}
