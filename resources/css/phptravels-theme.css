@@ -415,3 +415,7 @@ html,body.umepata-site.is-home{
 .umepata-site .site-header.is-scrolled .nav-links-group a{
     color:#FAF6EA!important;
 }
+
+/* Shared Umepata application mark for all travel service cards. */
+.umepata-site .service-card .service-icon{background:#083E27;color:#FAF6EA;border-radius:12px}
+.umepata-site .service-card .service-icon img{display:block;width:25px;height:25px;object-fit:contain;filter:brightness(0) saturate(100%) invert(96%) sepia(9%) saturate(330%) hue-rotate(345deg) brightness(104%) contrast(96%)}
