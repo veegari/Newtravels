@@ -423,3 +423,24 @@ html,body.umepata-site.is-home{
 .umepata-site .nav-links-group a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;white-space:nowrap}
 .umepata-site .nav-links-group .material-symbol{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;font-size:19px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased;font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 20}
 @media(max-width:1200px){.umepata-site .nav-links-group a{padding:0 9px;font-size:12px}.umepata-site .nav-links-group .material-symbol{font-size:17px}}
+
+/* Full-width header and page hero bands: remove outer horizontal gutters. */
+.umepata-site .site-header .header-inner{
+    width:100%;
+    max-width:none;
+    padding-left:clamp(16px,2.4vw,36px);
+    padding-right:clamp(16px,2.4vw,36px);
+}
+.umepata-site .results-hero{
+    width:100vw;
+    max-width:none;
+    margin-left:calc(50% - 50vw);
+    margin-right:calc(50% - 50vw);
+}
+@media(max-width:900px){
+    .umepata-site .site-header .header-inner{
+        width:100%;
+        padding-left:14px;
+        padding-right:14px;
+    }
+}
