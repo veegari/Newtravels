@@ -538,3 +538,71 @@ html,body.umepata-site.is-home{
  .umepata-site.is-home .search-form{grid-template-columns:1fr}
  .umepata-site.is-home .search-options,.umepata-site.is-home .search-feedback,.umepata-site.is-home .search-submit{grid-column:1}
 }
+
+/* Refined homepage search controls — PHPTravels-inspired floating-field treatment. */
+.umepata-site.is-home .search-panel{overflow:visible}
+.umepata-site.is-home .search-field{
+    position:relative;min-height:72px;padding:11px 16px 9px;
+    border:1px solid #e7e9e5;border-radius:14px;
+    background:linear-gradient(145deg,#fbfcfa 0%,#f4f6f2 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    transition:background .24s ease,border-color .24s ease,box-shadow .24s ease,transform .24s cubic-bezier(.22,.61,.36,1);
+}
+.umepata-site.is-home .search-field:hover{border-color:#cbd7cd;background:#fff;transform:translateY(-1px)}
+.umepata-site.is-home .search-field:focus-within{
+    border-color:#83a58f;background:#fff;
+    box-shadow:0 0 0 3px rgba(8,62,39,.09),0 5px 16px rgba(8,62,39,.06);
+    transform:translateY(-1px)
+}
+.umepata-site.is-home .search-field>span{
+    display:block;margin:0 0 3px;color:#87918a;font-size:10px;font-weight:650;
+    line-height:1.3;letter-spacing:.035em;text-transform:none;transition:color .2s ease
+}
+.umepata-site.is-home .search-field:focus-within>span{color:#47745a}
+.umepata-site.is-home .search-field input,
+.umepata-site.is-home .search-field select{
+    display:block;width:100%;height:27px;min-height:27px;margin:0;padding:0;
+    border:0!important;border-radius:0!important;outline:0!important;
+    background-color:transparent!important;box-shadow:none!important;
+    color:#1d2b23;font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;
+    transition:color .2s ease
+}
+.umepata-site.is-home .search-field input::placeholder{color:#a0a8a1;font-weight:450;opacity:1}
+.umepata-site.is-home .search-field input:focus::placeholder{color:#c1c8c2}
+.umepata-site.is-home .search-field select{
+    appearance:none;-webkit-appearance:none;padding-right:23px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237b887f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat!important;background-position:right 2px center!important;background-size:14px!important
+}
+.umepata-site.is-home .search-field input[type="date"],
+.umepata-site.is-home .search-field input[type="time"]{color-scheme:light;cursor:pointer;font-variant-numeric:tabular-nums}
+.umepata-site.is-home .search-field input[type="date"]::-webkit-calendar-picker-indicator,
+.umepata-site.is-home .search-field input[type="time"]::-webkit-calendar-picker-indicator{
+    width:17px;height:17px;margin:0 0 0 6px;opacity:.62;cursor:pointer;
+    filter: sepia(.15) saturate(.7) hue-rotate(75deg)
+}
+.umepata-site.is-home .search-field input[type="date"]:hover::-webkit-calendar-picker-indicator,
+.umepata-site.is-home .search-field input[type="time"]:hover::-webkit-calendar-picker-indicator{opacity:1}
+.umepata-site.is-home .guest-room-selects{gap:8px}
+.umepata-site.is-home .guest-room-selects label{gap:2px;padding-right:5px}
+.umepata-site.is-home .guest-room-selects small{color:#89938b;font-size:9px;font-weight:600}
+.umepata-site.is-home .guest-room-selects select{font-size:12px}
+.umepata-site.is-home .search-subtabs{padding:4px;background:#f3f5f1;border:1px solid #edf0eb}
+.umepata-site.is-home .search-subtab{transition:background .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease}
+.umepata-site.is-home .search-subtab:hover:not(:disabled){background:#e6ece5;color:#244b34}
+.umepata-site.is-home .search-subtab.is-active{background:#083E27;color:#FAF6EA;box-shadow:0 3px 9px rgba(8,62,39,.18)}
+.umepata-site.is-home .search-tab{transition:background .28s ease,color .28s ease,box-shadow .28s ease,transform .28s cubic-bezier(.22,.61,.36,1)}
+.umepata-site.is-home .search-tab:hover:not(.is-active){background:rgba(250,246,234,.13);color:#fff;transform:translateY(-1px)}
+.umepata-site.is-home .search-tab.is-active{background:#FAF6EA;color:#083E27;box-shadow:0 3px 12px rgba(0,0,0,.16)}
+.umepata-site.is-home .search-form.is-entering{animation:umepata-search-enter .28s cubic-bezier(.22,.61,.36,1) both}
+.umepata-site.is-home .search-form.is-leaving{animation:umepata-search-leave .15s ease both;pointer-events:none}
+@keyframes umepata-search-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes umepata-search-leave{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
+.umepata-site.is-home .search-submit{transition:transform .22s ease,background .22s ease,box-shadow .22s ease}
+.umepata-site.is-home .search-submit:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(8,62,39,.17)}
+.umepata-site.is-home .search-submit:active{transform:translateY(0) scale(.985)}
+@media(prefers-reduced-motion:reduce){
+ .umepata-site.is-home .search-field,.umepata-site.is-home .search-tab,.umepata-site.is-home .search-subtab,.umepata-site.is-home .search-submit{transition:none}
+ .umepata-site.is-home .search-form.is-entering,.umepata-site.is-home .search-form.is-leaving{animation:none}
+}
+
