@@ -420,3 +420,9 @@ html,body.umepata-site.is-home{
 /* Use the supplied application mark only beside the Services header link. */
 .umepata-site .nav-links-group .nav-services-link{display:inline-flex;align-items:center;gap:8px}
 .umepata-site .nav-links-group .nav-services-link img{display:block;width:18px;height:18px;object-fit:contain;filter:brightness(0) saturate(100%) invert(96%) sepia(9%) saturate(330%) hue-rotate(345deg) brightness(104%) contrast(96%)}
+
+
+/* Application mark belongs to the Services navigation link, not the service cards. */
+.umepata-site .nav-links-group .nav-services-link{display:inline-flex;align-items:center;gap:8px}
+.umepata-site .nav-links-group .nav-services-link img{display:block;width:17px;height:17px;object-fit:contain;filter:brightness(0) saturate(100%) invert(96%) sepia(9%) saturate(330%) hue-rotate(345deg) brightness(104%) contrast(96%)}
+.umepata-site .nav-links-group .nav-services-link:hover img{filter:brightness(0) saturate(100%) invert(17%) sepia(31%) saturate(1042%) hue-rotate(99deg) brightness(92%) contrast(96%)}
