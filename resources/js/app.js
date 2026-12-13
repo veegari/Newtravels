@@ -41,6 +41,27 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
+        const flightPanel = search.querySelector('[data-search-panel="flights"]');
+        if (flightPanel) {
+            const returnField = flightPanel.querySelector('.return-date-field');
+            const returnInput = returnField?.querySelector('input');
+            const tripTypeInput = flightPanel.querySelector('[data-trip-type-value]');
+            flightPanel.querySelectorAll('[data-trip-type]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const type = button.dataset.tripType;
+                    flightPanel.querySelectorAll('[data-trip-type]').forEach((item) => item.classList.toggle('is-active', item === button));
+                    if (tripTypeInput) tripTypeInput.value = type;
+                    if (returnField) returnField.hidden = type !== 'round_trip';
+                    if (returnInput) returnInput.required = type === 'round_trip';
+                });
+            });
+            flightPanel.querySelector('[data-swap-locations]')?.addEventListener('click', () => {
+                const origin = flightPanel.querySelector('[name="origin"]');
+                const destination = flightPanel.querySelector('[name="destination"]');
+                if (origin && destination) [origin.value, destination.value] = [destination.value, origin.value];
+            });
+        }
+
         panels.forEach((panel) => {
             if (panel.dataset.searchPanel === 'flights') {
                 panel.addEventListener('submit', (event) => {
