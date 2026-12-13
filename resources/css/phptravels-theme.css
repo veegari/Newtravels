@@ -524,7 +524,7 @@ html,body.umepata-site.is-home{
 .umepata-site.is-home .search-fields{display:contents}
 .umepata-site.is-home .search-options{grid-column:1/-1}
 .umepata-site.is-home .search-submit{width:100%;min-width:0;justify-self:stretch}
-.umepata-site.is-home #panel-flights{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) minmax(130px,.7fr)}
+.umepata-site.is-home #panel-flights{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr) minmax(130px,.7fr)}
 .umepata-site.is-home #panel-hotels{grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.45fr) minmax(0,.9fr) minmax(125px,.7fr)}
 .umepata-site.is-home #panel-tours{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(125px,.7fr)}
 .umepata-site.is-home #panel-cars{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(125px,.8fr)}
