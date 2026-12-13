@@ -650,7 +650,7 @@ html,body.umepata-site.is-home{
     border:0!important;
     background:transparent!important;
     color:#1d2b23;
-    font:600 13px/1.4 inherit;
+    font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;
 }
 .umepata-site.is-home .date-range-arrow{
     display:none;
