@@ -819,3 +819,18 @@ html,body.umepata-site.is-home{
 .umepata-site.is-home .search-field:focus-within>.field-icon,
 .umepata-site.is-home .date-range-part:focus-within>.field-icon{color:#083E27}
 .umepata-site.is-home .guests-rooms-field>.field-icon{margin-bottom:3px}
+
+
+/* Keep contextual icons inline, immediately to the left of each field label. */
+.umepata-site.is-home .search-field>.field-icon,
+.umepata-site.is-home .date-range-part>.field-icon{
+    display:inline-flex;
+    vertical-align:middle;
+    margin:0 6px 2px 0;
+}
+.umepata-site.is-home .search-field>.field-icon + span,
+.umepata-site.is-home .date-range-part>.field-icon + span{
+    display:inline;
+    vertical-align:middle;
+    margin:0 0 3px;
+}
