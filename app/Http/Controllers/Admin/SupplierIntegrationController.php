@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\\Http\\Controllers\\Admin;
 
-use App\Models\FlightBooking;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\View\View;
+use App\\Models\\FlightBooking;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
+use Illuminate\\Support\\Facades\\Crypt;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Gate;
+use Illuminate\\View\\View;
 
-class SupplierIntegrationController extends \Illuminate\Routing\Controller
+class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
 {
     private const PROVIDERS = [
         'ratehawk' => [
@@ -26,7 +26,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'module' => 'Flights',
             'environment' => ['test', 'live'],
             'fields' => ['access_token' => 'Access token'],
-            'description' => 'Duffel flight offers, live fare refresh and airline orders. Configure separate test and live access tokens.'
+            'description' => 'Duffel flight offers, live fare refresh and airline orders. Configure separate test and live access tokens.',
         ],
         'travel_terminus' => [
             'name' => 'Travel Terminus',
@@ -34,6 +34,13 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'environment' => ['stage', 'production'],
             'fields' => ['api_key' => 'API key', 'secret_key' => 'Secret key'],
             'description' => 'GDS, airline and NDC flight search and branded fares. Revalidation and booking remain locked until their full API specifications are verified.',
+        ],
+        'flightota' => [
+            'name' => 'FlightOTA',
+            'module' => 'Flights',
+            'environment' => ['sandbox', 'production'],
+            'fields' => ['api_key' => 'API key', 'api_secret' => 'API secret'],
+            'description' => 'Flight search, price confirmation, fare rules, booking, ticketing and after-sales through FlightOTA. Sandbox certification is required before production activation.',
         ],
     ];
 
@@ -45,14 +52,11 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
 
         foreach (self::PROVIDERS as $key => $definition) {
             $row = $saved->get($key);
-            $credentials = $row && $row->credentials
-                ? Crypt::decryptString($row->credentials)
-                : '{}';
+            $credentials = $row && $row->credentials ? Crypt::decryptString($row->credentials) : '{}';
             $decoded = json_decode($credentials, true) ?: [];
             $selectedEnvironment = $row->environment ?? $definition['environment'][0];
-            $selectedCredentials = in_array($key, ['travel_terminus', 'duffel'], true)
-                ? ($decoded[$selectedEnvironment] ?? [])
-                : $decoded;
+            $environmentScoped = in_array($key, ['travel_terminus', 'duffel', 'flightota'], true);
+            $selectedCredentials = $environmentScoped ? ($decoded[$selectedEnvironment] ?? []) : $decoded;
             $integrations[$key] = [
                 'definition' => $definition,
                 'enabled' => (bool) ($row->enabled ?? false),
@@ -71,49 +75,35 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         $this->authorizeAdmin();
         abort_unless(isset(self::PROVIDERS[$provider]), 404);
         $definition = self::PROVIDERS[$provider];
+        $environmentScoped = in_array($provider, ['travel_terminus', 'duffel', 'flightota'], true);
         $rules = [
             'environment' => ['required', 'in:'.implode(',', $definition['environment'])],
             'enabled' => ['nullable', 'boolean'],
         ];
         $credentialEnvironment = in_array($request->input('environment'), $definition['environment'], true)
-            ? $request->input('environment')
-            : $definition['environment'][0];
+            ? $request->input('environment') : $definition['environment'][0];
         foreach ($definition['fields'] as $field => $label) {
-            $credentialPath = in_array($provider, ['travel_terminus', 'duffel'], true)
-                ? 'credentials.'.$credentialEnvironment.'.'.$field
-                : 'credentials.'.$field;
+            $credentialPath = $environmentScoped ? 'credentials.'.$credentialEnvironment.'.'.$field : 'credentials.'.$field;
             $rules[$credentialPath] = ['nullable', 'string', 'max:5000'];
         }
         $data = $request->validate($rules);
 
         $existing = DB::table('supplier_integrations')->where('provider', $provider)->first();
-        $credentials = [];
-        if ($existing?->credentials) {
-            $credentials = json_decode(Crypt::decryptString($existing->credentials), true) ?: [];
-        }
-        $credentialSet = in_array($provider, ['travel_terminus', 'duffel'], true)
-            ? ($credentials[$data['environment']] ?? [])
-            : $credentials;
+        $credentials = $existing?->credentials
+            ? (json_decode(Crypt::decryptString($existing->credentials), true) ?: []) : [];
+        $credentialSet = $environmentScoped ? ($credentials[$data['environment']] ?? []) : $credentials;
+
         foreach ($definition['fields'] as $field => $label) {
-            $inputPath = in_array($provider, ['travel_terminus', 'duffel'], true)
-                ? 'credentials.'.$data['environment'].'.'.$field
-                : 'credentials.'.$field;
+            $inputPath = $environmentScoped ? 'credentials.'.$data['environment'].'.'.$field : 'credentials.'.$field;
             $value = trim((string) data_get($data, $inputPath, ''));
-            if ($value !== '') {
-                $credentialSet[$field] = $value;
-            }
+            if ($value !== '') $credentialSet[$field] = $value;
         }
-        if (in_array($provider, ['travel_terminus', 'duffel'], true)) {
-            $credentials[$data['environment']] = $credentialSet;
-        } else {
-            $credentials = $credentialSet;
-        }
+        if ($environmentScoped) $credentials[$data['environment']] = $credentialSet;
+        else $credentials = $credentialSet;
 
         $complete = collect($definition['fields'])->keys()->every(fn ($field) => filled($credentialSet[$field] ?? null));
-        $enabled = $request->boolean('enabled');
-        // Providers cannot be switched on until their API adapter has been implemented and tested.
-        if ($enabled) {
-            return back()->withErrors(['enabled' => 'This supplier adapter is not yet certified for live search and booking. Save its credentials first; activation will become available after integration tests pass.']);
+        if ($request->boolean('enabled')) {
+            return back()->withErrors(['enabled' => 'This supplier is not yet certified for live search and booking. Save credentials first; activation remains locked until integration tests pass.']);
         }
 
         DB::table('supplier_integrations')->updateOrInsert(
@@ -135,28 +125,116 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
     public function testConnection(string $provider): RedirectResponse
     {
         $this->authorizeAdmin();
-        abort_unless($provider === 'duffel', 404);
+        abort_unless(in_array($provider, ['duffel', 'flightota'], true), 404);
 
         try {
-            app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
-            DB::table('supplier_integrations')->where('provider', 'duffel')->update([
-                'connection_status' => 'connected',
-                'last_tested_at' => now(),
-                'last_error' => null,
-                'updated_at' => now(),
-            ]);
+            if ($provider === 'duffel') {
+                app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testConnection();
+            } else {
+                $result = app(\\App\\Services\\FlightSuppliers\\FlightOtaClient::class)->testConnection();
+                DB::table('supplier_integrations')->where('provider', 'flightota')->update([
+                    'connection_status' => 'connected',
+                    'last_tested_at' => now(),
+                    'last_error' => null,
+                    'updated_at' => now(),
+                ]);
+                return back()->with('status', 'FlightOTA Sandbox connection successful. Partner '.$result['partner'].' · server IP '.$result['from_ip'].'. Supplier remains disabled.');
+            }
 
-            return back()->with('status', 'Duffel Test connection successful. Your test token is valid. Supplier remains disabled pending search, fare and booking certification.');
-        } catch (\Throwable $exception) {
-            report($exception);
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
+                'connection_status' => 'connected', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
+            return back()->with('status', 'Duffel Test connection successful. Your test token is valid. Supplier remains disabled pending search, fare and booking certification.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', $provider)->update([
                 'connection_status' => 'connection_failed',
                 'last_tested_at' => now(),
                 'last_error' => mb_substr($exception->getMessage(), 0, 2000),
                 'updated_at' => now(),
             ]);
+            return back()->withErrors([$provider.'_connection' => ucfirst($provider).' connection failed: '.$exception->getMessage()]);
+        }
+    }
 
-            return back()->withErrors(['duffel_connection' => 'Duffel Test connection failed: '.$exception->getMessage()]);
+    public function testFlightOtaSearch(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $criteria = $request->validate([
+            'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+            'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
+        ]);
+
+        $slices = [[
+            'origin' => strtoupper($criteria['origin']),
+            'destination' => strtoupper($criteria['destination']),
+            'departure_date' => $criteria['departure_date'],
+        ]];
+        if (! empty($criteria['return_date'])) {
+            $slices[] = [
+                'origin' => strtoupper($criteria['destination']),
+                'destination' => strtoupper($criteria['origin']),
+                'departure_date' => $criteria['return_date'],
+            ];
+        }
+
+        try {
+            $result = app(\\App\\Services\\FlightSuppliers\\FlightOtaClient::class)->testSearch([
+                'slices' => $slices,
+                'passengers' => [
+                    'adults' => (int) $criteria['adults'],
+                    'children' => (int) ($criteria['children'] ?? 0),
+                    'infants' => (int) ($criteria['infants'] ?? 0),
+                ],
+                'cabin' => $criteria['cabin_class'],
+                'fares' => 'standard',
+                'filters' => ['max_offers' => 50],
+            ]);
+
+            $offers = $result['offers'] ?? [];
+            DB::table('supplier_integrations')->where('provider', 'flightota')->update([
+                'connection_status' => 'search_tested',
+                'last_tested_at' => now(),
+                'last_error' => null,
+                'updated_at' => now(),
+            ]);
+
+            return back()->with('flightota_test_search', [
+                'search_id' => $result['id'] ?? $result['search_id'] ?? null,
+                'offer_count' => count($offers),
+                'offers' => collect($offers)->take(30)->map(function (array $offer): array {
+                    $total = data_get($offer, 'sell.total', data_get($offer, 'total', []));
+                    return [
+                        'id' => $offer['id'] ?? null,
+                        'airline' => $offer['airline'] ?? $offer['carrier_name'] ?? $offer['carrier'] ?? 'Airline',
+                        'amount' => is_array($total) ? (($total['amount'] ?? 0) / 100) : null,
+                        'currency' => is_array($total) ? ($total['currency'] ?? '') : '',
+                        'expires_at' => $offer['expires_at'] ?? null,
+                        'slices' => collect($offer['slices'] ?? [])->map(fn (array $slice): array => [
+                            'origin' => $slice['origin'] ?? '',
+                            'destination' => $slice['destination'] ?? '',
+                            'departure' => data_get($slice, 'segments.0.departs_at'),
+                            'arrival' => data_get($slice, 'segments.'.(count($slice['segments'] ?? []) - 1).'.arrives_at'),
+                        ])->values()->all(),
+                    ];
+                })->values()->all(),
+            ])->with('status', 'FlightOTA Sandbox search completed. '.count($offers).' offer(s) returned. Supplier remains disabled.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'flightota')->update([
+                'connection_status' => 'search_test_failed',
+                'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                'updated_at' => now(),
+            ]);
+            return back()->withErrors(['flightota_search' => 'FlightOTA Sandbox search failed: '.$exception->getMessage()]);
         }
     }
 
@@ -186,14 +264,11 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         }
 
         try {
-            $result = app(\App\Services\FlightSuppliers\DuffelClient::class)->testSearch([
+            $result = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testSearch([
                 'slices' => $slices,
                 'passengers' => array_fill(0, (int) $criteria['adults'], ['type' => 'adult']),
                 'cabin_class' => $criteria['cabin_class'],
             ]);
-
-            // Keep every returned offer available for certification. The previous
-            // take(10) limit hid offers from later airlines in large search results.
             $offers = collect($result['offers'] ?? [])->map(function (array $offer): array {
                 return [
                     'id' => $offer['id'] ?? null,
@@ -211,26 +286,20 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             })->values()->all();
 
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
-                'connection_status' => 'search_tested',
-                'last_tested_at' => now(),
-                'last_error' => null,
-                'updated_at' => now(),
+                'connection_status' => 'search_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
             ]);
-
             return back()->with('duffel_test_search', [
                 'offer_request_id' => $result['id'] ?? null,
                 'offer_count' => count($result['offers'] ?? []),
                 'offers' => $offers,
             ])->with('status', 'Duffel Test search completed. '.count($result['offers'] ?? []).' offer(s) returned. Supplier remains disabled.');
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
-                'connection_status' => 'search_test_failed',
-                'last_tested_at' => now(),
-                'last_error' => mb_substr($exception->getMessage(), 0, 2000),
-                'updated_at' => now(),
+                'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000), 'updated_at' => now(),
             ]);
-
             return back()->withErrors(['duffel_search' => 'Duffel Test search failed: '.$exception->getMessage()]);
         }
     }
@@ -245,28 +314,22 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $offer = app(\App\Services\FlightSuppliers\DuffelClient::class)->testGetOffer($data['offer_id']);
+            $offer = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
             $latestAmount = (string) ($offer['total_amount'] ?? '');
             $latestCurrency = strtoupper((string) ($offer['total_currency'] ?? ''));
             $expectedCurrency = strtoupper($data['expected_total_currency']);
-            $priceMatches = is_numeric($latestAmount)
-                && $latestCurrency === $expectedCurrency
+            $priceMatches = is_numeric($latestAmount) && $latestCurrency === $expectedCurrency
                 && abs((float) $latestAmount - (float) $data['expected_total_amount']) <= 0.01;
             $expiresAt = $offer['expires_at'] ?? null;
-            $expired = is_string($expiresAt) && $expiresAt !== '' && \Carbon\CarbonImmutable::parse($expiresAt)->isPast();
+            $expired = is_string($expiresAt) && $expiresAt !== '' && \\Carbon\\CarbonImmutable::parse($expiresAt)->isPast();
 
             return back()->with('duffel_fare_check', [
-                'offer_id' => $data['offer_id'],
-                'expected_amount' => $data['expected_total_amount'],
-                'expected_currency' => $expectedCurrency,
-                'latest_amount' => $latestAmount,
-                'latest_currency' => $latestCurrency,
-                'price_matches' => $priceMatches,
-                'expires_at' => $expiresAt,
-                'expired' => $expired,
-                'owner' => data_get($offer, 'owner.name'),
+                'offer_id' => $data['offer_id'], 'expected_amount' => $data['expected_total_amount'],
+                'expected_currency' => $expectedCurrency, 'latest_amount' => $latestAmount,
+                'latest_currency' => $latestCurrency, 'price_matches' => $priceMatches,
+                'expires_at' => $expiresAt, 'expired' => $expired, 'owner' => data_get($offer, 'owner.name'),
             ])->with('status', 'Duffel offer refreshed successfully. Review the fare comparison before proceeding.');
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             report($exception);
             return back()->withErrors(['duffel_fare' => 'Duffel fare refresh failed: '.$exception->getMessage()]);
         }
