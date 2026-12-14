@@ -28,6 +28,13 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'fields' => ['access_token' => 'Access token'],
             'description' => 'Flight offer search, offer refresh and airline orders.',
         ],
+        'travel_terminus' => [
+            'name' => 'Travel Terminus',
+            'module' => 'Flights',
+            'environment' => ['stage', 'production'],
+            'fields' => ['api_key' => 'API key', 'secret_key' => 'Secret key'],
+            'description' => 'GDS, airline and NDC flight search and branded fares. Revalidation and booking remain locked until their full API specifications are verified.',
+        ],
     ];
 
     public function index(): View
@@ -42,13 +49,17 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 ? Crypt::decryptString($row->credentials)
                 : '{}';
             $decoded = json_decode($credentials, true) ?: [];
+            $selectedEnvironment = $row->environment ?? $definition['environment'][0];
+            $selectedCredentials = $key === 'travel_terminus'
+                ? ($decoded[$selectedEnvironment] ?? [])
+                : $decoded;
             $integrations[$key] = [
                 'definition' => $definition,
                 'enabled' => (bool) ($row->enabled ?? false),
                 'environment' => $row->environment ?? $definition['environment'][0],
                 'connection_status' => $row->connection_status ?? 'not_configured',
                 'last_tested_at' => $row->last_tested_at ?? null,
-                'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($decoded[$field] ?? null)),
+                'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($selectedCredentials[$field] ?? null)),
             ];
         }
 
@@ -74,14 +85,25 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         if ($existing?->credentials) {
             $credentials = json_decode(Crypt::decryptString($existing->credentials), true) ?: [];
         }
+        $credentialSet = $provider === 'travel_terminus'
+            ? ($credentials[$data['environment']] ?? [])
+            : $credentials;
         foreach ($definition['fields'] as $field => $label) {
-            $value = trim((string) data_get($data, 'credentials.'.$field, ''));
+            $inputPath = $provider === 'travel_terminus'
+                ? 'credentials.'.$data['environment'].'.'.$field
+                : 'credentials.'.$field;
+            $value = trim((string) data_get($data, $inputPath, ''));
             if ($value !== '') {
-                $credentials[$field] = $value;
+                $credentialSet[$field] = $value;
             }
         }
+        if ($provider === 'travel_terminus') {
+            $credentials[$data['environment']] = $credentialSet;
+        } else {
+            $credentials = $credentialSet;
+        }
 
-        $complete = collect($definition['fields'])->keys()->every(fn ($field) => filled($credentials[$field] ?? null));
+        $complete = collect($definition['fields'])->keys()->every(fn ($field) => filled($credentialSet[$field] ?? null));
         $enabled = $request->boolean('enabled');
         // Providers cannot be switched on until their API adapter has been implemented and tested.
         if ($enabled) {
