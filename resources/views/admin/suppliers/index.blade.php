@@ -9,6 +9,30 @@
     </div>
     <div class="alert alert-info">Supplier activation is intentionally locked until each provider's search, pricing, booking and failure-handling adapter has passed integration tests. Saving credentials does not activate the supplier or affect existing managed inventory.</div>
 
+
+    @if (session('duffel_fare_check'))
+        @php($fareCheck = session('duffel_fare_check'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Duffel fare refresh</div>
+            <h2 class="h5 fw-bold mb-2">Latest offer verification</h2>
+            <p class="small muted mb-2">{{ $fareCheck['owner'] ?: 'Airline offer' }} · {{ $fareCheck['offer_id'] }}</p>
+            <div class="d-flex flex-wrap gap-3">
+                <div><span class="small muted d-block">Search price</span><strong>{{ $fareCheck['expected_currency'] }} {{ $fareCheck['expected_amount'] }}</strong></div>
+                <div><span class="small muted d-block">Refreshed price</span><strong>{{ $fareCheck['latest_currency'] }} {{ $fareCheck['latest_amount'] ?: 'Unavailable' }}</strong></div>
+                <div><span class="small muted d-block">Expiry</span><strong>{{ $fareCheck['expires_at'] ?: 'Not supplied' }}</strong></div>
+            </div>
+            <div class="mt-3">
+                @if ($fareCheck['expired'])
+                    <span class="pill pill-warning">Offer expired — new search required</span>
+                @elseif ($fareCheck['price_matches'])
+                    <span class="pill pill-success">Fare and currency match</span>
+                @else
+                    <span class="pill pill-warning">Fare changed — do not book at the old price</span>
+                @endif
+            </div>
+        </section>
+    @endif
+
     @if (session('duffel_test_search'))
         @php($testSearch = session('duffel_test_search'))
         <section class="card-panel p-4 mt-4">
@@ -26,6 +50,15 @@
                         <div class="small mt-2">{{ $slice['origin'] }} → {{ $slice['destination'] }} · {{ $slice['departure'] ?: 'Departure time unavailable' }} to {{ $slice['arrival'] ?: 'Arrival time unavailable' }}</div>
                     @endforeach
                     <div class="small muted mt-2">Offer ID: {{ $offer['id'] }} · Expires: {{ $offer['expires_at'] ?: 'Not supplied' }}</div>
+                    @if ($offer['id'] && is_numeric($offer['total_amount']) && $offer['total_currency'])
+                        <form method="POST" action="{{ route('admin.suppliers.duffel.test-fare') }}" class="mt-3">
+                            @csrf
+                            <input type="hidden" name="offer_id" value="{{ $offer['id'] }}">
+                            <input type="hidden" name="expected_total_amount" value="{{ $offer['total_amount'] }}">
+                            <input type="hidden" name="expected_total_currency" value="{{ $offer['total_currency'] }}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Refresh and verify this fare</button>
+                        </form>
+                    @endif
                 </article>
             @empty
                 <p class="muted mt-3 mb-0">Duffel accepted the search but returned no matching offers. Try another route or date.</p>
