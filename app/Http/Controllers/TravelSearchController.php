@@ -98,6 +98,53 @@ class TravelSearchController extends \Illuminate\Routing\Controller
             $notice = 'Duffel sandbox search is not available right now. Check the Test credentials and supplier connection in Admin > Suppliers.';
         }
 
+        // FlightOTA sandbox search is added as a second read-only source.
+        // It is never used for customer booking or ticket issuance in this phase.
+        $flightOta = DB::table('supplier_integrations')->where('provider', 'flightota')->first();
+        if ($flightOta && $flightOta->environment === 'sandbox' && $flightOta->credentials) {
+            try {
+                $flightOtaResponse = app(FlightOtaClient::class)->testSearch([
+                    'slices' => $slices,
+                    'passengers' => ['adults' => $criteria['travellers'], 'children' => 0, 'infants' => 0],
+                    'cabin' => $criteria['cabin'],
+                    'fares' => 'standard',
+                    'filters' => ['max_offers' => 50],
+                ]);
+
+                foreach (($flightOtaResponse['offers'] ?? []) as $offer) {
+                    $segments = [];
+                    foreach (($offer['slices'] ?? []) as $slice) {
+                        foreach (($slice['segments'] ?? []) as $segment) {
+                            $segments[] = [
+                                'from' => $segment['origin'] ?? '',
+                                'to' => $segment['destination'] ?? '',
+                                'departure' => $segment['departs_at'] ?? null,
+                                'arrival' => $segment['arrives_at'] ?? null,
+                                'carrier' => $segment['marketing_carrier'] ?? '',
+                                'flight_number' => $segment['flight_number'] ?? '',
+                            ];
+                        }
+                    }
+                    $total = data_get($offer, 'sell.total', data_get($offer, 'total', []));
+                    $results->push((object) [
+                        'id' => $offer['id'] ?? '',
+                        'supplier' => 'flightota',
+                        'airline' => $offer['airline'] ?? $offer['carrier_name'] ?? $offer['carrier'] ?? 'Airline',
+                        'amount' => is_array($total) ? ((float) ($total['amount'] ?? 0) / 100) : null,
+                        'currency' => is_array($total) ? ($total['currency'] ?? '') : '',
+                        'expires_at' => $offer['expires_at'] ?? null,
+                        'segments' => $segments,
+                        'stops' => max(0, count($segments) - count($offer['slices'] ?? [])),
+                    ]);
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $notice .= ' FlightOTA Sandbox search was unavailable; check its credentials and server IP allowlist in Admin > Suppliers.';
+            }
+        }
+
+        $notice = 'Flight supplier sandbox preview · '.$results->count().' test offers across configured providers · booking and checkout are disabled.';
+
         return view('travel.search', [
             'module' => 'flights',
             'criteria' => $criteria,
