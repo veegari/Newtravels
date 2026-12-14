@@ -8,6 +8,30 @@
         <p class="muted mb-0">Configure external inventory providers. API secrets are encrypted before being stored and are never displayed after saving.</p>
     </div>
     <div class="alert alert-info">Supplier activation is intentionally locked until each provider's search, pricing, booking and failure-handling adapter has passed integration tests. Saving credentials does not activate the supplier or affect existing managed inventory.</div>
+
+    @if (session('duffel_test_search'))
+        @php($testSearch = session('duffel_test_search'))
+        <section class="card-panel p-4 mt-4">
+            <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center">
+                <div><div class="eyebrow">Duffel sandbox certification</div><h2 class="h5 fw-bold mb-1">Flight search response</h2><p class="small muted mb-0">Offer request: {{ $testSearch['offer_request_id'] ?: 'Not supplied' }} · {{ $testSearch['offer_count'] }} offer(s) returned</p></div>
+                <span class="pill pill-success">Search completed</span>
+            </div>
+            @forelse ($testSearch['offers'] as $offer)
+                <article class="border rounded-3 p-3 mt-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>{{ $offer['owner'] ?: 'Airline offer' }}</strong>
+                        <strong>{{ $offer['total_currency'] }} {{ $offer['total_amount'] }}</strong>
+                    </div>
+                    @foreach ($offer['slices'] as $slice)
+                        <div class="small mt-2">{{ $slice['origin'] }} → {{ $slice['destination'] }} · {{ $slice['departure'] ?: 'Departure time unavailable' }} to {{ $slice['arrival'] ?: 'Arrival time unavailable' }}</div>
+                    @endforeach
+                    <div class="small muted mt-2">Offer ID: {{ $offer['id'] }} · Expires: {{ $offer['expires_at'] ?: 'Not supplied' }}</div>
+                </article>
+            @empty
+                <p class="muted mt-3 mb-0">Duffel accepted the search but returned no matching offers. Try another route or date.</p>
+            @endforelse
+        </section>
+    @endif
     <div class="row g-4">
         @foreach ($integrations as $key => $integration)
             @php($definition = $integration['definition'])
@@ -46,6 +70,23 @@
                             @csrf
                             <button class="btn btn-outline-primary px-4" type="submit">Test Duffel connection</button>
                             <span class="small muted ms-2">Read-only test; does not enable bookings.</span>
+                        </form>
+                    @endif
+                    @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
+
+                        <form method="POST" action="{{ route('admin.suppliers.duffel.test-search') }}" class="mt-3 border rounded-3 p-3">
+                            @csrf
+                            <div class="fw-semibold mb-2">Test flight search</div>
+                            <p class="small muted">Runs a real Duffel sandbox search without enabling the supplier or creating a booking. Use three-letter IATA airport codes.</p>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label" for="duffel-origin">From (IATA)</label><input class="form-control" id="duffel-origin" name="origin" value="{{ old('origin', 'JFK') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="duffel-destination">To (IATA)</label><input class="form-control" id="duffel-destination" name="destination" value="{{ old('destination', 'LHR') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="duffel-departure">Departure</label><input class="form-control" id="duffel-departure" type="date" name="departure_date" min="{{ now()->toDateString() }}" value="{{ old('departure_date', now()->addDays(45)->toDateString()) }}" required></div>
+                                <div class="col-6"><label class="form-label" for="duffel-return">Return (optional)</label><input class="form-control" id="duffel-return" type="date" name="return_date" min="{{ now()->addDays(1)->toDateString() }}" value="{{ old('return_date') }}"></div>
+                                <div class="col-6"><label class="form-label" for="duffel-adults">Adults</label><input class="form-control" id="duffel-adults" type="number" name="adults" min="1" max="9" value="{{ old('adults', 1) }}" required></div>
+                                <div class="col-6"><label class="form-label" for="duffel-cabin">Cabin</label><select class="form-select" id="duffel-cabin" name="cabin_class"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></div>
+                            </div>
+                            <button class="btn btn-outline-primary mt-3" type="submit">Run test search</button>
                         </form>
                     @endif
                 </section>
