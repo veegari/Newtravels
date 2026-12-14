@@ -10,14 +10,14 @@ use RuntimeException;
 
 class DuffelClient
 {
-    private function integration(): array
+    private function integration(bool $requireEnabled = true): array
     {
         $row = DB::table('supplier_integrations')->where('provider', 'duffel')->first();
 
         if (! $row || ! $row->credentials) {
             throw new RuntimeException('Duffel access token has not been configured.');
         }
-        if (! (bool) $row->enabled) {
+        if ($requireEnabled && ! (bool) $row->enabled) {
             throw new RuntimeException('Duffel is disabled until its integration is certified.');
         }
         if (! in_array((string) $row->environment, ['test', 'live'], true)) {
@@ -34,9 +34,9 @@ class DuffelClient
         return ['token' => $token, 'environment' => (string) $row->environment];
     }
 
-    private function http(): PendingRequest
+    private function http(bool $requireEnabled = true): PendingRequest
     {
-        $integration = $this->integration();
+        $integration = $this->integration($requireEnabled);
 
         return Http::baseUrl('https://api.duffel.com')
             ->acceptJson()
@@ -49,9 +49,9 @@ class DuffelClient
             ]);
     }
 
-    public function request(string $method, string $path, array $payload = [], array $query = []): array
+    public function request(string $method, string $path, array $payload = [], array $query = [], bool $requireEnabled = true): array
     {
-        $request = $this->http();
+        $request = $this->http($requireEnabled);
         $url = $path.($query !== [] ? '?'.http_build_query($query) : '');
         $response = strtoupper($method) === 'GET'
             ? $request->get($url)
@@ -71,6 +71,17 @@ class DuffelClient
         }
 
         return $data['data'];
+    }
+
+    /** Read-only credential check; deliberately works while the supplier is disabled. */
+    public function testConnection(): array
+    {
+        $integration = $this->integration(false);
+        if ($integration['environment'] !== 'test' || ! str_starts_with($integration['token'], 'duffel_test_')) {
+            throw new RuntimeException('Duffel Test environment requires a test access token beginning with duffel_test_.');
+        }
+
+        return $this->request('GET', '/air/offer_requests', [], ['limit' => 1], false);
     }
 
     public function search(array $payload): array
