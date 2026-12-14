@@ -37,4 +37,11 @@ return [
         'webhook_tolerance' => (int) env('STRIPE_WEBHOOK_TOLERANCE', 300),
     ],
 
+    'travel_terminus' => [
+        'base_urls' => [
+            'stage' => env('TRAVEL_TERMINUS_STAGE_URL'),
+            'production' => env('TRAVEL_TERMINUS_PRODUCTION_URL'),
+        ],
+    ],
+
 ];
