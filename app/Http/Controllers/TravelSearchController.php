@@ -26,6 +26,90 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         };
     }
 
+
+    /**
+     * Public, read-only Duffel sandbox search for reviewing the customer results UI.
+     * This deliberately bypasses the supplier enabled flag only through the
+     * test-token-only client method; no order or booking endpoint is called.
+     */
+    private function flights(Request $request): View
+    {
+        $criteria = $request->validate([
+            'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+            'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'travellers' => ['nullable', 'integer', 'min:1', 'max:9'],
+            'cabin' => ['nullable', 'in:economy,premium_economy,business,first'],
+            'trip_type' => ['nullable', 'in:one_way,round_trip'],
+        ]);
+
+        $results = collect();
+        $notice = 'Duffel sandbox preview. These are test-mode fares only; booking and checkout are disabled.';
+        $criteria['travellers'] = (int) ($criteria['travellers'] ?? 1);
+        $criteria['cabin'] = $criteria['cabin'] ?? 'economy';
+
+        try {
+            $passengers = array_fill(0, $criteria['travellers'], ['type' => 'adult']);
+            $slices = [[
+                'origin' => strtoupper($criteria['origin']),
+                'destination' => strtoupper($criteria['destination']),
+                'departure_date' => $criteria['departure_date'],
+            ]];
+            if (!empty($criteria['return_date'])) {
+                $slices[] = [
+                    'origin' => strtoupper($criteria['destination']),
+                    'destination' => strtoupper($criteria['origin']),
+                    'departure_date' => $criteria['return_date'],
+                ];
+            }
+
+            $response = app(DuffelClient::class)->testSearch([
+                'slices' => $slices,
+                'passengers' => $passengers,
+                'cabin_class' => $criteria['cabin'],
+            ]);
+
+            foreach (($response['offers'] ?? []) as $offer) {
+                $segments = [];
+                foreach (($offer['slices'] ?? []) as $slice) {
+                    foreach (($slice['segments'] ?? []) as $segment) {
+                        $segments[] = [
+                            'from' => data_get($segment, 'origin.iata_code', ''),
+                            'to' => data_get($segment, 'destination.iata_code', ''),
+                            'departure' => data_get($segment, 'departing_at'),
+                            'arrival' => data_get($segment, 'arriving_at'),
+                            'carrier' => data_get($segment, 'marketing_carrier.name', data_get($segment, 'operating_carrier.name', 'Airline')),
+                            'flight_number' => data_get($segment, 'marketing_carrier_flight_number', ''),
+                        ];
+                    }
+                }
+                $results->push((object) [
+                    'id' => $offer['id'] ?? '',
+                    'airline' => data_get($offer, 'owner.name', 'Airline'),
+                    'amount' => $offer['total_amount'] ?? null,
+                    'currency' => $offer['total_currency'] ?? 'USD',
+                    'expires_at' => $offer['expires_at'] ?? null,
+                    'segments' => $segments,
+                    'stops' => max(0, count($segments) - count($offer['slices'] ?? [])),
+                ]);
+            }
+
+            $notice = 'Duffel sandbox preview · '.$results->count().' test offers · checkout and booking are disabled.';
+        } catch (Throwable $exception) {
+            report($exception);
+            $notice = 'Duffel sandbox search is not available right now. Check the Test credentials and supplier connection in Admin > Suppliers.';
+        }
+
+        return view('travel.search', [
+            'module' => 'flights',
+            'criteria' => $criteria,
+            'results' => $results,
+            'currency' => null,
+            'notice' => $notice,
+        ]);
+    }
+
     private function tours(Request $request): View
     {
         $criteria = $request->validate([
