@@ -34,7 +34,7 @@ class DuffelClient
         return ['token' => $token, 'environment' => (string) $row->environment];
     }
 
-    private function http(bool $requireEnabled = true): PendingRequest
+    private function http(bool $requireEnabled = true, int $timeoutSeconds = 60): PendingRequest
     {
         $integration = $this->integration($requireEnabled);
 
@@ -42,16 +42,16 @@ class DuffelClient
             ->acceptJson()
             ->asJson()
             ->connectTimeout(10)
-            ->timeout(60)
+            ->timeout($timeoutSeconds)
             ->withHeaders([
                 'Authorization' => 'Bearer '.$integration['token'],
                 'Duffel-Version' => 'v2',
             ]);
     }
 
-    public function request(string $method, string $path, array $payload = [], array $query = [], bool $requireEnabled = true): array
+    public function request(string $method, string $path, array $payload = [], array $query = [], bool $requireEnabled = true, int $timeoutSeconds = 60): array
     {
-        $request = $this->http($requireEnabled);
+        $request = $this->http($requireEnabled, $timeoutSeconds);
         $url = $path.($query !== [] ? '?'.http_build_query($query) : '');
         $response = strtoupper($method) === 'GET'
             ? $request->get($url)
@@ -105,9 +105,20 @@ class DuffelClient
         return $this->request('GET', '/air/offers/'.rawurlencode($offerId));
     }
 
+    /** Read-only offer refresh for certification before supplier activation. */
+    public function testGetOffer(string $offerId): array
+    {
+        $integration = $this->integration(false);
+        if ($integration['environment'] !== 'test' || ! str_starts_with($integration['token'], 'duffel_test_')) {
+            throw new RuntimeException('Duffel fare certification requires the Test environment and a test access token.');
+        }
+
+        return $this->request('GET', '/air/offers/'.rawurlencode($offerId), [], [], false);
+    }
+
     public function createOrder(array $payload): array
     {
-        return $this->request('POST', '/air/orders', ['data' => $payload]);
+        return $this->request('POST', '/air/orders', ['data' => $payload], [], true, 135);
     }
 
     public function getOrder(string $orderId): array
