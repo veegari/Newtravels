@@ -76,7 +76,10 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'enabled' => ['nullable', 'boolean'],
         ];
         foreach ($definition['fields'] as $field => $label) {
-            $rules['credentials.'.$field] = ['nullable', 'string', 'max:5000'];
+            $credentialPath = $provider === 'travel_terminus'
+                ? 'credentials.'.$request->input('environment').'.'.$field
+                : 'credentials.'.$field;
+            $rules[$credentialPath] = ['nullable', 'string', 'max:5000'];
         }
         $data = $request->validate($rules);
 
