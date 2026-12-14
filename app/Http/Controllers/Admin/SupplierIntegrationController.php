@@ -234,6 +234,44 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         }
     }
 
+
+    public function testDuffelFare(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $data = $request->validate([
+            'offer_id' => ['required', 'string', 'max:255'],
+            'expected_total_amount' => ['required', 'numeric', 'min:0'],
+            'expected_total_currency' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+        ]);
+
+        try {
+            $offer = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
+            $latestAmount = (string) ($offer['total_amount'] ?? '');
+            $latestCurrency = strtoupper((string) ($offer['total_currency'] ?? ''));
+            $expectedCurrency = strtoupper($data['expected_total_currency']);
+            $priceMatches = is_numeric($latestAmount)
+                && $latestCurrency === $expectedCurrency
+                && abs((float) $latestAmount - (float) $data['expected_total_amount']) <= 0.01;
+            $expiresAt = $offer['expires_at'] ?? null;
+            $expired = is_string($expiresAt) && $expiresAt !== '' && \\Carbon\\CarbonImmutable::parse($expiresAt)->isPast();
+
+            return back()->with('duffel_fare_check', [
+                'offer_id' => $data['offer_id'],
+                'expected_amount' => $data['expected_total_amount'],
+                'expected_currency' => $expectedCurrency,
+                'latest_amount' => $latestAmount,
+                'latest_currency' => $latestCurrency,
+                'price_matches' => $priceMatches,
+                'expires_at' => $expiresAt,
+                'expired' => $expired,
+                'owner' => data_get($offer, 'owner.name'),
+            ])->with('status', 'Duffel offer refreshed successfully. Review the fare comparison before proceeding.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['duffel_fare' => 'Duffel fare refresh failed: '.$exception->getMessage()]);
+        }
+    }
+
     private function authorizeAdmin(): void
     {
         abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer', 403);
