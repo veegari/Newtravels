@@ -18,6 +18,9 @@
                         <span class="pill {{ $integration['enabled'] ? 'pill-success' : 'pill-warning' }}">{{ $integration['enabled'] ? 'Enabled' : 'Disabled' }}</span>
                     </div>
                     <p class="muted small">{{ $definition['description'] }}</p>
+                    @if ($key === 'travel_terminus')
+                        <p class="small muted">Configure the exact provider-issued Stage and Production base URLs in Laravel Cloud as <code>TRAVEL_TERMINUS_STAGE_URL</code> and <code>TRAVEL_TERMINUS_PRODUCTION_URL</code>. Credentials are stored separately for each environment.</p>
+                    @endif
                     <div class="small mb-3">Status: <strong>{{ str_replace('_', ' ', ucfirst($integration['connection_status'])) }}</strong>
                         @if ($integration['last_tested_at']) <span class="muted">· Tested {{ $integration['last_tested_at'] }}</span> @endif
                     </div>
