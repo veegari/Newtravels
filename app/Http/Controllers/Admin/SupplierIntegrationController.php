@@ -138,7 +138,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                     'last_error' => null,
                     'updated_at' => now(),
                 ]);
-                return back()->with('status', 'FlightOTA Sandbox connection successful. Partner '.$result['partner'].' · server IP '.$result['from_ip'].'. Supplier remains disabled.');
+                return back()->with('status', 'FlightOTA Sandbox connection successful. Partner '.($result['partner'] ?? 'confirmed').' · server IP '.($result['from_ip'] ?? 'not reported').'. Supplier remains disabled.');
             }
 
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
@@ -207,15 +207,22 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             ]);
 
             return back()->with('flightota_test_search', [
-                'search_id' => $result['id'] ?? $result['search_id'] ?? null,
+                'search_id' => $result['search_id'] ?? null,
                 'offer_count' => count($offers),
                 'offers' => collect($offers)->take(30)->map(function (array $offer): array {
-                    $total = data_get($offer, 'sell.total', data_get($offer, 'total', []));
+                    $total = data_get($offer, 'sell.total', data_get($offer, 'total'));
+                    $amount = data_get($total, 'amount');
+                    $displayAmount = is_numeric($amount)
+                        ? (is_float($amount) || (is_string($amount) && str_contains($amount, '.')) ? (float) $amount : ((float) $amount / 100))
+                        : null;
+                    $segments = collect($offer['slices'] ?? [])->flatMap(fn (array $slice) => $slice['segments'] ?? []);
+                    $carrier = $offer['carrier'] ?? $segments->first()['marketing_carrier'] ?? 'Airline';
+
                     return [
-                        'id' => $offer['id'] ?? null,
-                        'airline' => $offer['airline'] ?? $offer['carrier_name'] ?? $offer['carrier'] ?? 'Airline',
-                        'amount' => is_array($total) ? (($total['amount'] ?? 0) / 100) : null,
-                        'currency' => is_array($total) ? ($total['currency'] ?? '') : '',
+                        'id' => $offer['offer_id'] ?? null,
+                        'airline' => $carrier,
+                        'amount' => $displayAmount,
+                        'currency' => data_get($total, 'currency', $offer['currency'] ?? ''),
                         'expires_at' => $offer['expires_at'] ?? null,
                         'slices' => collect($offer['slices'] ?? [])->map(fn (array $slice): array => [
                             'origin' => $slice['origin'] ?? '',
