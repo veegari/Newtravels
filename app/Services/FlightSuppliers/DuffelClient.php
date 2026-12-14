@@ -52,9 +52,10 @@ class DuffelClient
     public function request(string $method, string $path, array $payload = [], array $query = []): array
     {
         $request = $this->http();
+        $url = $path.($query !== [] ? '?'.http_build_query($query) : '');
         $response = strtoupper($method) === 'GET'
-            ? $request->get($path, $query)
-            : $request->post($path, $payload, $query);
+            ? $request->get($url)
+            : $request->post($url, $payload);
 
         if (! $response->successful()) {
             $message = (string) data_get($response->json(), 'errors.0.message', 'Duffel API request failed.');
