@@ -187,7 +187,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         }
 
         try {
-            $result = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testSearch([
+            $result = app(\App\Services\FlightSuppliers\DuffelClient::class)->testSearch([
                 'slices' => $slices,
                 'passengers' => array_fill(0, (int) $criteria['adults'], ['type' => 'adult']),
                 'cabin_class' => $criteria['cabin_class'],
@@ -221,7 +221,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'offer_count' => count($result['offers'] ?? []),
                 'offers' => $offers,
             ])->with('status', 'Duffel Test search completed. '.count($result['offers'] ?? []).' offer(s) returned. Supplier remains disabled.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
                 'connection_status' => 'search_test_failed',
