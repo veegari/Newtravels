@@ -34,7 +34,7 @@
                         </select>
                         @foreach ($definition['fields'] as $field => $label)
                             <label class="form-label" for="{{ $key }}-{{ $field }}">{{ $label }}</label>
-                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ $key === 'travel_terminus' ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
+                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
                         @endforeach
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="small muted">{{ $integration['has_credentials'] ? 'Credentials saved' : 'Credentials not yet complete' }}</span>
