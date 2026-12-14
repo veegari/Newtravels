@@ -245,7 +245,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $offer = app(\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
+            $offer = app(\App\Services\FlightSuppliers\DuffelClient::class)->testGetOffer($data['offer_id']);
             $latestAmount = (string) ($offer['total_amount'] ?? '');
             $latestCurrency = strtoupper((string) ($offer['total_currency'] ?? ''));
             $expectedCurrency = strtoupper($data['expected_total_currency']);
