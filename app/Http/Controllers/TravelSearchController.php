@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\FlightSuppliers\DuffelClient;
+use App\Services\FlightSuppliers\FlightOtaClient;
 use Carbon\CarbonImmutable;
 use Throwable;
 use Illuminate\Http\Request;
@@ -83,6 +84,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                 }
                 $results->push((object) [
                     'id' => $offer['id'] ?? '',
+                    'supplier' => 'duffel',
                     'airline' => data_get($offer, 'owner.name', 'Airline'),
                     'amount' => $offer['total_amount'] ?? null,
                     'currency' => $offer['total_currency'] ?? 'USD',
