@@ -85,14 +85,14 @@
             @endforelse
         @else
             <div class="results-heading">
-                <div><span class="eyebrow eyebrow-dark">DUFFEL TEST INVENTORY</span><h2>{{ $results->count() }} flight {{ Str::plural('option', $results->count()) }} found</h2></div>
+                <div><span class="eyebrow eyebrow-dark">FLIGHT SUPPLIER TEST INVENTORY</span><h2>{{ $results->count() }} flight {{ Str::plural('option', $results->count()) }} found</h2></div>
                 <a href="{{ route('home') }}#search" class="results-edit">Edit search</a>
             </div>
             @forelse($results as $flight)
                 <article class="result-card flight-result-card">
                     <div class="result-image flight-result-mark" aria-hidden="true">✈</div>
                     <div class="result-main">
-                        <span class="result-type">SANDBOX · TEST FARE</span>
+                        <span class="result-type">{{ strtoupper($flight->supplier ?? 'duffel') }} · SANDBOX TEST FARE</span>
                         <h3>{{ $flight->airline }}</h3>
                         @foreach($flight->segments as $segment)
                             <p class="result-location">{{ $segment['from'] }} → {{ $segment['to'] }} · {{ $segment['departure'] ? \Illuminate\Support\Carbon::parse($segment['departure'])->format('D, M j · H:i') : 'Departure time unavailable' }}{{ $segment['arrival'] ? ' – '.\Illuminate\Support\Carbon::parse($segment['arrival'])->format('H:i') : '' }}</p>
@@ -110,7 +110,7 @@
                 <div class="results-empty">
                     <div class="empty-mark">⌕</div>
                     <h2>No sandbox flights returned</h2>
-                    <p>Try another airport pair or travel date. Only fares returned by Duffel's test environment are displayed.</p>
+                    <p>Try another airport pair or travel date. Only fares returned by configured flight supplier test environments are displayed.</p>
                     <a href="{{ route('home') }}#search" class="results-primary">Change search <span>↗</span></a>
                 </div>
             @endforelse
