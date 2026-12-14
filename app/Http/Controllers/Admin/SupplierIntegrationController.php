@@ -75,9 +75,12 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'environment' => ['required', 'in:'.implode(',', $definition['environment'])],
             'enabled' => ['nullable', 'boolean'],
         ];
+        $credentialEnvironment = in_array($request->input('environment'), $definition['environment'], true)
+            ? $request->input('environment')
+            : $definition['environment'][0];
         foreach ($definition['fields'] as $field => $label) {
             $credentialPath = $provider === 'travel_terminus'
-                ? 'credentials.'.$request->input('environment').'.'.$field
+                ? 'credentials.'.$credentialEnvironment.'.'.$field
                 : 'credentials.'.$field;
             $rules[$credentialPath] = ['nullable', 'string', 'max:5000'];
         }
