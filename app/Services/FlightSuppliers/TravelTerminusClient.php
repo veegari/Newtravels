@@ -23,6 +23,9 @@ class TravelTerminusClient
         if (!$row || !$row->credentials) {
             throw new RuntimeException('Travel Terminus credentials have not been configured.');
         }
+        if (!(bool) $row->enabled) {
+            throw new RuntimeException('Travel Terminus is disabled until its integration is certified.');
+        }
 
         $environment = (string) $row->environment;
         if (!in_array($environment, ['stage', 'production'], true)) {
@@ -104,6 +107,11 @@ class TravelTerminusClient
         if ($response->status() === 401) {
             $token = $this->accessToken($integration, true);
             $response = $this->send($integration, $method, $path, $payload, $headers, $token);
+        }
+
+        if ($response->status() === 429) {
+            $retryAfter = $response->header('Retry-After');
+            throw new RuntimeException('Travel Terminus rate limit reached. Retry-After: '.($retryAfter ?: 'not supplied').'.');
         }
 
         if (!$response->successful()) {
