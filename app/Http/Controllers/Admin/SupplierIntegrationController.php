@@ -245,7 +245,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $offer = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
+            $offer = app(\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
             $latestAmount = (string) ($offer['total_amount'] ?? '');
             $latestCurrency = strtoupper((string) ($offer['total_currency'] ?? ''));
             $expectedCurrency = strtoupper($data['expected_total_currency']);
@@ -253,7 +253,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 && $latestCurrency === $expectedCurrency
                 && abs((float) $latestAmount - (float) $data['expected_total_amount']) <= 0.01;
             $expiresAt = $offer['expires_at'] ?? null;
-            $expired = is_string($expiresAt) && $expiresAt !== '' && \\Carbon\\CarbonImmutable::parse($expiresAt)->isPast();
+            $expired = is_string($expiresAt) && $expiresAt !== '' && \Carbon\CarbonImmutable::parse($expiresAt)->isPast();
 
             return back()->with('duffel_fare_check', [
                 'offer_id' => $data['offer_id'],
@@ -266,7 +266,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'expired' => $expired,
                 'owner' => data_get($offer, 'owner.name'),
             ])->with('status', 'Duffel offer refreshed successfully. Review the fare comparison before proceeding.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['duffel_fare' => 'Duffel fare refresh failed: '.$exception->getMessage()]);
         }
