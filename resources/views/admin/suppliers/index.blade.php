@@ -41,6 +41,13 @@
                             <button class="btn btn-primary px-4" type="submit">Save credentials</button>
                         </div>
                     </form>
+                    @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
+                        <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
+                            @csrf
+                            <button class="btn btn-outline-primary px-4" type="submit">Test Duffel connection</button>
+                            <span class="small muted ms-2">Read-only test; does not enable bookings.</span>
+                        </form>
+                    @endif
                 </section>
             </div>
         @endforeach
