@@ -138,7 +138,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         abort_unless($provider === 'duffel', 404);
 
         try {
-            app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testConnection();
+            app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
                 'connection_status' => 'connected',
                 'last_tested_at' => now(),
@@ -147,7 +147,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             ]);
 
             return back()->with('status', 'Duffel Test connection successful. Your test token is valid. Supplier remains disabled pending search, fare and booking certification.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
                 'connection_status' => 'connection_failed',
