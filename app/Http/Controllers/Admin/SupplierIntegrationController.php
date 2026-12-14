@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\FlightBooking;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\View\\View;
+use App\Models\FlightBooking;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
-class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
+class SupplierIntegrationController extends \Illuminate\Routing\Controller
 {
     private const PROVIDERS = [
         'ratehawk' => [
@@ -129,9 +129,9 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
 
         try {
             if ($provider === 'duffel') {
-                app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testConnection();
+                app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
             } else {
-                $result = app(\\App\\Services\\FlightSuppliers\\FlightOtaClient::class)->testConnection();
+                $result = app(\App\Services\FlightSuppliers\FlightOtaClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'flightota')->update([
                     'connection_status' => 'connected',
                     'last_tested_at' => now(),
@@ -146,7 +146,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
                 'last_error' => null, 'updated_at' => now(),
             ]);
             return back()->with('status', 'Duffel Test connection successful. Your test token is valid. Supplier remains disabled pending search, fare and booking certification.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', $provider)->update([
                 'connection_status' => 'connection_failed',
@@ -186,7 +186,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
         }
 
         try {
-            $result = app(\\App\\Services\\FlightSuppliers\\FlightOtaClient::class)->testSearch([
+            $result = app(\App\Services\FlightSuppliers\FlightOtaClient::class)->testSearch([
                 'slices' => $slices,
                 'passengers' => [
                     'adults' => (int) $criteria['adults'],
@@ -226,7 +226,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
                     ];
                 })->values()->all(),
             ])->with('status', 'FlightOTA Sandbox search completed. '.count($offers).' offer(s) returned. Supplier remains disabled.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'flightota')->update([
                 'connection_status' => 'search_test_failed',
@@ -264,7 +264,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
         }
 
         try {
-            $result = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testSearch([
+            $result = app(\App\Services\FlightSuppliers\DuffelClient::class)->testSearch([
                 'slices' => $slices,
                 'passengers' => array_fill(0, (int) $criteria['adults'], ['type' => 'adult']),
                 'cabin_class' => $criteria['cabin_class'],
@@ -294,7 +294,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
                 'offer_count' => count($result['offers'] ?? []),
                 'offers' => $offers,
             ])->with('status', 'Duffel Test search completed. '.count($result['offers'] ?? []).' offer(s) returned. Supplier remains disabled.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'duffel')->update([
                 'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
@@ -314,14 +314,14 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
         ]);
 
         try {
-            $offer = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testGetOffer($data['offer_id']);
+            $offer = app(\App\Services\FlightSuppliers\DuffelClient::class)->testGetOffer($data['offer_id']);
             $latestAmount = (string) ($offer['total_amount'] ?? '');
             $latestCurrency = strtoupper((string) ($offer['total_currency'] ?? ''));
             $expectedCurrency = strtoupper($data['expected_total_currency']);
             $priceMatches = is_numeric($latestAmount) && $latestCurrency === $expectedCurrency
                 && abs((float) $latestAmount - (float) $data['expected_total_amount']) <= 0.01;
             $expiresAt = $offer['expires_at'] ?? null;
-            $expired = is_string($expiresAt) && $expiresAt !== '' && \\Carbon\\CarbonImmutable::parse($expiresAt)->isPast();
+            $expired = is_string($expiresAt) && $expiresAt !== '' && \Carbon\CarbonImmutable::parse($expiresAt)->isPast();
 
             return back()->with('duffel_fare_check', [
                 'offer_id' => $data['offer_id'], 'expected_amount' => $data['expected_total_amount'],
@@ -329,7 +329,7 @@ class SupplierIntegrationController extends \\Illuminate\\Routing\\Controller
                 'latest_currency' => $latestCurrency, 'price_matches' => $priceMatches,
                 'expires_at' => $expiresAt, 'expired' => $expired, 'owner' => data_get($offer, 'owner.name'),
             ])->with('status', 'Duffel offer refreshed successfully. Review the fare comparison before proceeding.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['duffel_fare' => 'Duffel fare refresh failed: '.$exception->getMessage()]);
         }
