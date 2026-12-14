@@ -46,22 +46,21 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         $notice = 'Sandbox flight preview. These are test-mode fares only; booking and checkout are disabled.';
         $criteria['travellers'] = (int) ($criteria['travellers'] ?? 1);
         $criteria['cabin'] = $criteria['cabin'] ?? 'economy';
+        $slices = [[
+            'origin' => strtoupper($criteria['origin']),
+            'destination' => strtoupper($criteria['destination']),
+            'departure_date' => $criteria['departure_date'],
+        ]];
+        if (!empty($criteria['return_date'])) {
+            $slices[] = [
+                'origin' => strtoupper($criteria['destination']),
+                'destination' => strtoupper($criteria['origin']),
+                'departure_date' => $criteria['return_date'],
+            ];
+        }
 
         try {
             $passengers = array_fill(0, $criteria['travellers'], ['type' => 'adult']);
-            $slices = [[
-                'origin' => strtoupper($criteria['origin']),
-                'destination' => strtoupper($criteria['destination']),
-                'departure_date' => $criteria['departure_date'],
-            ]];
-            if (!empty($criteria['return_date'])) {
-                $slices[] = [
-                    'origin' => strtoupper($criteria['destination']),
-                    'destination' => strtoupper($criteria['origin']),
-                    'departure_date' => $criteria['return_date'],
-                ];
-            }
-
             $response = app(DuffelClient::class)->testSearch([
                 'slices' => $slices,
                 'passengers' => $passengers,
@@ -120,20 +119,27 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                             $segments[] = [
                                 'from' => $segment['origin'] ?? '',
                                 'to' => $segment['destination'] ?? '',
+                                // FlightOTA supplies airport-local times without a UTC offset.
                                 'departure' => $segment['departs_at'] ?? null,
                                 'arrival' => $segment['arrives_at'] ?? null,
-                                'carrier' => $segment['marketing_carrier'] ?? '',
+                                'carrier' => $segment['marketing_carrier'] ?? $offer['carrier'] ?? '',
                                 'flight_number' => $segment['flight_number'] ?? '',
                             ];
                         }
                     }
-                    $total = data_get($offer, 'sell.total', data_get($offer, 'total', []));
+                    // "total" is supplier cost; "sell.total" is present only when
+                    // a markup/commission rule has been configured in FlightOTA.
+                    $total = data_get($offer, 'sell.total', data_get($offer, 'total'));
+                    $rawAmount = data_get($total, 'amount');
+                    $displayAmount = is_numeric($rawAmount)
+                        ? (is_float($rawAmount) || (is_string($rawAmount) && str_contains($rawAmount, '.')) ? (float) $rawAmount : ((float) $rawAmount / 100))
+                        : null;
                     $results->push((object) [
-                        'id' => $offer['id'] ?? '',
+                        'id' => $offer['offer_id'] ?? '',
                         'supplier' => 'flightota',
-                        'airline' => $offer['airline'] ?? $offer['carrier_name'] ?? $offer['carrier'] ?? 'Airline',
-                        'amount' => is_array($total) ? ((float) ($total['amount'] ?? 0) / 100) : null,
-                        'currency' => is_array($total) ? ($total['currency'] ?? '') : '',
+                        'airline' => $offer['carrier'] ?? ($segments[0]['carrier'] ?? 'Airline'),
+                        'amount' => $displayAmount,
+                        'currency' => data_get($total, 'currency', $offer['currency'] ?? ''),
                         'expires_at' => $offer['expires_at'] ?? null,
                         'segments' => $segments,
                         'stops' => max(0, count($segments) - count($offer['slices'] ?? [])),
