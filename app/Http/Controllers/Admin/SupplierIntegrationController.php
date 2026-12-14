@@ -160,7 +160,6 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         }
     }
 
-
     public function testDuffelSearch(Request $request): RedirectResponse
     {
         $this->authorizeAdmin();
@@ -193,7 +192,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'cabin_class' => $criteria['cabin_class'],
             ]);
 
-            $offers = collect($result['offers'] ?? [])->take(10)->map(function (array $offer): array {
+            // Keep every returned offer available for certification. The previous
+            // take(10) limit hid offers from later airlines in large search results.
+            $offers = collect($result['offers'] ?? [])->map(function (array $offer): array {
                 return [
                     'id' => $offer['id'] ?? null,
                     'total_amount' => $offer['total_amount'] ?? null,
@@ -233,7 +234,6 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             return back()->withErrors(['duffel_search' => 'Duffel Test search failed: '.$exception->getMessage()]);
         }
     }
-
 
     public function testDuffelFare(Request $request): RedirectResponse
     {
