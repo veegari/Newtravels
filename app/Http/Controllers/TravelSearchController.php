@@ -43,7 +43,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         ]);
 
         $results = collect();
-        $notice = 'Duffel sandbox preview. These are test-mode fares only; booking and checkout are disabled.';
+        $notice = 'Sandbox flight preview. These are test-mode fares only; booking and checkout are disabled.';
         $criteria['travellers'] = (int) ($criteria['travellers'] ?? 1);
         $criteria['cabin'] = $criteria['cabin'] ?? 'economy';
 
@@ -94,10 +94,10 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                 ]);
             }
 
-            $notice = 'Duffel sandbox preview · '.$results->count().' test offers · checkout and booking are disabled.';
+            // Keep the shared sandbox notice; offers from all configured test providers are merged below.
         } catch (Throwable $exception) {
             report($exception);
-            $notice = 'Duffel sandbox search is not available right now. Check the Test credentials and supplier connection in Admin > Suppliers.';
+            $notice .= ' Duffel Sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
         }
 
         // FlightOTA sandbox search is added as a second read-only source.
@@ -145,7 +145,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
             }
         }
 
-        $notice = 'Flight supplier sandbox preview · '.$results->count().' test offers across configured providers · booking and checkout are disabled.';
+        
 
         return view('travel.search', [
             'module' => 'flights',
