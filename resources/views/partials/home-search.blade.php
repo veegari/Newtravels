@@ -81,12 +81,12 @@
                 <div class="ts-pair">
                     <label class="ts-field ts-text">
                         <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-takeoff"/></svg>Departure From</span>
-                        <input name="origin" type="text" placeholder=" " autocomplete="off" required>
+                        <input name="origin" type="text" placeholder="e.g. DAR" aria-label="Departure airport IATA code" pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off" required>
                     </label>
                     <button class="ts-swap" type="button" data-swap aria-label="Swap departure and arrival"><svg class="ts-icon" aria-hidden="true"><use href="#ts-swap"/></svg></button>
                     <label class="ts-field ts-text">
                         <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-landing"/></svg>Arrival To</span>
-                        <input name="destination" type="text" placeholder=" " autocomplete="off" required>
+                        <input name="destination" type="text" placeholder="e.g. JRO" aria-label="Arrival airport IATA code" pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off" required>
                     </label>
                 </div>
 
