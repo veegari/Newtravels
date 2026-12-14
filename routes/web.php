@@ -43,7 +43,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/suppliers', [SupplierIntegrationController::class, 'index'])->name('suppliers.index');
-    Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel')->middleware('throttle:10,1')->name('suppliers.update');
+    Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus')->middleware('throttle:10,1')->name('suppliers.update');
     Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
     Route::patch('/customers/{userId}/status', [AdminCustomerController::class, 'updateStatus'])->where('userId', '[A-Za-z0-9._-]{1,64}')->middleware('throttle:10,1')->name('customers.status');
     Route::get('/inventory/{module}/create', [InventoryCreationController::class, 'create'])->where('module', 'hotels|tours|cars')->name('inventory.create');
