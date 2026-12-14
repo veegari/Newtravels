@@ -160,6 +160,80 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         }
     }
 
+
+    public function testDuffelSearch(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $criteria = $request->validate([
+            'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+            'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
+        ]);
+
+        $slices = [[
+            'origin' => strtoupper($criteria['origin']),
+            'destination' => strtoupper($criteria['destination']),
+            'departure_date' => $criteria['departure_date'],
+        ]];
+        if (! empty($criteria['return_date'])) {
+            $slices[] = [
+                'origin' => strtoupper($criteria['destination']),
+                'destination' => strtoupper($criteria['origin']),
+                'departure_date' => $criteria['return_date'],
+            ];
+        }
+
+        try {
+            $result = app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testSearch([
+                'slices' => $slices,
+                'passengers' => array_fill(0, (int) $criteria['adults'], ['type' => 'adult']),
+                'cabin_class' => $criteria['cabin_class'],
+            ]);
+
+            $offers = collect($result['offers'] ?? [])->take(10)->map(function (array $offer): array {
+                return [
+                    'id' => $offer['id'] ?? null,
+                    'total_amount' => $offer['total_amount'] ?? null,
+                    'total_currency' => $offer['total_currency'] ?? null,
+                    'expires_at' => $offer['expires_at'] ?? null,
+                    'owner' => data_get($offer, 'owner.name'),
+                    'slices' => collect($offer['slices'] ?? [])->map(fn (array $slice): array => [
+                        'origin' => data_get($slice, 'origin.iata_code'),
+                        'destination' => data_get($slice, 'destination.iata_code'),
+                        'departure' => data_get($slice, 'segments.0.departing_at'),
+                        'arrival' => data_get($slice, 'segments.'.(count($slice['segments'] ?? []) - 1).'.arriving_at'),
+                    ])->values()->all(),
+                ];
+            })->values()->all();
+
+            DB::table('supplier_integrations')->where('provider', 'duffel')->update([
+                'connection_status' => 'search_tested',
+                'last_tested_at' => now(),
+                'last_error' => null,
+                'updated_at' => now(),
+            ]);
+
+            return back()->with('duffel_test_search', [
+                'offer_request_id' => $result['id'] ?? null,
+                'offer_count' => count($result['offers'] ?? []),
+                'offers' => $offers,
+            ])->with('status', 'Duffel Test search completed. '.count($result['offers'] ?? []).' offer(s) returned. Supplier remains disabled.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'duffel')->update([
+                'connection_status' => 'search_test_failed',
+                'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                'updated_at' => now(),
+            ]);
+
+            return back()->withErrors(['duffel_search' => 'Duffel Test search failed: '.$exception->getMessage()]);
+        }
+    }
+
     private function authorizeAdmin(): void
     {
         abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer', 403);
