@@ -11,7 +11,6 @@
             <div class="hero-copy">
                 <span class="eyebrow"><span class="eyebrow-dot"></span> GET IT RIGHT HERE</span>
                 <h1>Everything you need, <em>all in one place.</em></h1>
-                <p class="hero-lead">Find your next stay, flight or unforgettable experience — all in one place.</p>
             </div>
             <div class="hero-art" aria-label="Abstract landscape inspired by travel">
                 <div class="art-sun"></div><div class="art-mountain art-mountain-back"></div><div class="art-mountain art-mountain-front"></div><div class="art-water"></div>
