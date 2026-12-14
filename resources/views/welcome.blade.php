@@ -9,8 +9,8 @@
         <div class="hero-orb hero-orb-one"></div><div class="hero-orb hero-orb-two"></div>
         <div class="site-container hero-content">
             <div class="hero-copy">
-                <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR JOURNEY STARTS HERE</span>
-                <h1>Go beyond the <em>ordinary.</em></h1>
+                <span class="eyebrow"><span class="eyebrow-dot"></span> GET IT RIGHT HERE</span>
+                <h1>Everything you need, <em>all in one place.</em></h1>
                 <p class="hero-lead">Find your next stay, flight or unforgettable experience — all in one place.</p>
             </div>
             <div class="hero-art" aria-label="Abstract landscape inspired by travel">
