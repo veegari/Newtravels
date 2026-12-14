@@ -84,6 +84,17 @@ class DuffelClient
         return $this->request('GET', '/air/offer_requests', [], ['limit' => 1], false);
     }
 
+    /** Test-mode search used by admin certification while the supplier stays disabled. */
+    public function testSearch(array $payload): array
+    {
+        $integration = $this->integration(false);
+        if ($integration['environment'] !== 'test' || ! str_starts_with($integration['token'], 'duffel_test_')) {
+            throw new RuntimeException('Duffel search certification requires the Test environment and a test access token.');
+        }
+
+        return $this->request('POST', '/air/offer_requests', ['data' => $payload], ['return_offers' => 'true'], false);
+    }
+
     public function search(array $payload): array
     {
         return $this->request('POST', '/air/offer_requests', ['data' => $payload], ['return_offers' => 'true']);
