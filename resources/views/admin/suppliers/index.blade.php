@@ -10,6 +10,30 @@
     <div class="alert alert-info">Supplier activation is intentionally locked until each provider's search, pricing, booking and failure-handling adapter has passed integration tests. Saving credentials does not activate the supplier or affect existing managed inventory.</div>
 
 
+    @if (session('flightota_test_search'))
+        @php($flightOtaSearch = session('flightota_test_search'))
+        <section class="card-panel p-4 mt-4">
+            <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center">
+                <div><div class="eyebrow">FlightOTA sandbox certification</div><h2 class="h5 fw-bold mb-1">Flight search response</h2><p class="small muted mb-0">Search: {{ $flightOtaSearch['search_id'] ?: 'Not supplied' }} · {{ $flightOtaSearch['offer_count'] }} offer(s) returned</p></div>
+                <span class="pill pill-success">Search completed</span>
+            </div>
+            @forelse ($flightOtaSearch['offers'] as $offer)
+                <article class="border rounded-3 p-3 mt-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>{{ $offer['airline'] ?: 'Airline offer' }}</strong>
+                        <strong>{{ $offer['currency'] }} {{ number_format((float) $offer['amount'], 2) }}</strong>
+                    </div>
+                    @foreach ($offer['slices'] as $slice)
+                        <div class="small mt-2">{{ $slice['origin'] }} → {{ $slice['destination'] }} · {{ $slice['departure'] ?: 'Departure time unavailable' }} to {{ $slice['arrival'] ?: 'Arrival time unavailable' }}</div>
+                    @endforeach
+                    <div class="small muted mt-2">Offer ID: {{ $offer['id'] }} · Expires: {{ $offer['expires_at'] ?: 'Not supplied' }}</div>
+                </article>
+            @empty
+                <p class="muted mt-3 mb-0">FlightOTA accepted the search but returned no matching offers. Try another route or date.</p>
+            @endforelse
+        </section>
+    @endif
+
     @if (session('duffel_fare_check'))
         @php($fareCheck = session('duffel_fare_check'))
         <section class="card-panel p-4 mt-4">
@@ -91,7 +115,7 @@
                         </select>
                         @foreach ($definition['fields'] as $field => $label)
                             <label class="form-label" for="{{ $key }}-{{ $field }}">{{ $label }}</label>
-                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
+                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
                         @endforeach
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="small muted">{{ $integration['has_credentials'] ? 'Credentials saved' : 'Credentials not yet complete' }}</span>
@@ -103,6 +127,29 @@
                             @csrf
                             <button class="btn btn-outline-primary px-4" type="submit">Test Duffel connection</button>
                             <span class="small muted ms-2">Read-only test; does not enable bookings.</span>
+                        </form>
+                    @endif
+                                        @if ($key === 'flightota' && $integration['has_credentials'] && $integration['environment'] === 'sandbox')
+                        <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
+                            @csrf
+                            <button class="btn btn-outline-primary px-4" type="submit">Test FlightOTA connection</button>
+                            <span class="small muted ms-2">Calls /ping only; no booking is created.</span>
+                        </form>
+                        <form method="POST" action="{{ route('admin.suppliers.flightota.test-search') }}" class="mt-3 border rounded-3 p-3">
+                            @csrf
+                            <div class="fw-semibold mb-2">Test flight search</div>
+                            <p class="small muted">Runs a read-only FlightOTA Sandbox search. Use three-letter IATA airport codes. No airline booking or ticket is created.</p>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label" for="flightota-origin">From (IATA)</label><input class="form-control" id="flightota-origin" name="origin" value="{{ old('origin', 'DAR') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="flightota-destination">To (IATA)</label><input class="form-control" id="flightota-destination" name="destination" value="{{ old('destination', 'JRO') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="flightota-departure">Departure</label><input class="form-control" id="flightota-departure" type="date" name="departure_date" min="{{ now()->toDateString() }}" value="{{ old('departure_date', now()->addDays(45)->toDateString()) }}" required></div>
+                                <div class="col-6"><label class="form-label" for="flightota-return">Return (optional)</label><input class="form-control" id="flightota-return" type="date" name="return_date" min="{{ now()->addDays(1)->toDateString() }}" value="{{ old('return_date') }}"></div>
+                                <div class="col-4"><label class="form-label" for="flightota-adults">Adults</label><input class="form-control" id="flightota-adults" type="number" name="adults" min="1" max="9" value="{{ old('adults', 1) }}" required></div>
+                                <div class="col-4"><label class="form-label" for="flightota-children">Children</label><input class="form-control" id="flightota-children" type="number" name="children" min="0" max="8" value="{{ old('children', 0) }}"></div>
+                                <div class="col-4"><label class="form-label" for="flightota-infants">Infants</label><input class="form-control" id="flightota-infants" type="number" name="infants" min="0" max="8" value="{{ old('infants', 0) }}"></div>
+                                <div class="col-12"><label class="form-label" for="flightota-cabin">Cabin</label><select class="form-select" id="flightota-cabin" name="cabin_class"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></div>
+                            </div>
+                            <button class="btn btn-outline-primary mt-3" type="submit">Run FlightOTA test search</button>
                         </form>
                     @endif
                     @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
