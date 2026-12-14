@@ -26,7 +26,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'module' => 'Flights',
             'environment' => ['test', 'live'],
             'fields' => ['access_token' => 'Access token'],
-            'description' => 'Flight offer search, offer refresh and airline orders.',
+            'description' => 'Duffel flight offers, live fare refresh and airline orders. Configure separate test and live access tokens.'
         ],
         'travel_terminus' => [
             'name' => 'Travel Terminus',
@@ -50,7 +50,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 : '{}';
             $decoded = json_decode($credentials, true) ?: [];
             $selectedEnvironment = $row->environment ?? $definition['environment'][0];
-            $selectedCredentials = $key === 'travel_terminus'
+            $selectedCredentials = in_array($key, ['travel_terminus', 'duffel'], true)
                 ? ($decoded[$selectedEnvironment] ?? [])
                 : $decoded;
             $integrations[$key] = [
@@ -79,7 +79,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             ? $request->input('environment')
             : $definition['environment'][0];
         foreach ($definition['fields'] as $field => $label) {
-            $credentialPath = $provider === 'travel_terminus'
+            $credentialPath = in_array($provider, ['travel_terminus', 'duffel'], true)
                 ? 'credentials.'.$credentialEnvironment.'.'.$field
                 : 'credentials.'.$field;
             $rules[$credentialPath] = ['nullable', 'string', 'max:5000'];
@@ -95,7 +95,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             ? ($credentials[$data['environment']] ?? [])
             : $credentials;
         foreach ($definition['fields'] as $field => $label) {
-            $inputPath = $provider === 'travel_terminus'
+            $inputPath = in_array($provider, ['travel_terminus', 'duffel'], true)
                 ? 'credentials.'.$data['environment'].'.'.$field
                 : 'credentials.'.$field;
             $value = trim((string) data_get($data, $inputPath, ''));
@@ -103,7 +103,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 $credentialSet[$field] = $value;
             }
         }
-        if ($provider === 'travel_terminus') {
+        if (in_array($provider, ['travel_terminus', 'duffel'], true)) {
             $credentials[$data['environment']] = $credentialSet;
         } else {
             $credentials = $credentialSet;
