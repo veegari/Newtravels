@@ -132,6 +132,34 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         return back()->with('status', $definition['name'].' credentials saved securely. Supplier remains disabled until its adapter passes integration tests.');
     }
 
+    public function testConnection(string $provider): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        abort_unless($provider === 'duffel', 404);
+
+        try {
+            app(\\App\\Services\\FlightSuppliers\\DuffelClient::class)->testConnection();
+            DB::table('supplier_integrations')->where('provider', 'duffel')->update([
+                'connection_status' => 'connected',
+                'last_tested_at' => now(),
+                'last_error' => null,
+                'updated_at' => now(),
+            ]);
+
+            return back()->with('status', 'Duffel Test connection successful. Your test token is valid. Supplier remains disabled pending search, fare and booking certification.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'duffel')->update([
+                'connection_status' => 'connection_failed',
+                'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                'updated_at' => now(),
+            ]);
+
+            return back()->withErrors(['duffel_connection' => 'Duffel Test connection failed: '.$exception->getMessage()]);
+        }
+    }
+
     private function authorizeAdmin(): void
     {
         abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer', 403);
