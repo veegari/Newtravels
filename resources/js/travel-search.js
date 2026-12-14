@@ -286,10 +286,7 @@ function initTravelSearch(root) {
                 host.classList.add('is-invalid');
                 return;
             }
-            if (panel.dataset.searchPanel === 'flights') {
-                event.preventDefault();
-                showMessage('Flight search is not connected to a supplier yet, so nothing was searched.');
-            }
+            // Flight searches now submit to the read-only Duffel sandbox results route.
         });
     });
 
