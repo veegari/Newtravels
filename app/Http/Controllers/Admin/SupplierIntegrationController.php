@@ -91,7 +91,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         if ($existing?->credentials) {
             $credentials = json_decode(Crypt::decryptString($existing->credentials), true) ?: [];
         }
-        $credentialSet = $provider === 'travel_terminus'
+        $credentialSet = in_array($provider, ['travel_terminus', 'duffel'], true)
             ? ($credentials[$data['environment']] ?? [])
             : $credentials;
         foreach ($definition['fields'] as $field => $label) {
