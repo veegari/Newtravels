@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\FlightSuppliers\DuffelClient;
 use Carbon\CarbonImmutable;
+use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -17,12 +19,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
             'hotels' => $this->hotels($request),
             'tours' => $this->tours($request),
             'cars' => $this->cars($request),
-            default => view('travel.search', [
-                'module' => $module,
-                'criteria' => $request->query(),
-                'results' => collect(),
-                'notice' => 'Flight availability will be connected when the flight supplier is configured.',
-            ]),
+            default => $this->flights($request),
         };
     }
 
