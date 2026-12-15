@@ -22,7 +22,6 @@
     <section class="ts-section" id="search" aria-label="Search for travel">
         <div class="site-container">
             @include('partials.home-search')
-            <div class="search-assurance"><span>Clear booking details</span><span>Secure checkout</span><span>Help when you need it</span></div>
         </div>
     </section>
     </section>
