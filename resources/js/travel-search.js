@@ -252,8 +252,126 @@ function initTravelSearch(root) {
         host.querySelector('[data-trigger]').addEventListener('click', () => (openHost === host ? close() : openCalendar(host)));
     });
 
-    /* Flights: one way / round trip, and swapping the two places. */
+    /* Flight city / airport autocomplete. Only a selected suggestion submits an IATA code. */
     const flights = root.querySelector('[data-search-panel="flights"]');
+    const placeFields = [...flights.querySelectorAll('[data-place-field]')];
+    const placeEndpoint = flights.dataset.placeEndpoint || '/flight-places';
+    let placeTimer = null;
+    let activePlaceField = null;
+    let placeRequest = null;
+
+    const closePlaceLists = (except = null) => {
+        placeFields.forEach((field) => {
+            if (field === except) return;
+            field.querySelector('[data-place-list]').hidden = true;
+            field.querySelector('[data-place-input]').setAttribute('aria-expanded', 'false');
+        });
+        if (!except) activePlaceField = null;
+    };
+
+    const renderPlaceSuggestions = (field, places, query) => {
+        const list = field.querySelector('[data-place-list]');
+        list.replaceChildren();
+        if (!places.length) {
+            const empty = document.createElement('div');
+            empty.className = 'ts-place-empty';
+            empty.textContent = query.length < 2 ? 'Type at least 2 characters' : 'No matching cities or airports found';
+            list.append(empty);
+        } else {
+            places.forEach((place) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'ts-place-option';
+                option.setAttribute('role', 'option');
+                option.dataset.code = place.iata_code;
+                const city = place.city_name || place.name || place.iata_code;
+                const isCity = place.type === 'city';
+                const title = document.createElement('strong');
+                title.textContent = isCity ? `${city} (${place.iata_code})` : `${city} — ${place.name || 'Airport'} (${place.iata_code})`;
+                const meta = document.createElement('small');
+                meta.textContent = `${isCity ? 'City' : 'Airport'}${place.country_code ? ` · ${place.country_code}` : ''}`;
+                option.append(title, meta);
+                option.addEventListener('click', () => {
+                    field.querySelector('[data-place-input]').value = isCity ? city : `${city} — ${place.name || place.iata_code}`;
+                    field.querySelector('[data-place-code]').value = place.iata_code;
+                    field.classList.remove('is-invalid');
+                    list.hidden = true;
+                    field.querySelector('[data-place-input]').setAttribute('aria-expanded', 'false');
+                    activePlaceField = null;
+                });
+                list.append(option);
+            });
+        }
+        list.hidden = false;
+        field.querySelector('[data-place-input]').setAttribute('aria-expanded', 'true');
+        activePlaceField = field;
+    };
+
+    placeFields.forEach((field) => {
+        const input = field.querySelector('[data-place-input]');
+        const code = field.querySelector('[data-place-code]');
+        const list = field.querySelector('[data-place-list]');
+        input.setAttribute('aria-haspopup', 'listbox');
+        input.setAttribute('aria-expanded', 'false');
+
+        input.addEventListener('input', () => {
+            code.value = '';
+            field.classList.remove('is-invalid');
+            const query = input.value.trim();
+            clearTimeout(placeTimer);
+            if (query.length < 2) {
+                list.hidden = true;
+                return;
+            }
+            placeTimer = setTimeout(async () => {
+                if (placeRequest) placeRequest.abort();
+                placeRequest = new AbortController();
+                try {
+                    const response = await fetch(`${placeEndpoint}?query=${encodeURIComponent(query)}`, {
+                        headers: { Accept: 'application/json' },
+                        signal: placeRequest.signal,
+                    });
+                    const payload = await response.json();
+                    if (!response.ok) throw new Error(payload.message || 'Suggestions unavailable');
+                    if (input.value.trim() === query) renderPlaceSuggestions(field, payload.places || [], query);
+                } catch (error) {
+                    if (error.name !== 'AbortError' && input.value.trim() === query) {
+                        renderPlaceSuggestions(field, [], query);
+                    }
+                }
+            }, 220);
+        });
+
+        input.addEventListener('focus', () => {
+            if (input.value.trim().length >= 2 && !code.value) input.dispatchEvent(new Event('input'));
+        });
+        input.addEventListener('keydown', (event) => {
+            const options = [...list.querySelectorAll('[role="option"]')];
+            if (event.key === 'ArrowDown' && !list.hidden && options.length) {
+                event.preventDefault();
+                options[0].focus();
+            } else if (event.key === 'Escape') {
+                list.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            } else if (event.key === 'Enter' && !list.hidden && options.length) {
+                event.preventDefault();
+                options[0].click();
+            }
+        });
+        list.addEventListener('keydown', (event) => {
+            const options = [...list.querySelectorAll('[role="option"]')];
+            const index = options.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                options[Math.max(0, Math.min(options.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
+            } else if (event.key === 'Escape') {
+                list.hidden = true;
+                input.focus();
+            }
+        });
+    });
+
+    /* Flights: one way / round trip, and swapping the two places. */
     const tripInput = flights.querySelector('[data-trip-value]');
     const setTrip = (type) => {
         const round = type === 'round_trip';
@@ -270,9 +388,26 @@ function initTravelSearch(root) {
         });
     });
     flights.querySelector('[data-swap]').addEventListener('click', () => {
-        const origin = flights.querySelector('[name="origin"]');
-        const destination = flights.querySelector('[name="destination"]');
-        [origin.value, destination.value] = [destination.value, origin.value];
+        const originField = flights.querySelector('[data-place-field]:first-child');
+        const destinationField = flights.querySelector('[data-place-field]:last-child');
+        const originText = originField.querySelector('[data-place-input]');
+        const destinationText = destinationField.querySelector('[data-place-input]');
+        const originCode = originField.querySelector('[data-place-code]');
+        const destinationCode = destinationField.querySelector('[data-place-code]');
+        [originText.value, destinationText.value] = [destinationText.value, originText.value];
+        [originCode.value, destinationCode.value] = [destinationCode.value, originCode.value];
+        closePlaceLists();
+    });
+
+    flights.addEventListener('submit', (event) => {
+        const incomplete = placeFields.find((field) => !field.querySelector('[data-place-code]').value);
+        if (incomplete) {
+            event.preventDefault();
+            incomplete.classList.add('is-invalid');
+            incomplete.querySelector('[data-place-input]').focus();
+            incomplete.querySelector('[data-place-input]').dispatchEvent(new Event('input'));
+            showMessage('Choose a departure and arrival city or airport from the suggestions.');
+        }
     });
 
     /* Submit: required dates, then the flight notice. */
@@ -293,6 +428,7 @@ function initTravelSearch(root) {
     document.addEventListener('click', (event) => {
         // composedPath still lists the calendar after it redraws itself.
         if (openHost && !event.composedPath().includes(openHost)) close();
+        if (activePlaceField && !event.composedPath().includes(activePlaceField)) closePlaceLists();
     });
     root.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') close(true);
