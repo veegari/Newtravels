@@ -129,13 +129,8 @@
             <p>House listings for sale and rent are coming soon.</p>
         </div>
 
-        {{-- Hotels placeholder --}}
-        <div class="ts-form ts-coming-soon" id="panel-hotels" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
-            <p>Hotel search is coming soon.</p>
-        </div>
-
-        {{-- Vacation Rentals (existing hotel search) --}}
-        <form class="ts-form" id="panel-vacation-rentals" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
+        {{-- Hotels --}}
+        <form class="ts-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
             <div class="ts-row ts-row-hotels">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Hotel Name</span>
@@ -190,6 +185,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+
+        {{-- Vacation Rentals (bnb) placeholder --}}
+        <div class="ts-form ts-coming-soon" id="panel-vacation-rentals" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
+            <p>Vacation rental (bnb) search is coming soon.</p>
+        </div>
 
         {{-- Tours --}}
         <form class="ts-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>

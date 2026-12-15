@@ -24,4 +24,19 @@ class HomeSearchFormTest extends TestCase
         // The car search rejects requests without a passenger count.
         $response->assertSee('name="passengers" value="1"', false);
     }
+
+    public function test_hotels_tab_runs_the_hotel_search_and_vacation_rentals_is_its_own_tab(): void
+    {
+        $page = $this->withoutVite()->get('/')->assertOk();
+
+        // The working hotel search is the Hotels tab and posts to the hotels search.
+        $page->assertSee('id="panel-hotels" action="'.route('travel.search', 'hotels').'"', false);
+        $page->assertSee('data-search-tab="hotels"', false);
+
+        // Vacation Rentals (bnb) is a separate tab, in the search form and in the top menu.
+        $page->assertSee('data-search-tab="vacation-rentals"', false);
+        $page->assertSee('id="panel-vacation-rentals"', false);
+        $page->assertSee('aria-label="Vacation Rentals (bnb)"', false);
+        $page->assertSee('aria-label="Hotels"', false);
+    }
 }

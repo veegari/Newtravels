@@ -38,8 +38,8 @@
                 <div class="nav-links-group">
                     <a class="nav-services-link" href="#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
                     <a href="#" aria-label="Houses"><span class="material-symbol" aria-hidden="true">house</span><span>Houses</span></a>
-                    <a href="#" aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
                     <a href="#" aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
+                    <a href="#" aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
                     <a href="#"><span class="material-symbol" aria-hidden="true">flight</span><span>Flights</span></a>
                     <a href="#"><span class="material-symbol" aria-hidden="true">tour</span><span>Tours</span></a>
                 </div>
