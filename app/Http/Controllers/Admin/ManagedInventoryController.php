@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,8 +19,25 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
     public function index(string $module): View
     {
         $this->authorizeModule($module, 'page_access');
-        $rows = DB::table($module)->orderByDesc('id')->paginate(20);
-        return view('admin.inventory.index', compact('module', 'rows'));
+        $query = DB::table($module)->orderByDesc('id');
+        $type = null;
+        $rentalRates = collect();
+        $rentalsReady = $module === 'hotels' && VacationRentalCatalogue::ready();
+        if ($rentalsReady) {
+            // Hotel records that carry vacation rental (bnb) details are listed apart from hotels.
+            $type = in_array(request()->query('type'), ['hotels', 'vacation-rentals'], true) ? request()->query('type') : null;
+            if ($type === 'vacation-rentals') {
+                VacationRentalCatalogue::onlyRentals($query);
+            } elseif ($type === 'hotels') {
+                VacationRentalCatalogue::withoutRentals($query);
+            }
+        }
+        $rows = $query->paginate(20)->withQueryString();
+        if ($rentalsReady) {
+            $rentalRates = DB::table('vacation_rental_details')->whereIn('hotel_id', $rows->pluck('id'))->pluck('nightly_rate', 'hotel_id');
+        }
+
+        return view('admin.inventory.index', compact('module', 'rows', 'type', 'rentalRates', 'rentalsReady'));
     }
 
     public function edit(string $module, int $id): View
@@ -58,6 +76,9 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['translations'] = DB::table('hotels_translations')->where('hotel_id', $id)->get();
             $data['languages'] = DB::table('languages')->where('status', '1')->orderBy('name')->get();
             $data['blockedDates'] = DB::table('hotel_room_blocked_dates')->where('hotel_id', $id)->orderBy('blocked_date')->get();
+            $data['rentalsReady'] = VacationRentalCatalogue::ready();
+            $data['rental'] = VacationRentalCatalogue::details($id);
+            $data['kinds'] = VacationRentalCatalogue::KINDS;
         } elseif ($module === 'tours') {
             $data['types'] = DB::table('tours_types')->orderBy('name')->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');

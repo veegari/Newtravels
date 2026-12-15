@@ -6,6 +6,13 @@
         <div><div class="eyebrow mb-2">Managed inventory</div><h1 class="page-title mb-1">{{ ucfirst($module) }}</h1><p class="muted mb-0">Manage existing catalogue records without changing their legacy identifiers.</p></div>
         <div class="d-flex align-items-center gap-2"><span class="pill">{{ number_format($rows->total()) }} records</span><a class="btn btn-primary" href="{{ route('admin.inventory.create', $module) }}">Create listing</a></div>
     </div>
+    @if($rentalsReady ?? false)
+        <ul class="nav nav-pills mb-3 gap-1">
+            <li class="nav-item"><a class="nav-link py-1 {{ $type === null ? 'active' : '' }}" href="{{ route('admin.inventory.index', $module) }}">All</a></li>
+            <li class="nav-item"><a class="nav-link py-1 {{ $type === 'hotels' ? 'active' : '' }}" href="{{ route('admin.inventory.index', [$module, 'type' => 'hotels']) }}">Hotels</a></li>
+            <li class="nav-item"><a class="nav-link py-1 {{ $type === 'vacation-rentals' ? 'active' : '' }}" href="{{ route('admin.inventory.index', [$module, 'type' => 'vacation-rentals']) }}">Vacation rentals (bnb)</a></li>
+        </ul>
+    @endif
     <section class="card-panel p-2 p-lg-3">
         <div class="table-responsive"><table class="table align-middle mb-0">
             <thead><tr><th>ID</th><th>Name</th><th>Location / details</th><th>Price / currency</th><th>Status</th><th></th></tr></thead>
@@ -13,11 +20,12 @@
             @forelse($rows as $row)
                 <tr>
                     <td>#{{ $row->id }}</td>
-                    <td class="fw-bold">{{ $row->name }}</td>
+                    <td class="fw-bold">{{ $row->name }}@if(isset($rentalRates[$row->id])) <span class="pill ms-1">bnb</span>@endif</td>
                     <td>{{ $row->location ?? $row->airport_code ?? $row->car_city ?? '—' }}</td>
                     <td>
                         @if($module === 'cars') {{ $row->price }} {{ $row->currency }}
                         @elseif($module === 'tours') {{ $row->tour_adult_price }} {{ $row->currency }}
+                        @elseif(isset($rentalRates[$row->id])) {{ $row->currency }} {{ rtrim(rtrim(number_format((float) $rentalRates[$row->id], 2, '.', ''), '0'), '.') }} / night
                         @else {{ $row->currency }} @endif
                     </td>
                     <td><span class="pill {{ (string) $row->status === '1' ? 'pill-success' : 'pill-warning' }}">{{ (string) $row->status === '1' ? 'Published' : 'Hidden' }}</span></td>

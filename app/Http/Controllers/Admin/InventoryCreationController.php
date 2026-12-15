@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InventoryCreationController extends \Illuminate\Routing\Controller
@@ -26,6 +28,8 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         }
         if ($module === 'hotels') {
             $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
+            $data['rentalsReady'] = VacationRentalCatalogue::ready();
+            $data['kinds'] = VacationRentalCatalogue::KINDS;
         }
         return view('admin.inventory.create', $data);
     }
@@ -87,6 +91,19 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
                 'policy' => ['nullable', 'string', 'max:20000'],
             ],
         };
+
+        // A hotel record can also be a vacation rental (bnb): the same listing plus nightly-rate details.
+        $isRental = false;
+        if ($module === 'hotels') {
+            $rules['listing_type'] = ['nullable', 'in:hotel,vacation-rental'];
+            $isRental = $request->input('listing_type') === 'vacation-rental';
+            if ($isRental) {
+                if (! VacationRentalCatalogue::ready()) {
+                    throw ValidationException::withMessages(['listing_type' => 'Vacation rentals are not set up on this database yet. The new vacation_rental_details table has to be created first.']);
+                }
+                $rules += VacationRentalCatalogue::rules(true);
+            }
+        }
 
         $data = $request->validate($rules);
         $user = Auth::user();
@@ -184,7 +201,12 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
             ];
         }
 
-        DB::table($module)->insert($row);
+        DB::transaction(function () use ($module, $row, $isRental, $data): void {
+            DB::table($module)->insert($row);
+            if ($isRental) {
+                VacationRentalCatalogue::save((int) $row['id'], $data);
+            }
+        });
         } finally {
             if ($usesMysql) {
                 DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
@@ -192,7 +214,7 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         }
 
         return redirect()->route('admin.inventory.edit', [$module, $row['id']])
-            ->with('status', 'New '.rtrim($module, 's').' listing created.');
+            ->with('status', $isRental ? 'New vacation rental (bnb) created.' : 'New '.rtrim($module, 's').' listing created.');
     }
 
     private function nextId(string $table): int

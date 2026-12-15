@@ -2,14 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\VacationRentalCatalogue;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class TravelDetailController extends \Illuminate\Routing\Controller
 {
-    public function show(string $module, int $id): View
+    public function show(string $module, int $id): View|RedirectResponse
     {
-        abort_unless(in_array($module, ['hotels', 'tours', 'cars'], true), 404);
+        abort_unless(in_array($module, ['hotels', 'vacation-rentals', 'tours', 'cars'], true), 404);
+
+        if ($module === 'vacation-rentals') {
+            return $this->vacationRental($id);
+        }
+
+        // A vacation rental opened through its old hotel address goes to its own page.
+        if ($module === 'hotels' && VacationRentalCatalogue::details($id)) {
+            return redirect()->route('travel.detail', ['vacation-rentals', $id], 301);
+        }
 
         $item = match ($module) {
             'hotels' => $this->hotel($id),
@@ -29,6 +41,40 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             'module' => $module,
             'item' => $item,
             'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
+            'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
+            'selectedLanguage' => strtolower((string) request()->query('lang', '')),
+        ]);
+    }
+
+    /** Public page of one vacation rental (bnb): photos, facts, amenities, house rules and price. */
+    private function vacationRental(int $id): View
+    {
+        $rental = VacationRentalCatalogue::find($id);
+        abort_unless($rental, 404);
+        $this->applyTranslation('hotels', $rental);
+
+        // Optional price estimate for the dates and guests carried over from the search.
+        $stay = null;
+        $stayError = null;
+        $input = request()->query();
+        if (filled($input['checkin'] ?? null) || filled($input['checkout'] ?? null)) {
+            $check = Validator::make($input, [
+                'checkin' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+                'checkout' => ['required', 'date_format:Y-m-d', 'after:checkin'],
+                'guests' => ['nullable', 'integer', 'min:1', 'max:100'],
+            ]);
+            if ($check->fails()) {
+                $stayError = 'Choose a check-in date from today and a check-out date after it.';
+            } else {
+                $stay = VacationRentalCatalogue::quote($rental, $input['checkin'], $input['checkout'], (int) ($input['guests'] ?? 1))
+                    + ['checkin' => $input['checkin'], 'checkout' => $input['checkout'], 'guests' => (int) ($input['guests'] ?? 1)];
+            }
+        }
+
+        return view('travel.vacation-rental', [
+            'rental' => $rental,
+            'stay' => $stay,
+            'stayError' => $stayError,
             'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
             'selectedLanguage' => strtolower((string) request()->query('lang', '')),
         ]);

@@ -17,6 +17,8 @@ The application uses Laravel Cloud's injected `DB_CONNECTION`, `DB_HOST`, `DB_PO
 
 **Database safety:** the transfer did not execute migrations, seeders, schema changes, resets or writes against the connected database. Do not run `php artisan migrate`, `migrate:fresh`, seeders or destructive schema commands against the connected database without a separately approved database change. CI tests are configured for an isolated in-memory SQLite database.
 
+**Pending database change (not run):** `database/migrations/2026_12_15_000001_create_vacation_rental_details_table.php` adds one new table, `vacation_rental_details`, for Vacation Rentals (bnb). It changes no existing table. Until it has been approved and run, Vacation Rentals (bnb) search shows an "opening soon" message and the admin rental fields stay hidden; Hotels keep working as before.
+
 ## Local development
 
 ```sh

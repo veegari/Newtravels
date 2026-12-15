@@ -5,6 +5,7 @@
 @import "./phptravels-theme.css";
 @import "./travel-search.css";
 @import "./flight-results.css";
+@import "./vacation-rentals.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";

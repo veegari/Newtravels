@@ -35,7 +35,10 @@ class HomeSearchFormTest extends TestCase
 
         // Vacation Rentals (bnb) is a separate tab, in the search form and in the top menu.
         $page->assertSee('data-search-tab="vacation-rentals"', false);
-        $page->assertSee('id="panel-vacation-rentals"', false);
+        $page->assertSee('id="panel-vacation-rentals" action="'.route('travel.search', 'vacation-rentals').'"', false);
+        $page->assertSee('name="bedrooms"', false);
+        $page->assertSee('Destination or Property Name', false);
+        $page->assertDontSee('Vacation rental (bnb) search is coming soon.', false);
         $page->assertSee('aria-label="Vacation Rentals (bnb)"', false);
         $page->assertSee('aria-label="Hotels"', false);
     }

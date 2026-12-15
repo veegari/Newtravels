@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\FlightSuppliers\DuffelClient;
 use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
+use App\Services\VacationRentalCatalogue;
 use Carbon\CarbonImmutable;
 use Throwable;
 use Illuminate\Http\Request;
@@ -15,10 +16,11 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 {
     public function __invoke(string $module, Request $request): View
     {
-        abort_unless(in_array($module, ['flights', 'hotels', 'tours', 'cars'], true), 404);
+        abort_unless(in_array($module, ['flights', 'hotels', 'vacation-rentals', 'tours', 'cars'], true), 404);
 
         return match ($module) {
             'hotels' => $this->hotels($request),
+            'vacation-rentals' => $this->vacationRentals($request),
             'tours' => $this->tours($request),
             'cars' => $this->cars($request),
             default => $this->flights($request),
@@ -187,6 +189,31 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         ]);
     }
 
+    /**
+     * Vacation rentals (bnb): hotel records that carry nightly-rate details. Dates only
+     * apply each listing's minimum and maximum stay because rentals have no booking
+     * calendar yet; availability is confirmed when booking opens.
+     */
+    private function vacationRentals(Request $request): View
+    {
+        $criteria = $request->validate([
+            'destination' => ['required', 'string', 'max:150'],
+            'checkin' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'checkout' => ['required', 'date_format:Y-m-d', 'after:checkin'],
+            'adults' => ['required', 'integer', 'min:1', 'max:30'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'bedrooms' => ['nullable', 'integer', 'min:0', 'max:10'],
+        ]);
+        $criteria['children'] = (int) ($criteria['children'] ?? 0);
+        $criteria['bedrooms'] = (int) ($criteria['bedrooms'] ?? 0);
+
+        return view('travel.vacation-rentals', [
+            'criteria' => $criteria,
+            'rentals' => VacationRentalCatalogue::search($criteria),
+            'ready' => VacationRentalCatalogue::ready(),
+        ]);
+    }
+
     private function hotels(Request $request): View
     {
         $criteria = $request->validate([
@@ -205,14 +232,15 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 
         if ($module && $currency && (int) ($criteria['children'] ?? 0) === 0) {
             $city = trim($criteria['destination']);
-            $hotels = DB::table('hotels')
+            // Vacation rentals (bnb) share the hotel tables but are searched on their own tab.
+            $hotels = VacationRentalCatalogue::withoutRentals(DB::table('hotels')
                 ->join('locations', 'locations.city', '=', 'hotels.location')
                 ->where('hotels.status', '1')
                 ->where(function ($query) use ($city): void {
                     $term = '%'.$city.'%';
                     $query->where('locations.city', 'like', $term)->orWhere('locations.country', 'like', $term)
                         ->orWhere('hotels.name', 'like', $term);
-                })
+                }))
                 ->select('hotels.*', 'locations.city as city_name', 'locations.country as country_name')
                 ->orderByDesc('hotels.featured')->orderBy('hotels.hotel_order')->limit(100)->get();
 

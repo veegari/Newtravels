@@ -13,15 +13,16 @@ use App\Http\Controllers\Admin\InventoryCreationController;
 use App\Http\Controllers\Admin\InventoryContentController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
+use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/flight-places', [TravelSearchController::class, 'placeSuggestions'])->middleware('throttle:30,1')->name('travel.flight-places');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|tours|cars')->middleware('throttle:5,1')->name('travel.search');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|tours|cars')->middleware('throttle:5,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
-    ->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])
+    ->where(['module' => 'hotels|vacation-rentals|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
 
 Route::middleware('guest')->group(function (): void {
@@ -57,6 +58,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/inventory/{module}/{id}', [ManagedInventoryController::class, 'edit'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.edit');
     Route::put('/inventory/{module}/{id}', [ManagedInventoryController::class, 'update'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.update');
     Route::put('/inventory/hotels/{hotelId}/amenities', [InventoryContentController::class, 'updateHotelAmenities'])->whereNumber('hotelId')->name('inventory.hotels.amenities.update');
+    Route::put('/inventory/hotels/{hotelId}/vacation-rental', [VacationRentalAdminController::class, 'update'])->whereNumber('hotelId')->name('inventory.vacation-rental.update');
+    Route::delete('/inventory/hotels/{hotelId}/vacation-rental', [VacationRentalAdminController::class, 'destroy'])->whereNumber('hotelId')->name('inventory.vacation-rental.destroy');
     Route::put('/inventory/tours/{tourId}/lists', [InventoryContentController::class, 'updateTourLists'])->whereNumber('tourId')->name('inventory.tours.lists.update');
     Route::post('/inventory/{module}/{id}/gallery', [InventoryContentController::class, 'uploadGallery'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.gallery.store');
     Route::delete('/inventory/{module}/{id}/gallery/{imageId}', [InventoryContentController::class, 'deleteGalleryImage'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+', 'imageId' => '[0-9]+'])->name('inventory.gallery.destroy');

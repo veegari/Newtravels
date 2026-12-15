@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\VacationRentalCatalogue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -15,9 +16,9 @@ class HomeController extends \Illuminate\Routing\Controller
         $cars = collect();
 
         if (Schema::hasTable('hotels') && Schema::hasTable('locations')) {
-            $hotels = DB::table('hotels')
+            $hotels = VacationRentalCatalogue::withoutRentals(DB::table('hotels')
                 ->leftJoin('locations', 'locations.city', '=', 'hotels.location')
-                ->where('hotels.status', '1')
+                ->where('hotels.status', '1'))
                 ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.stars', 'locations.city as city_name', 'locations.country as country_name')
                 ->orderByDesc('hotels.featured')
                 ->orderBy('hotels.hotel_order')

@@ -190,10 +190,49 @@
             </div>
         </form>
 
-        {{-- Vacation Rentals (bnb) placeholder --}}
-        <div class="ts-form ts-coming-soon" id="panel-vacation-rentals" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
-            <p>Vacation rental (bnb) search is coming soon.</p>
-        </div>
+        {{-- Vacation Rentals (bnb) --}}
+        <form class="ts-form" id="panel-vacation-rentals" action="{{ route('travel.search', 'vacation-rentals') }}" method="GET" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
+            <div class="ts-row ts-row-stays">
+                <label class="ts-field ts-text">
+                    <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Property Name</span>
+                    <input name="destination" type="text" placeholder=" " autocomplete="off" maxlength="150" required>
+                </label>
+
+                <div class="ts-group">
+                    <div class="ts-field" data-date>
+                        <button type="button" class="ts-trigger" aria-haspopup="dialog" aria-expanded="false" data-trigger>
+                            <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-calendar"/></svg>Check-in</span>
+                            <span class="ts-value" data-text>{{ $checkin->format('M j, Y') }}</span>
+                        </button>
+                        <input class="ts-native" type="date" name="checkin" value="{{ $checkin->toDateString() }}" min="{{ $today->toDateString() }}" tabindex="-1" aria-hidden="true" data-value data-required data-start>
+                        <div class="ts-popover ts-calendar" role="dialog" aria-label="Choose check-in date" data-popover hidden></div>
+                    </div>
+                    <span class="ts-sep"><svg class="ts-icon" aria-hidden="true"><use href="#ts-arrow"/></svg></span>
+                    <div class="ts-field" data-date>
+                        <button type="button" class="ts-trigger" aria-haspopup="dialog" aria-expanded="false" data-trigger>
+                            <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-calendar"/></svg>Check-out</span>
+                            <span class="ts-value" data-text>{{ $checkout->format('M j, Y') }}</span>
+                        </button>
+                        <input class="ts-native" type="date" name="checkout" value="{{ $checkout->toDateString() }}" min="{{ $checkout->toDateString() }}" tabindex="-1" aria-hidden="true" data-value data-required data-end="1">
+                        <div class="ts-popover ts-calendar" role="dialog" aria-label="Choose check-out date" data-popover hidden></div>
+                    </div>
+                </div>
+
+                <div class="ts-field" data-party="stay">
+                    <button type="button" class="ts-trigger" aria-haspopup="dialog" aria-expanded="false" data-trigger>
+                        <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-users"/></svg>Guests &amp; Bedrooms</span>
+                        <span class="ts-value" data-text>2 Guests, Any bedrooms</span>
+                    </button>
+                    <div class="ts-popover ts-steps" role="dialog" aria-label="Choose guests and bedrooms" data-popover hidden>
+                        @include('partials.search-stepper', ['name' => 'adults', 'label' => 'Adults', 'value' => 2, 'min' => 1, 'max' => 30])
+                        @include('partials.search-stepper', ['name' => 'children', 'label' => 'Children', 'value' => 0, 'min' => 0, 'max' => 10])
+                        @include('partials.search-stepper', ['name' => 'bedrooms', 'label' => 'Bedrooms', 'value' => 0, 'min' => 0, 'max' => 10])
+                    </div>
+                </div>
+
+                <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
+            </div>
+        </form>
 
         {{-- Tours --}}
         <form class="ts-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
