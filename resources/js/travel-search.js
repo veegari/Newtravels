@@ -256,9 +256,7 @@ function initTravelSearch(root) {
     const flights = root.querySelector('[data-search-panel="flights"]');
     const placeFields = [...flights.querySelectorAll('[data-place-field]')];
     const placeEndpoint = flights.dataset.placeEndpoint || '/flight-places';
-    let placeTimer = null;
     let activePlaceField = null;
-    let placeRequest = null;
 
     const closePlaceLists = (except = null) => {
         placeFields.forEach((field) => {
@@ -311,6 +309,8 @@ function initTravelSearch(root) {
         const input = field.querySelector('[data-place-input]');
         const code = field.querySelector('[data-place-code]');
         const list = field.querySelector('[data-place-list]');
+        let placeTimer = null;
+        let placeRequest = null;
         input.setAttribute('aria-haspopup', 'listbox');
         input.setAttribute('aria-expanded', 'false');
 
