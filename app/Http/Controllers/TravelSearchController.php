@@ -27,6 +27,36 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 
 
     /**
+     * Public autocomplete proxy for city and airport suggestions.
+     * Duffel credentials remain server-side; supplier booking activation is not required.
+     */
+    public function placeSuggestions(Request $request)
+    {
+        $validated = $request->validate([
+            'query' => ['required', 'string', 'min:2', 'max:80'],
+        ]);
+
+        try {
+            $places = app(DuffelClient::class)->placeSuggestions(trim($validated['query']));
+
+            return response()->json([
+                'places' => collect($places)->filter(fn ($place) => ! empty($place['iata_code']))
+                    ->take(8)->map(fn ($place) => [
+                        'type' => $place['type'] ?? 'airport',
+                        'iata_code' => strtoupper((string) $place['iata_code']),
+                        'name' => $place['name'] ?? '',
+                        'city_name' => $place['city_name'] ?? ($place['name'] ?? ''),
+                        'country_code' => $place['iata_country_code'] ?? '',
+                    ])->values(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json(['places' => [], 'message' => 'Airport suggestions are temporarily unavailable.'], 503);
+        }
+    }
+
+    /**
      * Public, read-only sandbox flight search for reviewing the customer results UI.
      * Duffel is searched through its test-token-only client method, and FlightOTA is
      * added when its sandbox credentials are saved; no order or booking endpoint is called.
