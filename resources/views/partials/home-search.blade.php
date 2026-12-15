@@ -79,14 +79,18 @@
 
             <div class="ts-row ts-row-flights">
                 <div class="ts-pair">
-                    <label class="ts-field ts-text">
+                    <label class="ts-field ts-text ts-place-field" data-place-field>
                         <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-takeoff"/></svg>Departure From</span>
-                        <input name="origin" type="text" placeholder="e.g. DAR" aria-label="Departure airport IATA code" pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off" required>
+                        <input type="text" placeholder="City or airport" aria-label="Departure city or airport" autocomplete="off" autocapitalize="words" spellcheck="false" data-place-input required>
+                        <input type="hidden" name="origin" data-place-code>
+                        <div class="ts-place-suggestions" role="listbox" aria-label="Departure suggestions" data-place-list hidden></div>
                     </label>
                     <button class="ts-swap" type="button" data-swap aria-label="Swap departure and arrival"><svg class="ts-icon" aria-hidden="true"><use href="#ts-swap"/></svg></button>
-                    <label class="ts-field ts-text">
+                    <label class="ts-field ts-text ts-place-field" data-place-field>
                         <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-landing"/></svg>Arrival To</span>
-                        <input name="destination" type="text" placeholder="e.g. JRO" aria-label="Arrival airport IATA code" pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off" required>
+                        <input type="text" placeholder="City or airport" aria-label="Arrival city or airport" autocomplete="off" autocapitalize="words" spellcheck="false" data-place-input required>
+                        <input type="hidden" name="destination" data-place-code>
+                        <div class="ts-place-suggestions" role="listbox" aria-label="Arrival suggestions" data-place-list hidden></div>
                     </label>
                 </div>
 
