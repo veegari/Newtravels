@@ -4,6 +4,7 @@
 @import "../../vendor/livewire/flux/dist/flux.css";
 @import "./phptravels-theme.css";
 @import "./travel-search.css";
+@import "./flight-results.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";

@@ -1,0 +1,185 @@
+/* Flight results page. */
+/* The results page runs edge to edge, like the homepage. */
+body.umepata-site:has(.fr) { margin: 0; }
+.umepata-site .fr {
+    --fr-green: #083E27;
+    --fr-orange: #F38C2B;
+    --fr-cream: #FAF6EA;
+    --fr-ink: #0b0b0b;
+    --fr-text: #17201b;
+    --fr-muted: #686e6a;
+    --fr-line: #e9e6de;
+    --fr-fill: #f3f3f0;
+    min-height: 70vh;
+    padding-bottom: 72px;
+    background: #f7f5ef;
+    color: var(--fr-text);
+    font-family: "Inter", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+.umepata-site .fr [hidden] { display: none !important; }
+.umepata-site .fr :is(h1, h2, h3, h4, p, ul) { margin: 0; padding: 0; }
+.umepata-site .fr ul { list-style: none; }
+.umepata-site .fr button { font: inherit; cursor: pointer; }
+.umepata-site .fr button:disabled { cursor: default; }
+.umepata-site .fr :is(a, button, summary, input, select):focus-visible { outline: 2px solid var(--fr-orange); outline-offset: 2px; }
+.umepata-site .fr-wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+.fr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.umepata-site .fr-icon { flex: 0 0 auto; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Trip summary */
+.umepata-site .fr-hero { padding: 20px 0 58px; background: radial-gradient(circle at 96% 0, rgba(243, 140, 43, .2), transparent 38%), linear-gradient(120deg, #052a1a, var(--fr-green) 60%, #0d4a30); color: var(--fr-cream); }
+.umepata-site .fr .fr-back { color: rgba(250, 246, 234, .75); font-size: 13px; font-weight: 500; }
+.umepata-site .fr .fr-back:hover { color: #fff; }
+.umepata-site .fr-hero-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin-top: 12px; }
+.umepata-site .fr h1.fr-route { display: flex; align-items: center; gap: 14px; color: #fff; font: 800 clamp(30px, 3.6vw, 44px)/1.1 "Manrope", "Inter", sans-serif; letter-spacing: -.02em; }
+.umepata-site .fr .fr-route .fr-icon { width: .7em; height: .7em; color: var(--fr-orange); stroke-width: 1.8; }
+.umepata-site .fr ul.fr-trip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.umepata-site .fr-trip li { padding: 6px 12px; border: 1px solid rgba(250, 246, 234, .18); border-radius: 999px; background: rgba(250, 246, 234, .08); font-size: 12.5px; font-weight: 500; }
+.umepata-site .fr-trip li.fr-cities { padding-left: 0; padding-right: 6px; border: 0; background: none; font-size: 14px; }
+.umepata-site .fr-modify[open] { flex-basis: 100%; }
+.umepata-site .fr-modify summary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--fr-cream); color: var(--fr-green); font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+.umepata-site .fr summary::-webkit-details-marker { display: none; }
+.umepata-site .fr-modify[open] summary .fr-icon, .umepata-site .fr-details[open] summary .fr-details-toggle .fr-icon { transform: rotate(180deg); }
+.umepata-site .fr-modify form { display: grid; grid-template-columns: repeat(2, minmax(70px, .7fr)) repeat(2, minmax(130px, 1.1fr)) minmax(80px, .6fr) minmax(120px, 1fr) auto; gap: 10px; margin-top: 12px; padding: 16px; border-radius: 22px; background: #fff; color: var(--fr-text); box-shadow: 0 16px 40px rgba(0, 0, 0, .2); }
+.umepata-site .fr-modify label { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; padding: 9px 14px; border-radius: 14px; background: var(--fr-fill); }
+.umepata-site .fr-modify label span { color: var(--fr-muted); font-size: 11.5px; }
+.umepata-site .fr-modify :is(input, select) { width: 100%; min-width: 0; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--fr-text); font: 500 14.5px/24px "Inter", sans-serif; }
+.umepata-site .fr-modify input[name="origin"], .umepata-site .fr-modify input[name="destination"] { text-transform: uppercase; }
+.umepata-site .fr .fr-modify button { padding: 0 24px; border: 0; border-radius: 14px; background: var(--fr-ink); color: #fff; font-size: 14px; font-weight: 600; }
+
+.umepata-site .fr-body { position: relative; margin-top: -38px; }
+.umepata-site .fr-body > .fr-empty:first-child { margin-top: 0; }
+.umepata-site .fr p.fr-test-note { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 13px 18px; border: 1px solid #f4ddb0; border-radius: 16px; background: #fff7e6; color: #6f4700; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 22px rgba(8, 62, 39, .08); }
+.umepata-site .fr p.fr-note-quiet { border-color: var(--fr-line); background: #fff; color: var(--fr-muted); box-shadow: none; }
+.umepata-site .fr-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
+
+/* Filters */
+.umepata-site .fr-filters, .umepata-site .fr-sort { visibility: hidden; }
+.umepata-site .fr.is-ready .fr-filters, .umepata-site .fr.is-ready .fr-sort { visibility: visible; }
+.umepata-site .fr-filter-body { padding: 20px; border: 1px solid var(--fr-line); border-radius: 20px; background: #fff; }
+.umepata-site .fr .fr-filters-toggle { display: none; }
+.umepata-site .fr-filter-head { display: flex; align-items: center; justify-content: space-between; }
+.umepata-site .fr .fr-filter-head h2 { color: var(--fr-text); font: 700 16px "Manrope", sans-serif; }
+.umepata-site .fr .fr-filter-head button { padding: 0; border: 0; background: none; color: var(--fr-green); font-size: 12.5px; font-weight: 600; text-decoration: underline; }
+.umepata-site .fr .fr-filter-head button:disabled { color: #a9ada9; text-decoration: none; }
+.umepata-site .fr-filters fieldset { margin: 18px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--fr-line); min-width: 0; }
+.umepata-site .fr-filters legend { float: left; width: 100%; margin-bottom: 6px; color: var(--fr-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.umepata-site .fr-filters label { display: flex; clear: both; align-items: center; gap: 10px; margin: 0; padding: 7px 0; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.umepata-site .fr-filters input { flex: 0 0 auto; width: 17px; height: 17px; margin: 0; accent-color: var(--fr-green); }
+.umepata-site .fr-filters label span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.umepata-site .fr-filters small { color: var(--fr-muted); font-size: 12px; font-weight: 400; }
+.umepata-site .fr p.fr-filter-note { margin-top: 14px; color: var(--fr-muted); font-size: 11.5px; }
+
+/* Sort */
+.umepata-site .fr-sort { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; padding: 6px; border: 1px solid var(--fr-line); border-radius: 20px; background: #fff; }
+.umepata-site .fr .fr-sort button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 18px; border: 0; border-radius: 15px; background: transparent; color: var(--fr-text); text-align: left; }
+.umepata-site .fr .fr-sort button:hover { background: var(--fr-fill); }
+.umepata-site .fr .fr-sort button[aria-pressed="true"] { background: var(--fr-ink); color: #fff; box-shadow: 0 8px 18px rgba(0, 0, 0, .16); }
+.umepata-site .fr-sort span { font-size: 12px; font-weight: 600; opacity: .72; }
+.umepata-site .fr-sort strong { font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.umepata-site .fr-sort small { font-size: 12px; opacity: .72; }
+.umepata-site .fr p.fr-count { margin: 16px 4px 10px; color: var(--fr-muted); font-size: 13px; font-weight: 500; }
+
+/* Flight card */
+.umepata-site .fr-list { display: flex; flex-direction: column; gap: 14px; }
+.umepata-site .fr-card { display: grid; grid-template-columns: minmax(0, 1fr) 210px; overflow: hidden; border: 1px solid var(--fr-line); border-radius: 22px; background: #fff; transition: box-shadow .2s ease, border-color .2s ease; }
+.umepata-site .fr-card:hover { border-color: #d9d5ca; box-shadow: 0 18px 40px rgba(8, 62, 39, .1); }
+.umepata-site .fr-main { min-width: 0; padding: 22px 24px 18px; }
+.umepata-site .fr-airline { display: flex; align-items: center; gap: 12px; }
+.umepata-site .fr-logo { position: relative; display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; overflow: hidden; border: 1px solid var(--fr-line); border-radius: 12px; background: #fff; color: var(--fr-green); font-size: 12px; font-weight: 700; }
+.umepata-site .fr-logo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6px; object-fit: contain; background: #fff; }
+.umepata-site .fr-airline > div { min-width: 0; }
+.umepata-site .fr .fr-airline h3 { color: var(--fr-text); font: 700 15px/1.3 "Manrope", sans-serif; }
+.umepata-site .fr .fr-airline p { color: var(--fr-muted); font-size: 12px; }
+.umepata-site .fr ul.fr-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.umepata-site .fr-badges li { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.umepata-site .fr-badge-best { background: var(--fr-green); color: var(--fr-cream); }
+.umepata-site .fr-badge-cheapest { background: #e6f3ea; color: #13633a; }
+.umepata-site .fr-badge-fastest { background: #fff0e0; color: #94500c; }
+
+.umepata-site .fr-slice { display: grid; grid-template-columns: 78px auto minmax(90px, 1fr) auto; align-items: center; gap: 18px; margin-top: 20px; }
+.umepata-site .fr-leg, .umepata-site .fr-point { display: flex; flex-direction: column; }
+.umepata-site .fr-leg strong { color: var(--fr-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.umepata-site .fr-leg span { font-size: 12.5px; }
+.umepata-site .fr-point strong { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+.umepata-site .fr-point span { color: var(--fr-muted); font-size: 13px; font-weight: 600; }
+.umepata-site .fr-point sup { margin-left: 2px; color: #b55a00; font-size: 11px; }
+.umepata-site .fr-point-end { align-items: flex-end; min-width: 76px; }
+.umepata-site .fr-path { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; color: var(--fr-muted); font-size: 12px; text-align: center; }
+.umepata-site .fr-path i { position: relative; display: flex; align-items: center; justify-content: space-evenly; width: 100%; height: 12px; }
+.umepata-site .fr-path i::before { content: ""; position: absolute; top: 50%; left: 0; right: 20px; border-top: 1.5px solid #cfccc2; }
+.umepata-site .fr-path i b { position: relative; width: 8px; height: 8px; border: 2px solid var(--fr-orange); border-radius: 50%; background: #fff; }
+.umepata-site .fr .fr-path i .fr-icon { position: absolute; right: 0; color: var(--fr-green); transform: rotate(90deg); }
+.umepata-site .fr-path .is-direct { color: #13633a; font-weight: 600; }
+
+.umepata-site .fr-price { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 22px 16px; border-left: 1px dashed #ddd9ce; background: linear-gradient(180deg, #fdfcf9, #faf8f2); text-align: center; }
+.umepata-site .fr .fr-price p { display: flex; flex-direction: column; color: var(--fr-green); }
+.umepata-site .fr-price small { font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.umepata-site .fr-price strong { font: 800 27px/1.15 "Manrope", sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.umepata-site .fr-price span { font-size: 12.5px; }
+.umepata-site .fr-price em { margin-top: 4px; color: var(--fr-muted); font-size: 11px; font-style: normal; }
+
+/* Card footer and details */
+.umepata-site .fr-details { grid-column: 1 / -1; border-top: 1px solid var(--fr-line); }
+.umepata-site .fr-details summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 24px; list-style: none; cursor: pointer; }
+.umepata-site .fr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.umepata-site .fr-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--fr-fill); font-size: 12px; font-weight: 500; }
+.umepata-site .fr-chips > span.is-good { background: #e6f3ea; color: #13633a; }
+.umepata-site .fr-details-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-left: auto; color: var(--fr-green); font-size: 13px; font-weight: 700; }
+.umepata-site .fr-detail-body { padding: 4px 24px 22px; }
+.umepata-site .fr-detail-body section { margin-top: 14px; }
+.umepata-site .fr .fr-detail-body h4 { margin-bottom: 10px; color: var(--fr-text); font: 700 14px "Manrope", sans-serif; }
+.umepata-site .fr-detail-body h4 span { margin-left: 6px; color: var(--fr-muted); font-weight: 500; }
+.umepata-site .fr-segment { padding: 14px 16px; border-radius: 16px; background: var(--fr-fill); }
+.umepata-site .fr-segment p { display: flex; gap: 14px; font-size: 13px; line-height: 1.5; }
+.umepata-site .fr-segment time { flex: 0 0 46px; font-weight: 700; }
+.umepata-site .fr .fr-segment p.fr-segment-meta { margin: 6px 0; padding-left: 60px; color: var(--fr-muted); font-size: 12px; }
+.umepata-site .fr p.fr-layover { margin: 8px 0; padding: 8px 16px; border: 1px dashed #e3b77d; border-radius: 12px; color: #8a4b06; font-size: 12.5px; font-weight: 600; text-align: center; }
+.umepata-site .fr ul.fr-terms { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--fr-muted); font-size: 12.5px; }
+.umepata-site .fr-terms li::before { content: "•"; margin-right: 6px; color: var(--fr-orange); }
+
+.umepata-site .fr .fr-more { display: block; margin: 18px auto 0; padding: 13px 28px; border: 1px solid var(--fr-green); border-radius: 999px; background: transparent; color: var(--fr-green); font-size: 13.5px; font-weight: 700; }
+.umepata-site .fr .fr-more:hover { background: var(--fr-green); color: #fff; }
+.umepata-site .fr p.fr-footnote { margin-top: 18px; color: var(--fr-muted); font-size: 12px; text-align: center; }
+.umepata-site .fr-empty { margin-top: 14px; padding: 48px 24px; border: 1px solid var(--fr-line); border-radius: 22px; background: #fff; text-align: center; }
+.umepata-site .fr .fr-empty > .fr-icon { width: 34px; height: 34px; color: var(--fr-orange); }
+.umepata-site .fr .fr-empty h2 { margin-top: 12px; color: var(--fr-text); font: 800 21px "Manrope", sans-serif; }
+.umepata-site .fr .fr-empty p { margin-top: 8px; color: var(--fr-muted); font-size: 13.5px; }
+.umepata-site .fr .fr-button { display: inline-block; margin-top: 20px; padding: 12px 24px; border: 0; border-radius: 14px; background: var(--fr-ink); color: #fff; font-size: 13.5px; font-weight: 600; }
+
+@media (max-width: 1080px) {
+    .umepata-site .fr-modify form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .umepata-site .fr .fr-modify button { grid-column: 1 / -1; min-height: 48px; }
+}
+
+@media (max-width: 900px) {
+    .umepata-site .fr-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .umepata-site .fr .fr-filters-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1px solid var(--fr-line); border-radius: 999px; background: #fff; color: var(--fr-text); font-size: 13.5px; font-weight: 600; }
+    .umepata-site .fr-filters-toggle span:not(:empty) { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fr-green); color: #fff; font-size: 11px; }
+    .umepata-site .fr-filter-body { display: none; margin-top: 10px; }
+    .umepata-site .fr-filters-toggle[aria-expanded="true"] + .fr-filter-body { display: block; }
+}
+
+@media (max-width: 640px) {
+    .umepata-site .fr-wrap { width: calc(100% - 24px); }
+    .umepata-site .fr .fr-sort button { padding: 10px; }
+    .umepata-site .fr-sort strong { font-size: 13.5px; }
+    .umepata-site .fr-card { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .fr-main { padding: 18px 16px 16px; }
+    .umepata-site .fr-airline { flex-wrap: wrap; }
+    .umepata-site .fr ul.fr-badges { width: 100%; justify-content: flex-start; margin-left: 0; }
+    .umepata-site .fr-slice { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+    .umepata-site .fr-leg { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
+    .umepata-site .fr-point strong { font-size: 20px; }
+    .umepata-site .fr-point-end { min-width: 0; }
+    .umepata-site .fr-price { flex-flow: row wrap; justify-content: space-between; gap: 4px 12px; padding: 14px 16px; border-top: 1px dashed #ddd9ce; border-left: 0; text-align: left; }
+    .umepata-site .fr .fr-price p { flex-direction: row; align-items: baseline; gap: 6px; }
+    .umepata-site .fr-price strong { font-size: 23px; }
+    .umepata-site .fr-price em { width: 100%; margin: 0; }
+    .umepata-site .fr-details summary { flex-wrap: wrap; padding: 12px 16px; }
+    .umepata-site .fr-detail-body { padding: 0 16px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .fr-card { transition: none; }
+}

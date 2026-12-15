@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\FlightSuppliers\DuffelClient;
+use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -26,9 +27,9 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 
 
     /**
-     * Public, read-only Duffel sandbox search for reviewing the customer results UI.
-     * This deliberately bypasses the supplier enabled flag only through the
-     * test-token-only client method; no order or booking endpoint is called.
+     * Public, read-only sandbox flight search for reviewing the customer results UI.
+     * Duffel is searched through its test-token-only client method, and FlightOTA is
+     * added when its sandbox credentials are saved; no order or booking endpoint is called.
      */
     private function flights(Request $request): View
     {
@@ -36,14 +37,12 @@ class TravelSearchController extends \Illuminate\Routing\Controller
             'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
             'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:departure_date'],
             'travellers' => ['nullable', 'integer', 'min:1', 'max:9'],
             'cabin' => ['nullable', 'in:economy,premium_economy,business,first'],
             'trip_type' => ['nullable', 'in:one_way,round_trip'],
         ]);
 
-        $results = collect();
-        $notice = 'Sandbox flight preview. These are test-mode fares only; booking and checkout are disabled.';
         $criteria['travellers'] = (int) ($criteria['travellers'] ?? 1);
         $criteria['cabin'] = $criteria['cabin'] ?? 'economy';
         $slices = [[
@@ -59,106 +58,49 @@ class TravelSearchController extends \Illuminate\Routing\Controller
             ];
         }
 
+        $presenter = app(FlightOfferPresenter::class);
+        $flights = [];
+        $searched = 0;
+        $warnings = [];
+
+        $searched++;
         try {
-            $passengers = array_fill(0, $criteria['travellers'], ['type' => 'adult']);
             $response = app(DuffelClient::class)->testSearch([
                 'slices' => $slices,
-                'passengers' => $passengers,
+                'passengers' => array_fill(0, $criteria['travellers'], ['type' => 'adult']),
                 'cabin_class' => $criteria['cabin'],
             ]);
-
-            foreach (($response['offers'] ?? []) as $offer) {
-                $segments = [];
-                foreach (($offer['slices'] ?? []) as $slice) {
-                    foreach (($slice['segments'] ?? []) as $segment) {
-                        $segments[] = [
-                            'from' => data_get($segment, 'origin.iata_code', ''),
-                            'to' => data_get($segment, 'destination.iata_code', ''),
-                            'departure' => data_get($segment, 'departing_at'),
-                            'arrival' => data_get($segment, 'arriving_at'),
-                            'carrier' => data_get($segment, 'marketing_carrier.name', data_get($segment, 'operating_carrier.name', 'Airline')),
-                            'flight_number' => data_get($segment, 'marketing_carrier_flight_number', ''),
-                        ];
-                    }
-                }
-                $results->push((object) [
-                    'id' => $offer['id'] ?? '',
-                    'supplier' => 'duffel',
-                    'airline' => data_get($offer, 'owner.name', 'Airline'),
-                    'amount' => $offer['total_amount'] ?? null,
-                    'currency' => $offer['total_currency'] ?? 'USD',
-                    'expires_at' => $offer['expires_at'] ?? null,
-                    'segments' => $segments,
-                    'stops' => max(0, count($segments) - count($offer['slices'] ?? [])),
-                ]);
-            }
-
-            // Keep the shared sandbox notice; offers from all configured test providers are merged below.
+            $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'duffel'));
         } catch (Throwable $exception) {
             report($exception);
-            $notice .= ' Duffel Sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
+            $warnings[] = 'Duffel sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
         }
 
-        // FlightOTA sandbox search is added as a second read-only source.
-        // It is never used for customer booking or ticket issuance in this phase.
-        $flightOta = DB::table('supplier_integrations')->where('provider', 'flightota')->first();
-        if ($flightOta && $flightOta->environment === 'sandbox' && $flightOta->credentials) {
+        // FlightOTA sandbox search is a second read-only source. It is never used for
+        // customer booking or ticket issuance in this phase.
+        $flightOta = app(FlightOtaClient::class);
+        if ($flightOta->sandboxConfigured()) {
+            $searched++;
             try {
-                $flightOtaResponse = app(FlightOtaClient::class)->testSearch([
+                $response = $flightOta->testSearch([
                     'slices' => $slices,
                     'passengers' => ['adults' => $criteria['travellers'], 'children' => 0, 'infants' => 0],
                     'cabin' => $criteria['cabin'],
                     'fares' => 'standard',
                     'filters' => ['max_offers' => 50],
                 ]);
-
-                foreach (($flightOtaResponse['offers'] ?? []) as $offer) {
-                    $segments = [];
-                    foreach (($offer['slices'] ?? []) as $slice) {
-                        foreach (($slice['segments'] ?? []) as $segment) {
-                            $segments[] = [
-                                'from' => $segment['origin'] ?? '',
-                                'to' => $segment['destination'] ?? '',
-                                // FlightOTA supplies airport-local times without a UTC offset.
-                                'departure' => $segment['departs_at'] ?? null,
-                                'arrival' => $segment['arrives_at'] ?? null,
-                                'carrier' => $segment['marketing_carrier'] ?? $offer['carrier'] ?? '',
-                                'flight_number' => $segment['flight_number'] ?? '',
-                            ];
-                        }
-                    }
-                    // "total" is supplier cost; "sell.total" is present only when
-                    // a markup/commission rule has been configured in FlightOTA.
-                    $total = data_get($offer, 'sell.total', data_get($offer, 'total'));
-                    $rawAmount = data_get($total, 'amount');
-                    $displayAmount = is_numeric($rawAmount)
-                        ? (is_float($rawAmount) || (is_string($rawAmount) && str_contains($rawAmount, '.')) ? (float) $rawAmount : ((float) $rawAmount / 100))
-                        : null;
-                    $results->push((object) [
-                        'id' => $offer['offer_id'] ?? '',
-                        'supplier' => 'flightota',
-                        'airline' => $offer['carrier'] ?? ($segments[0]['carrier'] ?? 'Airline'),
-                        'amount' => $displayAmount,
-                        'currency' => data_get($total, 'currency', $offer['currency'] ?? ''),
-                        'expires_at' => $offer['expires_at'] ?? null,
-                        'segments' => $segments,
-                        'stops' => max(0, count($segments) - count($offer['slices'] ?? [])),
-                    ]);
-                }
+                $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'flightota'));
             } catch (Throwable $exception) {
                 report($exception);
-                $notice .= ' FlightOTA Sandbox search was unavailable; check its credentials and server IP allowlist in Admin > Suppliers.';
+                $warnings[] = 'FlightOTA sandbox search was unavailable; check its credentials and server IP allowlist in Admin > Suppliers.';
             }
         }
 
-        
-
-        return view('travel.search', [
-            'module' => 'flights',
+        return view('travel.flights', [
             'criteria' => $criteria,
-            'results' => $results,
-            'currency' => null,
-            'notice' => $notice,
+            'flights' => collect($presenter->rank($flights)),
+            'failed' => count($warnings) === $searched,
+            'warnings' => $warnings,
         ]);
     }
 

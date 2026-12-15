@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class FlightOtaClient
 {
@@ -83,6 +84,18 @@ class FlightOtaClient
         }
 
         return is_array($data['data'] ?? null) ? $data['data'] : $data;
+    }
+
+    /** Whether sandbox credentials are saved, so the public search knows to include this supplier. */
+    public function sandboxConfigured(): bool
+    {
+        try {
+            $row = DB::table('supplier_integrations')->where('provider', 'flightota')->first();
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $row !== null && (string) $row->environment === 'sandbox' && (bool) $row->credentials;
     }
 
     public function testConnection(): array
