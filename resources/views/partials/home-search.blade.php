@@ -47,7 +47,7 @@
 
     <div class="ts-panel">
         {{-- Flights --}}
-        <form class="ts-form" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights">
+        <form class="ts-form" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights" data-place-endpoint="{{ route('travel.flight-places') }}">
             <div class="ts-options">
                 <div class="ts-seg" role="group" aria-label="Trip type">
                     <button type="button" class="ts-seg-btn" aria-pressed="true" data-trip="one_way"><svg class="ts-icon" aria-hidden="true"><use href="#ts-arrow"/></svg>One Way</button>
