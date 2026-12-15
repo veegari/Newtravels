@@ -73,6 +73,12 @@ class DuffelClient
         return $data['data'];
     }
 
+    /** Airport and city autocomplete. Uses the saved token without enabling bookings. */
+    public function placeSuggestions(string $query): array
+    {
+        return $this->request('GET', '/places/suggestions', [], ['query' => $query], false, 12);
+    }
+
     /** Read-only credential check; deliberately works while the supplier is disabled. */
     public function testConnection(): array
     {
