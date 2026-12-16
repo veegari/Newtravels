@@ -25,9 +25,9 @@
             <details class="mobile-menu">
                 <summary aria-label="Open navigation"><span></span><span></span><span></span></summary>
                 <nav class="mobile-menu-panel" aria-label="Mobile navigation">
-                    <a href="{{ route('travel.module', 'houses') }}">Houses</a>
-                    <a href="{{ route('travel.module', 'hotels') }}">Hotels</a>
                     <a href="{{ route('travel.module', 'vacation-rentals') }}">Vacation Rentals (bnb)</a>
+                    <a href="{{ route('travel.module', 'houses') }}">Houses (Rent/Sale)</a>
+                    <a href="{{ route('travel.module', 'hotels') }}">Hotels</a>
                     <a href="{{ route('travel.module', 'flights') }}">Flights</a>
                     <a href="{{ route('travel.module', 'tours') }}">Tours</a>
                     <a href="{{ route('home') }}#services">Explore services</a>
@@ -43,9 +43,9 @@
             <nav class="desktop-nav" aria-label="Main navigation">
                 <div class="nav-links-group">
                     <a class="nav-services-link" href="{{ route('home') }}#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
-                    <a href="{{ route('travel.module', 'houses') }}"@if ($currentModule === 'houses') aria-current="page"@endif aria-label="Houses"><span class="material-symbol" aria-hidden="true">house</span><span>Houses</span></a>
-                    <a href="{{ route('travel.module', 'hotels') }}"@if ($currentModule === 'hotels') aria-current="page"@endif aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
                     <a href="{{ route('travel.module', 'vacation-rentals') }}"@if ($currentModule === 'vacation-rentals') aria-current="page"@endif aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
+                    <a href="{{ route('travel.module', 'houses') }}"@if ($currentModule === 'houses') aria-current="page"@endif aria-label="Houses (Rent/Sale)"><span class="material-symbol" aria-hidden="true">house</span><span>Houses (Rent/Sale)</span></a>
+                    <a href="{{ route('travel.module', 'hotels') }}"@if ($currentModule === 'hotels') aria-current="page"@endif aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
                     <a href="{{ route('travel.module', 'flights') }}"@if ($currentModule === 'flights') aria-current="page"@endif><span class="material-symbol" aria-hidden="true">flight</span><span>Flights</span></a>
                     <a href="{{ route('travel.module', 'tours') }}"@if ($currentModule === 'tours') aria-current="page"@endif><span class="material-symbol" aria-hidden="true">tour</span><span>Tours</span></a>
                 </div>
