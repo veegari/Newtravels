@@ -43,16 +43,13 @@ class HomeSearchFormTest extends TestCase
         $page->assertSee('aria-label="Hotels"', false);
     }
 
-    public function test_top_menu_links_open_the_matching_search_tab(): void
+    public function test_top_menu_links_open_the_matching_pages(): void
     {
         $page = $this->withoutVite()->get('/')->assertOk();
 
-        foreach (['houses', 'hotels', 'vacation-rentals', 'flights', 'tours'] as $tab) {
-            $link = route('home', ['tab' => $tab]).'#search';
+        foreach (['houses', 'hotels', 'vacation-rentals', 'flights', 'tours'] as $module) {
             // Once in the main menu and once in the phone menu.
-            $this->assertSame(2, substr_count($page->getContent(), 'href="'.$link.'"'), 'Menu link for '.$tab);
-            // Every link points at a search tab that exists on the homepage.
-            $page->assertSee('data-search-tab="'.$tab.'"', false);
+            $this->assertSame(2, substr_count($page->getContent(), 'href="'.route('travel.module', $module).'"'), 'Menu link for '.$module);
         }
 
         $page->assertSee('href="'.route('home').'#services"', false);

@@ -4,10 +4,11 @@
 @section('description', 'Explore matching '. $module .' in our travel catalogue.')
 
 @section('content')
+@php $searchPage = $module === 'cars' ? route('home').'#search' : route('travel.module', $module); @endphp
 <main class="results-page">
     <section class="results-hero">
         <div class="site-container">
-            <a href="{{ route('home') }}#search" class="results-back">← Back to search</a>
+            <a href="{{ $searchPage }}" class="results-back">← Back to search</a>
             <span class="eyebrow eyebrow-dark">YOUR SEARCH</span>
             <h1>{{ $module === 'cars' ? 'Cars for your journey' : ($module === 'hotels' ? 'Places to stay' : 'Experiences to explore') }}</h1>
             <p>
@@ -29,7 +30,7 @@
 
             <div class="results-heading">
                 <div><span class="eyebrow eyebrow-dark">MATCHING OPTIONS</span><h2>{{ $results->count() }} {{ Str::plural(rtrim($module, 's'), $results->count()) }} found</h2></div>
-                <a href="{{ route('home') }}#search" class="results-edit">Edit search</a>
+                <a href="{{ $searchPage }}" class="results-edit">Edit search</a>
             </div>
             @forelse($results as $item)
                 <article class="result-card">
@@ -77,7 +78,7 @@
                     <div class="empty-mark">⌕</div>
                     <h2>No matching {{ $module }} found</h2>
                     <p>Try a nearby destination or adjust your dates and party size. We only show items that match the information currently held in our catalogue.</p>
-                    <a href="{{ route('home') }}#search" class="results-primary">Change search <span>↗</span></a>
+                    <a href="{{ $searchPage }}" class="results-primary">Change search <span>↗</span></a>
                 </div>
             @endforelse
     </section>

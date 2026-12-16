@@ -1,4 +1,7 @@
 @php
+    // $only (a module key such as 'hotels') shows just that form, without the tab bar: used on the module pages.
+    $only = $only ?? null;
+
     // App time zone is Africa/Dar_es_Salaam, so "today" matches the server-side date rules.
     $today = now()->startOfDay();
     $checkin = $today->copy();
@@ -37,6 +40,7 @@
 </svg>
 
 <div class="ts" data-travel-search>
+    @unless ($only)
     <div class="ts-tabs" role="tablist" aria-label="Choose a travel service">
         @foreach (['flights' => ['ts-takeoff', 'Flights'], 'houses' => ['ts-stays', 'Houses'], 'hotels' => ['ts-stays', 'Hotels'], 'vacation-rentals' => ['ts-stays', 'Vacation Rentals (bnb)'], 'tours' => ['ts-compass', 'Tours'], 'cars' => ['ts-car', 'Cars']] as $key => [$icon, $label])
             <button class="ts-tab" id="tab-{{ $key }}" type="button" role="tab" aria-selected="{{ $key === 'flights' ? 'true' : 'false' }}" aria-controls="panel-{{ $key }}" tabindex="{{ $key === 'flights' ? '0' : '-1' }}" data-search-tab="{{ $key }}">
@@ -44,10 +48,12 @@
             </button>
         @endforeach
     </div>
+    @endunless
 
     <div class="ts-panel">
         {{-- Flights --}}
-        <form class="ts-form" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET" role="tabpanel" aria-labelledby="tab-flights" data-search-panel="flights" data-place-endpoint="{{ route('travel.flight-places') }}">
+        @if (! $only || $only === 'flights')
+        <form class="ts-form" id="panel-flights" action="{{ route('travel.search', 'flights') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-flights"@endunless data-search-panel="flights" data-place-endpoint="{{ route('travel.flight-places') }}">
             <div class="ts-options">
                 <div class="ts-seg" role="group" aria-label="Trip type">
                     <button type="button" class="ts-seg-btn" aria-pressed="true" data-trip="one_way"><svg class="ts-icon" aria-hidden="true"><use href="#ts-arrow"/></svg>One Way</button>
@@ -127,9 +133,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         {{-- Houses (for rent and for sale) --}}
-        <form class="ts-form" id="panel-houses" action="{{ route('travel.search', 'houses') }}" method="GET" role="tabpanel" aria-labelledby="tab-houses" data-search-panel="houses" hidden>
+        @if (! $only || $only === 'houses')
+        <form class="ts-form" id="panel-houses" action="{{ route('travel.search', 'houses') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-houses"@endunless data-search-panel="houses" @unless ($only) hidden @endunless>
             <div class="ts-row ts-row-houses">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>City, Area or Street</span>
@@ -175,9 +183,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         {{-- Hotels --}}
-        <form class="ts-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>
+        @if (! $only || $only === 'hotels')
+        <form class="ts-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-hotels"@endunless data-search-panel="hotels" @unless ($only) hidden @endunless>
             <div class="ts-row ts-row-hotels">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Hotel Name</span>
@@ -232,9 +242,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         {{-- Vacation Rentals (bnb) --}}
-        <form class="ts-form" id="panel-vacation-rentals" action="{{ route('travel.search', 'vacation-rentals') }}" method="GET" role="tabpanel" aria-labelledby="tab-vacation-rentals" data-search-panel="vacation-rentals" hidden>
+        @if (! $only || $only === 'vacation-rentals')
+        <form class="ts-form" id="panel-vacation-rentals" action="{{ route('travel.search', 'vacation-rentals') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-vacation-rentals"@endunless data-search-panel="vacation-rentals" @unless ($only) hidden @endunless>
             <div class="ts-row ts-row-stays">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Property Name</span>
@@ -276,9 +288,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         {{-- Tours --}}
-        <form class="ts-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET" role="tabpanel" aria-labelledby="tab-tours" data-search-panel="tours" hidden>
+        @if (! $only || $only === 'tours')
+        <form class="ts-form" id="panel-tours" action="{{ route('travel.search', 'tours') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-tours"@endunless data-search-panel="tours" @unless ($only) hidden @endunless>
             <div class="ts-row ts-row-tours">
                 <label class="ts-field ts-text">
                     <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>Destination or Tour Name</span>
@@ -308,9 +322,11 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         {{-- Cars --}}
-        <form class="ts-form" id="panel-cars" action="{{ route('travel.search', 'cars') }}" method="GET" role="tabpanel" aria-labelledby="tab-cars" data-search-panel="cars" hidden>
+        @if (! $only || $only === 'cars')
+        <form class="ts-form" id="panel-cars" action="{{ route('travel.search', 'cars') }}" method="GET"@unless ($only) role="tabpanel" aria-labelledby="tab-cars"@endunless data-search-panel="cars" @unless ($only) hidden @endunless>
             <div class="ts-options">
                 <div class="ts-seg" role="group" aria-label="Car service type">
                     <button type="button" class="ts-seg-btn" aria-pressed="true"><svg class="ts-icon" aria-hidden="true"><use href="#ts-car"/></svg>Car Rental</button>
@@ -361,6 +377,7 @@
                 <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
             </div>
         </form>
+        @endif
 
         <p class="ts-message" role="status" data-message @unless ($errors->any()) hidden @endunless>{{ $errors->first() }}</p>
     </div>

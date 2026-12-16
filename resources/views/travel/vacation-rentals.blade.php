@@ -19,7 +19,7 @@
 <div class="vr" data-vr>
     <section class="vr-hero">
         <div class="vr-wrap">
-            <a class="vr-back" href="{{ route('home') }}#search">← Back to search</a>
+            <a class="vr-back" href="{{ route('travel.module', 'vacation-rentals') }}">← Back to search</a>
             <div class="vr-hero-row">
                 <div>
                     <h1 class="vr-title">Vacation rentals in {{ $criteria['destination'] }}</h1>
@@ -52,7 +52,7 @@
                 <svg class="vr-icon vr-empty-icon"><use href="#vr-home"/></svg>
                 <h2>Vacation rentals are opening soon</h2>
                 <p>We are adding our first apartments, houses and villas. Please check back shortly, or search Hotels for places to stay now.</p>
-                <a class="vr-primary" href="{{ route('home') }}#search">Back to search</a>
+                <a class="vr-primary" href="{{ route('travel.module', 'vacation-rentals') }}">Back to search</a>
             </div>
         @else
             <p class="vr-note">Prices are per night in the currency each host lists, and the total includes the cleaning fee. Availability for your dates is confirmed when booking opens.</p>
@@ -128,7 +128,7 @@
                     <svg class="vr-icon vr-empty-icon"><use href="#vr-home"/></svg>
                     <h2>No rentals match this search</h2>
                     <p>Try another destination, fewer bedrooms or a different length of stay. Some rentals only accept stays of a minimum number of nights.</p>
-                    <a class="vr-primary" href="{{ route('home') }}#search">Change search</a>
+                    <a class="vr-primary" href="{{ route('travel.module', 'vacation-rentals') }}">Change search</a>
                 </div>
             @endif
         @endif

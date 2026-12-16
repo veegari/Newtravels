@@ -1,0 +1,93 @@
+/* Module pages (/houses, /hotels, /vacation-rentals, /flights, /tours): a hero with the
+   module's own search form, then featured listings in rows. */
+.umepata-site .mp {
+    --mp-green: #083E27;
+    --mp-orange: #F38C2B;
+    --mp-cream: #FAF6EA;
+    --mp-line: #e6e0cc;
+    --mp-muted: #5d6b63;
+    font-family: "Inter", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    color: #1b2a22;
+}
+.umepata-site .mp-wrap { width: min(1232px, calc(100% - 40px)); margin: 0 auto; }
+
+/* Hero */
+.umepata-site .mp-hero {
+    position: relative;
+    padding: 58px 0 56px;
+    background:
+        radial-gradient(60% 120% at 92% 0%, rgba(243, 140, 43, .22) 0%, rgba(243, 140, 43, 0) 60%),
+        linear-gradient(115deg, #0b4a2f 0%, #083E27 55%, #052a1b 100%);
+    color: var(--mp-cream);
+}
+/* Only the hotel pages use the hotel photo; the others stay plain green rather than show a wrong picture. */
+.umepata-site .mp[data-module="hotels"] .mp-hero {
+    background:
+        linear-gradient(105deg, rgba(8, 62, 39, .9) 0%, rgba(8, 62, 39, .66) 58%, rgba(8, 62, 39, .5) 100%),
+        #083E27 url('/assets/img/hotel.jpg') center / cover no-repeat;
+}
+.umepata-site .mp-badge { display: inline-flex; align-items: center; gap: 10px; padding: 5px 18px 5px 5px; border: 1px solid rgba(250, 246, 234, .26); border-radius: 999px; background: rgba(0, 0, 0, .28); font-size: 15px; font-weight: 700; color: #fff; }
+.umepata-site .mp-badge-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--mp-cream); color: var(--mp-green); }
+.umepata-site .mp-badge-icon .ts-icon { width: 19px; height: 19px; }
+.umepata-site .mp-title { max-width: 13em; margin: 26px 0 12px; font: 800 clamp(38px, 5.4vw, 66px)/1.04 "Manrope", "Inter", sans-serif; letter-spacing: -.035em; color: #fff; }
+.umepata-site .mp-lead { max-width: 44em; margin: 0 0 34px; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.5; color: rgba(250, 246, 234, .92); }
+
+/* Featured */
+.umepata-site .mp-featured { padding: 52px 0 76px; background: var(--mp-cream); }
+.umepata-site .mp-head { margin-bottom: 26px; }
+.umepata-site .mp-eyebrow { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #b46a14; }
+.umepata-site .mp-head h2 { margin: 0; font: 800 clamp(26px, 3.2vw, 36px)/1.12 "Manrope", "Inter", sans-serif; letter-spacing: -.02em; color: var(--mp-green); }
+.umepata-site .mp-row + .mp-row { margin-top: 40px; }
+.umepata-site .mp-row-title { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font: 800 21px/1.2 "Manrope", "Inter", sans-serif; letter-spacing: -.01em; color: var(--mp-green); }
+.umepata-site .mp-row-title span { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: rgba(8, 62, 39, .09); font: 700 12.5px/1 "Inter", sans-serif; }
+.umepata-site .mp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+
+/* Card */
+.umepata-site .mp-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--mp-line); border-radius: 20px; background: #fff; color: inherit; text-decoration: none; transition: box-shadow .2s ease, transform .2s ease; }
+.umepata-site .mp-card:hover { box-shadow: 0 16px 36px rgba(8, 62, 39, .14); transform: translateY(-3px); }
+.umepata-site .mp-card:focus-visible { outline: 3px solid var(--mp-orange); outline-offset: 2px; }
+.umepata-site .mp-card-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: linear-gradient(135deg, #eef1ea, #e4e8df); }
+.umepata-site .mp-card-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.umepata-site .mp-card:hover .mp-card-photo img { transform: scale(1.04); }
+.umepata-site .mp-card-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--mp-green); font-size: 13px; font-weight: 600; opacity: .7; }
+.umepata-site .mp-card-empty .ts-icon { width: 30px; height: 30px; }
+.umepata-site .mp-tag { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+.umepata-site .mp-tag.is-rent { background: var(--mp-green); color: #fff; }
+.umepata-site .mp-tag.is-sale { background: var(--mp-cream); color: var(--mp-green); }
+.umepata-site .mp-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px 16px 18px; }
+.umepata-site .mp-card-kind { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #b46a14; }
+.umepata-site .mp-stars { margin-left: 4px; letter-spacing: 1px; color: var(--mp-orange); }
+.umepata-site .mp-card-title { font: 800 17px/1.3 "Manrope", "Inter", sans-serif; color: var(--mp-green); overflow-wrap: anywhere; }
+.umepata-site .mp-card-place { display: flex; align-items: flex-start; gap: 6px; font-size: 13.5px; color: var(--mp-muted); }
+.umepata-site .mp-card-place .ts-icon { width: 15px; height: 15px; margin-top: 2px; }
+.umepata-site .mp-card-facts { font-size: 13px; color: var(--mp-muted); }
+.umepata-site .mp-card-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 12px; }
+.umepata-site .mp-card-price b { font: 800 16px/1.2 "Manrope", "Inter", sans-serif; color: var(--mp-green); }
+.umepata-site .mp-card-price small { font-size: 12.5px; color: var(--mp-muted); }
+.umepata-site .mp-card-link { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--mp-line); font-size: 13.5px; font-weight: 700; color: var(--mp-green); }
+.umepata-site .mp-card-link b { display: inline-block; transition: transform .2s ease; }
+.umepata-site .mp-card:hover .mp-card-link b { transform: translateX(3px); }
+
+/* Nothing featured yet */
+.umepata-site .mp-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 54px 24px; border: 1px dashed #cfc7ab; border-radius: 22px; background: #fff; text-align: center; }
+.umepata-site .mp-empty .ts-icon { width: 34px; height: 34px; margin-bottom: 8px; color: var(--mp-green); opacity: .6; }
+.umepata-site .mp-empty h3 { margin: 0; font: 800 20px/1.25 "Manrope", "Inter", sans-serif; color: var(--mp-green); }
+.umepata-site .mp-empty p { margin: 0; color: var(--mp-muted); font-size: 15px; }
+
+/* The module you are on is highlighted in the top menu. */
+.umepata-site .site-header .nav-links-group a[aria-current="page"] { background: #FAF6EA; color: #083E27 !important; }
+
+@media (max-width: 999px) {
+    .umepata-site .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .umepata-site .mp-hero { padding: 44px 0 42px; }
+}
+@media (max-width: 559px) {
+    .umepata-site .mp-wrap { width: min(100% - 32px, 1232px); }
+    .umepata-site .mp-grid { grid-template-columns: 1fr; }
+    .umepata-site .mp-featured { padding: 40px 0 56px; }
+    .umepata-site .mp-lead { margin-bottom: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .mp-card, .umepata-site .mp-card-photo img, .umepata-site .mp-card-link b { transition: none; }
+    .umepata-site .mp-card:hover, .umepata-site .mp-card:hover .mp-card-photo img, .umepata-site .mp-card:hover .mp-card-link b { transform: none; }
+}

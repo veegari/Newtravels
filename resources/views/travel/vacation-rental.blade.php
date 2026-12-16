@@ -27,7 +27,7 @@
 <div class="vr vr-detail">
     <section class="vr-hero vr-hero-slim">
         <div class="vr-wrap">
-            <a class="vr-back" href="{{ $stay ? $back : route('home').'#search' }}">← {{ $stay ? 'Back to results' : 'Back to search' }}</a>
+            <a class="vr-back" href="{{ $stay ? $back : route('travel.module', 'vacation-rentals') }}">← {{ $stay ? 'Back to results' : 'Back to search' }}</a>
             <span class="vr-kind vr-kind-light">{{ $rental->property_kind }}</span>
             <h1 class="vr-title">{{ $rental->name }}</h1>
             @if($place !== '' || ($rental->address ?? null))

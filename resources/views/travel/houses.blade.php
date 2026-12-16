@@ -22,7 +22,7 @@
 <div class="vr hs" data-vr>
     <section class="vr-hero">
         <div class="vr-wrap">
-            <a class="vr-back" href="{{ route('home') }}#search">← Back to search</a>
+            <a class="vr-back" href="{{ route('travel.module', 'houses') }}">← Back to search</a>
             <div class="vr-hero-row">
                 <div>
                     <h1 class="vr-title">Houses {{ $purposeName }}{{ $criteria['destination'] !== '' ? ' in '.$criteria['destination'] : '' }}</h1>
@@ -58,7 +58,7 @@
                 <svg class="vr-icon vr-empty-icon"><use href="#vr-home"/></svg>
                 <h2>Houses are opening soon</h2>
                 <p>We are adding our first houses for rent and for sale. Please check back shortly.</p>
-                <a class="vr-primary" href="{{ route('home') }}#search">Back to search</a>
+                <a class="vr-primary" href="{{ route('travel.module', 'houses') }}">Back to search</a>
             </div>
         @elseif($houses->isNotEmpty())
             <p class="vr-note">{{ $criteria['purpose'] === 'sale' ? 'Sale prices are the asking price' : 'Rent is per month' }}, in the currency each house is listed in. Call or email us to arrange a viewing.</p>
@@ -133,7 +133,7 @@
                 <svg class="vr-icon vr-empty-icon"><use href="#vr-home"/></svg>
                 <h2>No houses match this search</h2>
                 <p>Try another location, a different property type or a wider price range. You can also call or email us and we will help you find a house.</p>
-                <a class="vr-primary" href="{{ route('home') }}#search">Change search</a>
+                <a class="vr-primary" href="{{ route('travel.module', 'houses') }}">Change search</a>
             </div>
         @endif
     </div>

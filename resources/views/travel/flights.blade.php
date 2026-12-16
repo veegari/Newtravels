@@ -70,7 +70,7 @@
 <main class="fr" data-flight-results>
     <header class="fr-hero">
         <div class="fr-wrap">
-            <a class="fr-back" href="{{ route('home') }}#search">← Back to search</a>
+            <a class="fr-back" href="{{ route('travel.module', 'flights') }}">← Back to search</a>
             <div class="fr-hero-row">
                 <div>
                     <h1 class="fr-route">
@@ -148,7 +148,7 @@
                     <h2>No flights found</h2>
                     <p>Try another date or a nearby airport.</p>
                 @endif
-                <a class="fr-button" href="{{ route('home') }}#search">Change search</a>
+                <a class="fr-button" href="{{ route('travel.module', 'flights') }}">Change search</a>
             </section>
         @else
             <div class="fr-layout">
