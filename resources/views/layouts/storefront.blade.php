@@ -30,7 +30,6 @@
                     <a href="{{ route('travel.module', 'hotels') }}">Hotels</a>
                     <a href="{{ route('travel.module', 'flights') }}">Flights</a>
                     <a href="{{ route('travel.module', 'tours') }}">Tours</a>
-                    <a href="{{ route('home') }}#services">Explore services</a>
                     @auth
                         <a href="{{ route('customer.bookings') }}">My bookings</a>
                         <a href="{{ route('customer.dashboard') }}">My account</a>
@@ -42,7 +41,6 @@
             </details>
             <nav class="desktop-nav" aria-label="Main navigation">
                 <div class="nav-links-group">
-                    <a class="nav-services-link" href="{{ route('home') }}#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
                     <a href="{{ route('travel.module', 'vacation-rentals') }}"@if ($currentModule === 'vacation-rentals') aria-current="page"@endif aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
                     <a href="{{ route('travel.module', 'houses') }}"@if ($currentModule === 'houses') aria-current="page"@endif aria-label="Houses (Rent/Sale)"><span class="material-symbol" aria-hidden="true">house</span><span>Houses (Rent/Sale)</span></a>
                     <a href="{{ route('travel.module', 'hotels') }}"@if ($currentModule === 'hotels') aria-current="page"@endif aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
