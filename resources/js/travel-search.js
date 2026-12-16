@@ -74,6 +74,10 @@ function initTravelSearch(root) {
         });
     });
 
+    // The top menu links here as /?tab=hotels (and so on): open that search tab.
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && tabs.some((tab) => tab.dataset.searchTab === wanted)) activate(wanted);
+
     /* Option lists: cabin, nationality and pick-up / drop-off time. */
     root.querySelectorAll('[data-select]').forEach((host) => {
         const trigger = host.querySelector('[data-trigger]');

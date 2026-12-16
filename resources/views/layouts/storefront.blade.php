@@ -24,7 +24,12 @@
             <details class="mobile-menu">
                 <summary aria-label="Open navigation"><span></span><span></span><span></span></summary>
                 <nav class="mobile-menu-panel" aria-label="Mobile navigation">
-                    <a href="#services">Explore services</a>
+                    <a href="{{ route('home', ['tab' => 'houses']) }}#search">Houses</a>
+                    <a href="{{ route('home', ['tab' => 'hotels']) }}#search">Hotels</a>
+                    <a href="{{ route('home', ['tab' => 'vacation-rentals']) }}#search">Vacation Rentals (bnb)</a>
+                    <a href="{{ route('home', ['tab' => 'flights']) }}#search">Flights</a>
+                    <a href="{{ route('home', ['tab' => 'tours']) }}#search">Tours</a>
+                    <a href="{{ route('home') }}#services">Explore services</a>
                     @auth
                         <a href="{{ route('customer.bookings') }}">My bookings</a>
                         <a href="{{ route('customer.dashboard') }}">My account</a>
@@ -36,12 +41,12 @@
             </details>
             <nav class="desktop-nav" aria-label="Main navigation">
                 <div class="nav-links-group">
-                    <a class="nav-services-link" href="#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
-                    <a href="#" aria-label="Houses"><span class="material-symbol" aria-hidden="true">house</span><span>Houses</span></a>
-                    <a href="#" aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
-                    <a href="#" aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
-                    <a href="#"><span class="material-symbol" aria-hidden="true">flight</span><span>Flights</span></a>
-                    <a href="#"><span class="material-symbol" aria-hidden="true">tour</span><span>Tours</span></a>
+                    <a class="nav-services-link" href="{{ route('home') }}#services"><span class="material-symbol" aria-hidden="true">apps</span><span>All Services</span></a>
+                    <a href="{{ route('home', ['tab' => 'houses']) }}#search" aria-label="Houses"><span class="material-symbol" aria-hidden="true">house</span><span>Houses</span></a>
+                    <a href="{{ route('home', ['tab' => 'hotels']) }}#search" aria-label="Hotels"><span class="material-symbol" aria-hidden="true">hotel</span><span>Hotels</span></a>
+                    <a href="{{ route('home', ['tab' => 'vacation-rentals']) }}#search" aria-label="Vacation Rentals (bnb)"><span class="material-symbol" aria-hidden="true">holiday_village</span><span>Vacation Rentals (bnb)</span></a>
+                    <a href="{{ route('home', ['tab' => 'flights']) }}#search"><span class="material-symbol" aria-hidden="true">flight</span><span>Flights</span></a>
+                    <a href="{{ route('home', ['tab' => 'tours']) }}#search"><span class="material-symbol" aria-hidden="true">tour</span><span>Tours</span></a>
                 </div>
                 <div class="nav-account-group">
                     @auth
