@@ -242,10 +242,8 @@ class ModulePagesTest extends TestCase
         $this->hotel(1, 'Meru View Villa', 'Arusha', ['img' => 'inventory/hotels/villa.jpg']);
         $this->hotel(2, 'Coral Beach Flat', 'Tanga', ['featured' => '0']);
         $this->hotel(3, 'Plain Hotel', 'Arusha');
-        DB::table('vacation_rental_details')->insert([
-            ['hotel_id' => 1, 'property_kind' => 'Villa', 'nightly_rate' => 120, 'bedrooms' => 3, 'max_guests' => 6, 'created_at' => now(), 'updated_at' => now()],
-            ['hotel_id' => 2, 'nightly_rate' => 80, 'created_at' => now(), 'updated_at' => now()],
-        ]);
+        DB::table('vacation_rental_details')->insert(['hotel_id' => 1, 'property_kind' => 'Villa', 'nightly_rate' => 120, 'bedrooms' => 3, 'max_guests' => 6, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('vacation_rental_details')->insert(['hotel_id' => 2, 'nightly_rate' => 80, 'created_at' => now(), 'updated_at' => now()]);
 
         $page = $this->get('/vacation-rentals')->assertOk();
 
@@ -274,12 +272,11 @@ class ModulePagesTest extends TestCase
     public function test_tours_page_lists_all_featured_tours_in_one_group(): void
     {
         $this->createTours();
-        DB::table('tours')->insert([
-            ['name' => 'Ngorongoro Crater Day Tour', 'location' => 'Arusha', 'tour_days' => 1, 'tour_adult_price' => 150, 'currency' => 'USD', 'status' => '1', 'tour_status' => 'Yes', 'featured' => '1', 'tour_order' => 1, 'img' => 'blank.jpg'],
-            ['name' => 'Zanzibar Spice Tour', 'location' => 'Zanzibar', 'tour_days' => 3, 'tour_adult_price' => 0, 'currency' => '', 'status' => '1', 'tour_status' => 'Yes', 'featured' => '1', 'tour_order' => 2, 'img' => 'blank.jpg'],
-            ['name' => 'Not Featured Tour', 'location' => 'Arusha', 'status' => '1', 'tour_status' => 'Yes', 'featured' => '0'],
-            ['name' => 'Switched Off Tour', 'location' => 'Arusha', 'status' => '1', 'tour_status' => 'No', 'featured' => '1'],
-        ]);
+        $tour = ['status' => '1', 'tour_status' => 'Yes', 'featured' => '1', 'tour_order' => 1, 'img' => 'blank.jpg', 'location' => 'Arusha', 'tour_days' => 1, 'tour_adult_price' => 0, 'currency' => 'USD'];
+        DB::table('tours')->insert(['name' => 'Ngorongoro Crater Day Tour', 'tour_adult_price' => 150] + $tour);
+        DB::table('tours')->insert(['name' => 'Zanzibar Spice Tour', 'location' => 'Zanzibar', 'tour_days' => 3, 'currency' => '', 'tour_order' => 2] + $tour);
+        DB::table('tours')->insert(['name' => 'Not Featured Tour', 'featured' => '0'] + $tour);
+        DB::table('tours')->insert(['name' => 'Switched Off Tour', 'tour_status' => 'No'] + $tour);
 
         $page = $this->get('/tours')->assertOk();
 
@@ -311,8 +308,9 @@ class ModulePagesTest extends TestCase
         $this->createHouses();
         $this->house(1, ['title' => 'Njiro Family Home']);
 
+        // The "Back to search" link on the results page opens the Houses page, not the homepage form.
         $this->get(route('travel.search', ['houses'], false))->assertOk()
-            ->assertSee('href="'.route('travel.module', 'houses').'"', false)
-            ->assertDontSee(route('home').'#search', false);
+            ->assertSee('class="vr-back" href="'.route('travel.module', 'houses').'"', false)
+            ->assertDontSee('class="vr-back" href="'.route('home').'#search"', false);
     }
 }
