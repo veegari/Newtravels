@@ -108,7 +108,7 @@ class HomeFeaturedTest extends TestCase
         $this->assertMatchesRegularExpression('/\/details\/houses\/2" data-group="sale"\s+hidden\s*>/', $houses);
         $this->assertStringNotContainsString('Not Featured House', $houses);
         $this->assertStringNotContainsString('Draft House', $houses);
-        $this->assertStringNotContainsString('listed yet', $houses);
+        $this->assertStringNotContainsString('mp-empty', $houses);
     }
 
     public function test_houses_section_starts_on_sale_when_nothing_is_for_rent(): void
@@ -205,7 +205,7 @@ class HomeFeaturedTest extends TestCase
         $this->assertStringNotContainsString('Not Featured Tour', $tours);
         $this->assertStringNotContainsString('Also Not Featured Tour', $tours);
         $this->assertStringNotContainsString('Switched Off Tour', $tours);
-        $this->assertStringNotContainsString('listed yet', $tours);
+        $this->assertStringNotContainsString('mp-empty', $tours);
     }
 
     public function test_tours_section_also_reads_the_featured_column_the_admin_saves(): void
@@ -214,6 +214,7 @@ class HomeFeaturedTest extends TestCase
         Schema::create('tours', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name');
+            $table->string('img')->nullable();
             $table->string('location')->nullable();
             $table->string('currency')->nullable();
             $table->integer('tour_days')->nullable();

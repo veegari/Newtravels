@@ -48,8 +48,8 @@ class HomeSearchFormTest extends TestCase
         $page = $this->withoutVite()->get('/')->assertOk();
 
         foreach (['houses', 'hotels', 'vacation-rentals', 'flights', 'tours'] as $module) {
-            // Once in the main menu and once in the phone menu.
-            $this->assertSame(2, substr_count($page->getContent(), 'href="'.route('travel.module', $module).'"'), 'Menu link for '.$module);
+            // In the main menu and in the phone menu (the featured sections link to these pages too).
+            $this->assertGreaterThanOrEqual(2, substr_count($page->getContent(), 'href="'.route('travel.module', $module).'"'), 'Menu link for '.$module);
         }
 
         $page->assertSee('href="'.route('home').'#services"', false);

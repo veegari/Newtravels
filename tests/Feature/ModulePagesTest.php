@@ -145,8 +145,8 @@ class ModulePagesTest extends TestCase
     {
         $home = $this->get('/')->assertOk();
         foreach (['houses', 'hotels', 'vacation-rentals', 'flights', 'tours'] as $module) {
-            // Once in the main menu and once in the phone menu.
-            $this->assertSame(2, substr_count($home->getContent(), 'href="'.route('travel.module', $module).'"'), 'Menu link for '.$module);
+            // In the main menu and in the phone menu (the featured sections link to these pages too).
+            $this->assertGreaterThanOrEqual(2, substr_count($home->getContent(), 'href="'.route('travel.module', $module).'"'), 'Menu link for '.$module);
         }
         $home->assertSee('href="'.route('home').'#services"', false);
 

@@ -271,7 +271,13 @@ class VacationRentalsTest extends TestCase
 
         $this->createRentals();
 
-        $this->get('/')->assertOk()->assertSee('Serengeti Plain Lodge')->assertDontSee('Njiro Garden Villa');
+        // The rental now has its own homepage section, so it must not be repeated in the hotels section.
+        $html = $this->get('/')->assertOk()->getContent();
+        $start = strpos($html, 'id="featured-hotels"');
+        $hotels = substr($html, $start, strpos($html, '</section>', $start) - $start);
+        $this->assertStringContainsString('Serengeti Plain Lodge', $hotels);
+        $this->assertStringNotContainsString('Njiro Garden Villa', $hotels);
+        $this->assertStringContainsString('/details/vacation-rentals/1"', $html);
         $this->get('/details/hotels/1')->assertRedirect('/details/vacation-rentals/1');
 
         $this->assertSame([4], VacationRentalCatalogue::withoutRentals(DB::table('hotels')->where('status', '1'))->pluck('id')->all());
