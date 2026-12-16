@@ -15,7 +15,7 @@ Route::post('/webhooks/stripe', StripeWebhookController::class)
 
 
 // Meta WhatsApp Cloud API webhook verification and signed notifications.
-Route::get('/webhooks/whatsapp', [\\App\\Http\\Controllers\\Webhooks\\WhatsAppWebhookController::class, 'verify'])
+Route::get('/webhooks/whatsapp', [\App\Http\Controllers\Webhooks\WhatsAppWebhookController::class, 'verify'])
     ->name('webhooks.whatsapp.verify');
-Route::post('/webhooks/whatsapp', [\\App\\Http\\Controllers\\Webhooks\\WhatsAppWebhookController::class, 'receive'])
+Route::post('/webhooks/whatsapp', [\App\Http\Controllers\Webhooks\WhatsAppWebhookController::class, 'receive'])
     ->name('webhooks.whatsapp.receive');
