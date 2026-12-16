@@ -2,56 +2,39 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\VacationRentalCatalogue;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use App\Services\FeaturedListings;
+use Closure;
 use Illuminate\View\View;
 
 class HomeController extends \Illuminate\Routing\Controller
 {
     public function __invoke(): View
     {
-        $hotels = collect();
-        $tours = collect();
-        $cars = collect();
+        // Featured listings for the homepage sections, in the order they appear on the page.
+        $featured = [
+            'vacation-rentals' => $this->safely(fn () => FeaturedListings::vacationRentals(), []),
+            'houses' => $this->safely(fn () => FeaturedListings::houses(), []),
+            'hotels' => $this->safely(fn () => FeaturedListings::hotels(), []),
+            'tours' => $this->safely(fn () => FeaturedListings::tours(), collect()),
+            'cars' => $this->safely(fn () => FeaturedListings::cars(), collect()),
+        ];
 
-        if (Schema::hasTable('hotels') && Schema::hasTable('locations')) {
-            $hotels = VacationRentalCatalogue::withoutRentals(DB::table('hotels')
-                ->leftJoin('locations', 'locations.city', '=', 'hotels.location')
-                ->where('hotels.status', '1'))
-                ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.stars', 'locations.city as city_name', 'locations.country as country_name')
-                ->orderByDesc('hotels.featured')
-                ->orderBy('hotels.hotel_order')
-                ->limit(6)
-                ->get();
+        return view('welcome', compact('featured'));
+    }
+
+    /**
+     * The homepage must always load: if one section cannot be read (for example a table that
+     * differs from what is expected), that section shows its "none listed" message and the
+     * problem is written to the log instead of breaking the whole page.
+     */
+    private function safely(Closure $load, mixed $fallback): mixed
+    {
+        try {
+            return $load();
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return $fallback;
         }
-
-        if (Schema::hasTable('tours')) {
-            $tours = DB::table('tours')
-                ->where('status', '1')
-                ->where('tour_status', 'Yes')
-                ->select('id', 'name', 'img', 'location', 'tour_days', 'tour_adult_price')
-                ->orderByDesc('tour_is_featured')
-                ->orderBy('tour_order')
-                ->limit(6)
-                ->get();
-        }
-
-        if (Schema::hasTable('cars')) {
-            $cars = DB::table('cars')
-                ->where('status', '1')
-                ->where('car_status', 'Yes')
-                ->select('id', 'name', 'img', 'car_city', 'car_country', 'car_passengers', 'price', 'currency')
-                ->orderByDesc('featured')
-                ->orderBy('car_order')
-                ->limit(6)
-                ->get();
-        }
-
-        $currency = Schema::hasTable('currencies')
-            ? (DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD')
-            : 'USD';
-
-        return view('welcome', compact('hotels', 'tours', 'cars', 'currency'));
     }
 }

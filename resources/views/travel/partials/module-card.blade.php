@@ -1,4 +1,4 @@
-<a class="mp-card" href="{{ $card->url }}">
+<a class="mp-card" href="{{ $card->url }}"@if(($group ?? '') !== '') data-group="{{ $group }}"@endif @if($hidden ?? false) hidden @endif>
     <span class="mp-card-photo">
         @if($card->image)
             <img src="{{ $card->image }}" alt="" loading="lazy">

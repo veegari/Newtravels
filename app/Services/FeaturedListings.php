@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\Schema;
  * Every method returns plain "cards" (title, place, photo, facts, price, link) so one card
  * layout serves every module. Houses, hotels and vacation rentals are grouped by city, in
  * the order of CITIES; featured listings in any other city come last, under "More destinations".
- * "Featured" is the Featured switch set to Yes in the admin (stored as 1).
+ * "Featured" is the Featured switch set to Yes in the admin. It is read as 1, yes or true, because the
+ * legacy tables are not all stored the same way.
  */
 class FeaturedListings
 {
@@ -62,7 +64,7 @@ class FeaturedListings
             return [];
         }
 
-        $rows = VacationRentalCatalogue::withoutRentals(DB::table('hotels')->where('hotels.status', '1')->where('hotels.featured', '1'))
+        $rows = VacationRentalCatalogue::withoutRentals(self::featured(DB::table('hotels')->where('hotels.status', '1'), 'hotels.featured'))
             ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.stars', 'hotels.location',
                 self::country())
             ->orderBy('hotels.hotel_order')->orderBy('hotels.id')->limit(200)->get();
@@ -90,10 +92,11 @@ class FeaturedListings
         }
 
         $fallback = VacationRentalCatalogue::defaultCurrency();
-        $rows = DB::table('hotels')
+        $rows = self::featured(DB::table('hotels')
             ->join('vacation_rental_details as rental', 'rental.hotel_id', '=', 'hotels.id')
-            ->where('hotels.status', '1')->where('hotels.featured', '1')
-            ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.location', 'hotels.currency',
+            ->where('hotels.status', '1'), 'hotels.featured')
+            ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.location',
+                Schema::hasColumn('hotels', 'currency') ? 'hotels.currency' : DB::raw('null as currency'),
                 'rental.property_kind', 'rental.nightly_rate', 'rental.bedrooms', 'rental.max_guests',
                 self::country())
             ->orderBy('hotels.hotel_order')->orderBy('hotels.id')->limit(200)->get();
@@ -123,11 +126,20 @@ class FeaturedListings
             return collect();
         }
 
-        $fallback = VacationRentalCatalogue::defaultCurrency();
+        // The tours table can mark featured tours in "featured" (what the admin saves) or in
+        // "tour_is_featured" (what the older search code reads): either one counts.
+        $flags = collect(['featured', 'tour_is_featured'])->filter(fn (string $column): bool => Schema::hasColumn('tours', $column))->all();
+        if ($flags === []) {
+            return collect();
+        }
 
-        return DB::table('tours')->where('status', '1')->where('tour_status', 'Yes')->where('featured', '1')
-            ->select('id', 'name', 'img', 'location', 'tour_days', 'tour_adult_price', 'currency')
-            ->orderBy('tour_order')->orderBy('id')->limit(48)->get()
+        $fallback = VacationRentalCatalogue::defaultCurrency();
+        $ownCurrency = Schema::hasColumn('tours', 'currency');
+
+        return self::featured(DB::table('tours')->where('status', '1')->where('tour_status', 'Yes'), $flags)
+            ->select('id', 'name', 'img', 'location', 'tour_days', 'tour_adult_price', $ownCurrency ? 'currency' : DB::raw('null as currency'))
+            ->when(Schema::hasColumn('tours', 'tour_order'), fn (Builder $query) => $query->orderBy('tour_order'))
+            ->orderBy('id')->limit(48)->get()
             ->map(function (object $tour) use ($fallback): object {
                 $days = (int) $tour->tour_days;
                 $currency = trim((string) $tour->currency) !== '' ? trim((string) $tour->currency) : $fallback;
@@ -144,6 +156,44 @@ class FeaturedListings
                     'link_label' => 'View tour',
                 ]);
             })->values();
+    }
+
+    /** @return Collection<int, object> Active cars, featured ones first (the homepage shows them; there is no cars page). */
+    public static function cars(): Collection
+    {
+        if (! Schema::hasTable('cars')) {
+            return collect();
+        }
+
+        return DB::table('cars')->where('status', '1')->where('car_status', 'Yes')
+            ->select('id', 'name', 'img', 'car_city', 'car_country', 'car_passengers')
+            ->orderByDesc('featured')->orderBy('car_order')->orderBy('id')->limit(8)->get()
+            ->map(function (object $car): object {
+                $seats = (int) $car->car_passengers;
+
+                return self::card([
+                    'url' => route('travel.detail', ['cars', $car->id]),
+                    'image' => VacationRentalCatalogue::imageUrl($car->img) ?? asset('assets/img/hotel.jpg'),
+                    'kind' => 'Car rental',
+                    'title' => $car->name,
+                    'place' => trim(($car->car_city ?? '').', '.($car->car_country ?? ''), ', ') ?: 'Flexible pick-up',
+                    'facts' => $seats > 0 ? [$seats.($seats === 1 ? ' seat' : ' seats')] : [],
+                    'link_label' => 'View car',
+                ]);
+            })->values();
+    }
+
+    /**
+     * Keep only rows whose Featured switch is on (1, yes or true, whatever the column type).
+     * With several columns, any one of them being on is enough. Column names come from the code, never from a request.
+     *
+     * @param  string|array<int, string>  $columns
+     */
+    private static function featured(Builder $query, string|array $columns): Builder
+    {
+        $tests = collect((array) $columns)->map(fn (string $column): string => "lower(cast({$column} as char)) in ('1', 'yes', 'true')");
+
+        return $query->whereRaw('('.$tests->implode(' or ').')');
     }
 
     /**
