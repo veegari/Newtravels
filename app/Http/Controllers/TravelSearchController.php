@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\FlightSuppliers\DuffelClient;
 use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
+use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -16,11 +17,12 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 {
     public function __invoke(string $module, Request $request): View
     {
-        abort_unless(in_array($module, ['flights', 'hotels', 'vacation-rentals', 'tours', 'cars'], true), 404);
+        abort_unless(in_array($module, ['flights', 'hotels', 'vacation-rentals', 'houses', 'tours', 'cars'], true), 404);
 
         return match ($module) {
             'hotels' => $this->hotels($request),
             'vacation-rentals' => $this->vacationRentals($request),
+            'houses' => $this->houses($request),
             'tours' => $this->tours($request),
             'cars' => $this->cars($request),
             default => $this->flights($request),
@@ -186,6 +188,32 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         return view('travel.search', [
             'module' => 'cars', 'criteria' => $criteria, 'results' => $results,
             'currency' => null, 'notice' => null,
+        ]);
+    }
+
+    /** Houses for rent or for sale. Only the purpose is needed; every other filter narrows the list. */
+    private function houses(Request $request): View
+    {
+        $rules = [
+            'purpose' => ['nullable', 'in:rent,sale'],
+            'destination' => ['nullable', 'string', 'max:150'],
+            'property_type' => ['nullable', 'in:'.implode(',', HouseCatalogue::KINDS)],
+            'bedrooms' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'min_price' => ['nullable', 'numeric', 'min:0', 'max:99999999999999'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'max:99999999999999'],
+        ];
+        if ($request->filled('min_price')) {
+            $rules['max_price'][] = 'gte:min_price';
+        }
+        $criteria = $request->validate($rules);
+        $criteria['purpose'] = $criteria['purpose'] ?? 'rent';
+        $criteria['destination'] = trim((string) ($criteria['destination'] ?? ''));
+        $criteria['bedrooms'] = (int) ($criteria['bedrooms'] ?? 0);
+
+        return view('travel.houses', [
+            'criteria' => $criteria,
+            'houses' => HouseCatalogue::search($criteria),
+            'ready' => HouseCatalogue::ready(),
         ]);
     }
 

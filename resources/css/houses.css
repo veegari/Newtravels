@@ -1,0 +1,43 @@
+/* Houses for rent and sale. The results and detail pages reuse the vacation rental layout
+   (vacation-rentals.css and its vacation-rentals.js sorting); only what differs lives here. */
+
+/* Modify-search form: purpose, location, type, bedrooms, lowest and highest price. */
+.umepata-site .hs-modify form { grid-template-columns: minmax(96px, .7fr) minmax(170px, 1.7fr) minmax(120px, 1fr) minmax(92px, .6fr) repeat(2, minmax(104px, .8fr)) auto; }
+.umepata-site .hs-modify select { appearance: auto; }
+
+/* For rent / for sale badge on the photo; "Featured" moves to the other corner. */
+.umepata-site .hs-purpose { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+.umepata-site .hs-purpose.is-rent { background: var(--vr-green); color: #fff; }
+.umepata-site .hs-purpose.is-sale { background: var(--vr-cream); color: var(--vr-green); }
+.umepata-site .vr .vr-flag.hs-featured { left: auto; right: 12px; }
+
+/* More houses on the detail page. */
+.umepata-site .hs-similar { margin-top: 34px; }
+.umepata-site .hs-similar h2 { margin-bottom: 14px; font: 800 20px/1.2 "Manrope", "Inter", sans-serif; letter-spacing: -.01em; }
+.umepata-site .hs-similar ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.umepata-site .hs-similar a { display: flex; flex-direction: column; gap: 4px; height: 100%; overflow: hidden; padding-bottom: 16px; border: 1px solid var(--vr-line); border-radius: 20px; background: #fff; transition: box-shadow .2s ease, transform .2s ease; }
+.umepata-site .hs-similar a:hover { box-shadow: 0 14px 34px rgba(8, 62, 39, .12); transform: translateY(-2px); }
+.umepata-site .hs-similar-photo { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 8px; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #eef1ea, #e4e8df); color: var(--vr-green); }
+.umepata-site .hs-similar-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.umepata-site .hs-similar-photo .vr-icon { width: 32px; height: 32px; opacity: .55; }
+.umepata-site .hs-similar strong { padding: 0 16px; font: 800 16px/1.3 "Manrope", "Inter", sans-serif; overflow-wrap: anywhere; }
+.umepata-site .hs-similar a > span:not(.hs-similar-photo) { padding: 0 16px; color: var(--vr-muted); font-size: 13px; }
+.umepata-site .hs-similar .hs-similar-price { margin-top: 4px; color: var(--vr-green); font-size: 14.5px; font-weight: 700; }
+
+@media (max-width: 1024px) {
+    .umepata-site .hs-modify form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .umepata-site .hs-modify form button { grid-column: 1 / -1; min-height: 46px; }
+}
+@media (max-width: 820px) {
+    .umepata-site .hs-similar ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .umepata-site .hs-modify form { grid-template-columns: 1fr 1fr; }
+    .umepata-site .hs-modify form label:first-child { grid-column: auto; }
+    .umepata-site .hs-modify form label.hs-wide { grid-column: 1 / -1; }
+    .umepata-site .hs-similar ul { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .hs-similar a { transition: none; }
+    .umepata-site .hs-similar a:hover { transform: none; }
+}

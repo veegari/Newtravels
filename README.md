@@ -19,6 +19,8 @@ The application uses Laravel Cloud's injected `DB_CONNECTION`, `DB_HOST`, `DB_PO
 
 **Pending database change (not run):** `database/migrations/2026_12_15_000001_create_vacation_rental_details_table.php` adds one new table, `vacation_rental_details`, for Vacation Rentals (bnb). It changes no existing table. Until it has been approved and run, Vacation Rentals (bnb) search shows an "opening soon" message and the admin rental fields stay hidden; Hotels keep working as before.
 
+**Pending database change (not run):** `database/migrations/2026_12_16_000001_create_houses_tables.php` adds two new tables, `houses` and `house_images`, for Houses (rent and sale). It changes no existing table. Until it has been approved and run, the Houses search shows an "opening soon" message and the admin Houses screens show a notice; everything else keeps working as before. Contact buttons on house pages use `config/umepata.php` (phone and email, overridable with `UMEPATA_CONTACT_PHONE` and `UMEPATA_CONTACT_EMAIL`).
+
 ## Local development
 
 ```sh

@@ -128,10 +128,53 @@
             </div>
         </form>
 
-        {{-- Houses placeholder --}}
-        <div class="ts-form ts-coming-soon" id="panel-houses" role="tabpanel" aria-labelledby="tab-houses" data-search-panel="houses" hidden>
-            <p>House listings for sale and rent are coming soon.</p>
-        </div>
+        {{-- Houses (for rent and for sale) --}}
+        <form class="ts-form" id="panel-houses" action="{{ route('travel.search', 'houses') }}" method="GET" role="tabpanel" aria-labelledby="tab-houses" data-search-panel="houses" hidden>
+            <div class="ts-row ts-row-houses">
+                <label class="ts-field ts-text">
+                    <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-pin"/></svg>City, Area or Street</span>
+                    <input name="destination" type="text" placeholder=" " autocomplete="off" maxlength="150">
+                </label>
+
+                <div class="ts-field" data-select>
+                    <button type="button" class="ts-trigger" aria-haspopup="listbox" aria-expanded="false" data-trigger>
+                        <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-flag"/></svg>Looking to</span>
+                        <span class="ts-value" data-text>Rent</span>
+                    </button>
+                    <input type="hidden" name="purpose" value="rent" data-value>
+                    <div class="ts-popover ts-list" role="listbox" aria-label="Rent or buy" data-popover hidden>
+                        <button type="button" role="option" data-option="rent" aria-selected="true">Rent</button>
+                        <button type="button" role="option" data-option="sale" aria-selected="false">Buy</button>
+                    </div>
+                </div>
+
+                <div class="ts-field" data-select>
+                    <button type="button" class="ts-trigger" aria-haspopup="listbox" aria-expanded="false" data-trigger>
+                        <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-stays"/></svg>Property Type</span>
+                        <span class="ts-value" data-text>Any type</span>
+                    </button>
+                    <input type="hidden" name="property_type" value="" data-value>
+                    <div class="ts-popover ts-list" role="listbox" aria-label="Property type" data-popover hidden>
+                        <button type="button" role="option" data-option="" aria-selected="true">Any type</button>
+                        @foreach (\App\Services\HouseCatalogue::KINDS as $kind)
+                            <button type="button" role="option" data-option="{{ $kind }}" aria-selected="false">{{ $kind }}</button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="ts-field" data-party="beds">
+                    <button type="button" class="ts-trigger" aria-haspopup="dialog" aria-expanded="false" data-trigger>
+                        <span class="ts-label"><svg class="ts-icon" aria-hidden="true"><use href="#ts-users"/></svg>Bedrooms</span>
+                        <span class="ts-value" data-text>Any bedrooms</span>
+                    </button>
+                    <div class="ts-popover ts-steps" role="dialog" aria-label="Choose bedrooms" data-popover hidden>
+                        @include('partials.search-stepper', ['name' => 'bedrooms', 'label' => 'Bedrooms (at least)', 'value' => 0, 'min' => 0, 'max' => 10])
+                    </div>
+                </div>
+
+                <button class="ts-submit" type="submit">Search<svg class="ts-icon" aria-hidden="true"><use href="#ts-search"/></svg></button>
+            </div>
+        </form>
 
         {{-- Hotels --}}
         <form class="ts-form" id="panel-hotels" action="{{ route('travel.search', 'hotels') }}" method="GET" role="tabpanel" aria-labelledby="tab-hotels" data-search-panel="hotels" hidden>

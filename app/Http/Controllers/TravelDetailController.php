@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -12,10 +13,14 @@ class TravelDetailController extends \Illuminate\Routing\Controller
 {
     public function show(string $module, int $id): View|RedirectResponse
     {
-        abort_unless(in_array($module, ['hotels', 'vacation-rentals', 'tours', 'cars'], true), 404);
+        abort_unless(in_array($module, ['hotels', 'vacation-rentals', 'houses', 'tours', 'cars'], true), 404);
 
         if ($module === 'vacation-rentals') {
             return $this->vacationRental($id);
+        }
+
+        if ($module === 'houses') {
+            return $this->house($id);
         }
 
         // A vacation rental opened through its old hotel address goes to its own page.
@@ -43,6 +48,19 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
             'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
             'selectedLanguage' => strtolower((string) request()->query('lang', '')),
+        ]);
+    }
+
+    /** Public page of one house for rent or for sale: photos, facts, features and how to enquire. */
+    private function house(int $id): View
+    {
+        $house = HouseCatalogue::find($id);
+        abort_unless($house, 404);
+
+        return view('travel.house', [
+            'house' => $house,
+            'similar' => HouseCatalogue::similar($house),
+            'contact' => HouseCatalogue::contact(),
         ]);
     }
 

@@ -54,6 +54,7 @@
 .umepata-site .ts-row-tours { grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 150px; }
 .umepata-site .ts-row-stays { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1.2fr) 150px; }
 .umepata-site .ts-row-cars { grid-template-columns: repeat(4, minmax(0, 1fr)) 150px; }
+.umepata-site .ts-row-houses { grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) 150px; }
 
 .umepata-site .ts-field { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 66px; margin: 0; border-radius: 18px; background: var(--ts-fill); transition: background .15s ease, box-shadow .15s ease; }
 .umepata-site .ts-field:hover { background: var(--ts-fill-hover); }
@@ -148,6 +149,7 @@
     .umepata-site .ts-row-tours { grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 112px; }
     .umepata-site .ts-row-stays { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.2fr) 112px; }
     .umepata-site .ts-row-cars { grid-template-columns: minmax(0, .85fr) minmax(0, .85fr) minmax(0, 1.15fr) minmax(0, 1.15fr) 112px; }
+    .umepata-site .ts-row-houses { grid-template-columns: minmax(0, 1.5fr) minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1fr) 112px; }
     .umepata-site .ts button.ts-trigger,
     .umepata-site .ts-group button.ts-trigger,
     .umepata-site .ts-group[data-flight-dates] button.ts-trigger { padding: 0 10px; }

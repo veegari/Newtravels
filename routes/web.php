@@ -14,15 +14,16 @@ use App\Http\Controllers\Admin\InventoryContentController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
+use App\Http\Controllers\Admin\HouseAdminController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/flight-places', [TravelSearchController::class, 'placeSuggestions'])->middleware('throttle:30,1')->name('travel.flight-places');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|tours|cars')->middleware('throttle:5,1')->name('travel.search');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:5,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
-    ->where(['module' => 'hotels|vacation-rentals|tours|cars', 'id' => '[0-9]+'])
+    ->where(['module' => 'hotels|vacation-rentals|houses|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
 
 Route::middleware('guest')->group(function (): void {
@@ -73,6 +74,13 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
     Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
+    Route::get('/houses', [HouseAdminController::class, 'index'])->name('houses.index');
+    Route::get('/houses/create', [HouseAdminController::class, 'create'])->name('houses.create');
+    Route::post('/houses', [HouseAdminController::class, 'store'])->name('houses.store');
+    Route::get('/houses/{id}', [HouseAdminController::class, 'edit'])->whereNumber('id')->name('houses.edit');
+    Route::put('/houses/{id}', [HouseAdminController::class, 'update'])->whereNumber('id')->name('houses.update');
+    Route::delete('/houses/{id}/images/{imageId}', [HouseAdminController::class, 'destroyImage'])->whereNumber('id')->whereNumber('imageId')->name('houses.images.destroy');
+    Route::put('/houses/{id}/images/{imageId}/cover', [HouseAdminController::class, 'makeCover'])->whereNumber('id')->whereNumber('imageId')->name('houses.images.cover');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])

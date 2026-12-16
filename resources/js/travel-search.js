@@ -119,6 +119,9 @@ function initTravelSearch(root) {
             let text;
             if (type === 'passengers') {
                 text = plural(count('travellers'), 'Passenger', 'Passengers');
+            } else if (type === 'beds') {
+                const bedrooms = count('bedrooms');
+                text = bedrooms ? `${bedrooms}+ ${bedrooms === 1 ? 'Bedroom' : 'Bedrooms'}` : 'Any bedrooms';
             } else if (type === 'stay') {
                 const bedrooms = count('bedrooms');
                 text = `${plural(count('adults') + count('children'), 'Guest', 'Guests')}, ${bedrooms ? `${bedrooms}+ ${bedrooms === 1 ? 'Bedroom' : 'Bedrooms'}` : 'Any bedrooms'}`;
