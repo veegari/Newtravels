@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Http\\Controllers\\Webhooks;
+namespace App\Http\Controllers\Webhooks;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Log;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 
 class WhatsAppWebhookController extends Controller
 {
@@ -36,7 +36,7 @@ class WhatsAppWebhookController extends Controller
 
         try {
             $event = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             return response()->json(['message' => 'Invalid webhook payload.'], Response::HTTP_BAD_REQUEST);
         }
 
