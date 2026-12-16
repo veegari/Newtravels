@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\InventoryCreationController;
 use App\Http\Controllers\Admin\InventoryContentController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
+use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HouseAdminController;
 use App\Http\Controllers\ModulePageController;
@@ -48,6 +49,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/suppliers', [SupplierIntegrationController::class, 'index'])->name('suppliers.index');
+    Route::get('/whatsapp', [WhatsAppSettingsController::class, 'index'])->name('whatsapp.index');
+    Route::put('/whatsapp', [WhatsAppSettingsController::class, 'update'])->middleware('throttle:10,1')->name('whatsapp.update');
+    Route::post('/whatsapp/test-connection', [WhatsAppSettingsController::class, 'testConnection'])->middleware('throttle:5,1')->name('whatsapp.test-connection');
     Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus|flightota')->middleware('throttle:10,1')->name('suppliers.update');
     Route::post('/suppliers/{provider}/test-connection', [SupplierIntegrationController::class, 'testConnection'])->where('provider', 'duffel|flightota')->middleware('throttle:5,1')->name('suppliers.test-connection');
     Route::post('/suppliers/flightota/test-search', [SupplierIntegrationController::class, 'testFlightOtaSearch'])->middleware('throttle:3,1')->name('admin.suppliers.flightota.test-search');
