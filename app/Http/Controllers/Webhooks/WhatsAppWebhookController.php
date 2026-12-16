@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Webhooks;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 
 class WhatsAppWebhookController extends Controller
@@ -15,10 +18,17 @@ class WhatsAppWebhookController extends Controller
         $mode = (string) $request->query('hub_mode', $request->query('hub.mode', ''));
         $token = (string) $request->query('hub_verify_token', $request->query('hub.verify_token', ''));
         $challenge = (string) $request->query('hub_challenge', $request->query('hub.challenge', ''));
-        $expected = (string) config('services.whatsapp.verify_token', '');
+        $expected = $this->credential('verify_token', (string) config('services.whatsapp.verify_token', ''));
 
         if ($mode !== 'subscribe' || $expected === '' || $token === '' || ! hash_equals($expected, $token)) {
             return response('Forbidden', Response::HTTP_FORBIDDEN);
+        }
+
+        if (Schema::hasTable('whatsapp_settings')) {
+            DB::table('whatsapp_settings')->updateOrInsert(
+                ['id' => 1],
+                ['webhook_verified_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+            );
         }
 
         return response($challenge, Response::HTTP_OK)->header('Content-Type', 'text/plain');
@@ -27,7 +37,7 @@ class WhatsAppWebhookController extends Controller
     public function receive(Request $request): JsonResponse
     {
         $payload = $request->getContent();
-        $secret = (string) config('services.whatsapp.app_secret', '');
+        $secret = $this->credential('app_secret', (string) config('services.whatsapp.app_secret', ''));
         $signature = (string) $request->header('X-Hub-Signature-256', '');
 
         if ($secret === '' || ! $this->validSignature($payload, $signature, $secret)) {
@@ -57,12 +67,35 @@ class WhatsAppWebhookController extends Controller
             }
         }
 
-        Log::info('WhatsApp webhook received.', [
-            'message_count' => $messageCount,
-            'status_count' => $statusCount,
-        ]);
+        if (Schema::hasTable('whatsapp_settings')) {
+            DB::table('whatsapp_settings')->updateOrInsert(
+                ['id' => 1],
+                ['last_webhook_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
+
+        Log::info('WhatsApp webhook received.', ['message_count' => $messageCount, 'status_count' => $statusCount]);
 
         return response()->json(['received' => true]);
+    }
+
+    private function credential(string $key, string $fallback = ''): string
+    {
+        if (Schema::hasTable('whatsapp_settings')) {
+            $row = DB::table('whatsapp_settings')->first();
+            if ($row?->credentials) {
+                try {
+                    $credentials = json_decode(Crypt::decryptString($row->credentials), true, 512, JSON_THROW_ON_ERROR) ?: [];
+                    if (filled($credentials[$key] ?? null)) {
+                        return (string) $credentials[$key];
+                    }
+                } catch (\Throwable) {
+                    // Keep environment-variable fallback available during migration and key rotation.
+                }
+            }
+        }
+
+        return $fallback;
     }
 
     private function validSignature(string $payload, string $signature, string $secret): bool
