@@ -42,7 +42,7 @@
 <div class="ts" data-travel-search>
     @unless ($only)
     <div class="ts-tabs" role="tablist" aria-label="Choose a travel service">
-        @foreach (['flights' => ['ts-takeoff', 'Flights'], 'houses' => ['ts-stays', 'Houses'], 'hotels' => ['ts-stays', 'Hotels'], 'vacation-rentals' => ['ts-stays', 'Vacation Rentals (bnb)'], 'tours' => ['ts-compass', 'Tours'], 'cars' => ['ts-car', 'Cars']] as $key => [$icon, $label])
+        @foreach (['vacation-rentals' => ['ts-stays', 'Vacation Rentals (bnb)'], 'houses' => ['ts-stays', 'Houses (Rent/Sale)'], 'hotels' => ['ts-stays', 'Hotels'], 'flights' => ['ts-takeoff', 'Flights'], 'tours' => ['ts-compass', 'Tours'], 'cars' => ['ts-car', 'Cars']] as $key => [$icon, $label])
             <button class="ts-tab" id="tab-{{ $key }}" type="button" role="tab" aria-selected="{{ $key === 'flights' ? 'true' : 'false' }}" aria-controls="panel-{{ $key }}" tabindex="{{ $key === 'flights' ? '0' : '-1' }}" data-search-tab="{{ $key }}">
                 <svg class="ts-icon" aria-hidden="true"><use href="#{{ $icon }}"/></svg>{{ $label }}
             </button>
