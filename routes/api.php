@@ -12,3 +12,10 @@ Route::get('/health', fn () => response()->json([
 // middleware and does not trust browser redirects or client-supplied flags.
 Route::post('/webhooks/stripe', StripeWebhookController::class)
     ->name('webhooks.stripe');
+
+
+// Meta WhatsApp Cloud API webhook verification and signed notifications.
+Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])
+    ->name('webhooks.whatsapp.verify');
+Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])
+    ->name('webhooks.whatsapp.receive');
