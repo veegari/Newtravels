@@ -1,0 +1,171 @@
+/*
+ * Umepata footer: a green footer with rounded top corners.
+ * At the end of a page the page stays where it is and the footer rises over it from the bottom
+ * (site-footer.js adds .is-rise to .uf-under when the page is at least as tall as the screen).
+ * Without JavaScript, or with "reduce motion" switched on, it is simply a footer at the end of the page.
+ */
+
+/* ---------- THE PAGE ABOVE THE FOOTER ---------- */
+.uf-under { position: relative; z-index: 0; }
+.uf-under.is-rise { position: sticky; top: var(--uf-top, 0px); }
+
+/* A soft dark layer between the page and the footer: it fades in as the footer rises. */
+.uf-shade { display: none; position: fixed; inset: 0; z-index: 1; background: #021a0f; opacity: 0; pointer-events: none; }
+.uf-under.is-rise ~ .uf-shade { display: block; }
+
+/* ---------- THE FOOTER ---------- */
+.uf-footer {
+    --uf-green: #083E27;
+    --uf-cream: #FAF6EA;
+    --uf-orange: #F38C2B;
+    --uf-card: rgba(250, 246, 234, .07);
+    --uf-card-2: rgba(250, 246, 234, .12);
+    --uf-line: rgba(250, 246, 234, .12);
+    --uf-text: rgba(250, 246, 234, .74);
+    --uf-ease: cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    border-radius: 36px 36px 0 0;
+    background: radial-gradient(900px 420px at 88% -8%, rgba(243, 140, 43, .15), transparent 62%), var(--uf-green);
+    color: var(--uf-text);
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+}
+.uf-footer * { box-sizing: border-box; }
+.uf-footer a { color: inherit; text-decoration: none; }
+:where(.uf-footer) :is(h2, h4, p, ul) { margin: 0; padding: 0; }
+:where(.uf-footer) ul { list-style: none; }
+.uf-footer img { display: block; max-width: 100%; }
+.uf-footer a:focus-visible, .uf-top-btn:focus-visible { outline: 2px solid var(--uf-orange); outline-offset: 3px; border-radius: 8px; }
+/* Every grid cell may shrink, so a long email address can never push the footer wider than the screen. */
+.uf-footer .uf-wrap > *, .uf-top > *, .uf-menus > *, .uf-strip .uf-wrap > * { min-width: 0; }
+
+.uf-wrap { width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+
+/* ---------- INVITATION ---------- */
+.uf-cta-band { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--uf-line); }
+.uf-cta { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 60px 0 52px; }
+.uf-kicker { display: block; margin-bottom: 14px; color: var(--uf-orange); font-size: 11px; font-weight: 800; letter-spacing: .17em; line-height: 1; }
+.uf-cta h2 { max-width: 640px; color: var(--uf-cream); font: 800 clamp(28px, 3.6vw, 44px)/1.1 "Manrope", "DM Sans", sans-serif; letter-spacing: -.035em; }
+.uf-cta h2 em { color: var(--uf-orange); font-style: normal; }
+.uf-cta p { max-width: 560px; margin-top: 14px; font-size: 15.5px; line-height: 1.7; }
+.uf-cta-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+.uf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 50px; padding: 0 24px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; transition: transform .25s var(--uf-ease), background-color .25s var(--uf-ease), color .25s var(--uf-ease), box-shadow .25s var(--uf-ease); }
+.uf-btn-primary { background: var(--uf-orange); color: var(--uf-green) !important; }
+.uf-btn-primary span { font-size: 17px; line-height: 1; }
+.uf-btn-ghost { box-shadow: inset 0 0 0 1px rgba(250, 246, 234, .38); color: var(--uf-cream) !important; }
+.uf-btn:hover { transform: translateY(-2px); }
+.uf-btn-primary:hover { background: #ffa044; }
+.uf-btn-ghost:hover { background: var(--uf-cream); color: var(--uf-green) !important; box-shadow: none; }
+.uf-orbit { position: absolute; z-index: 0; border: 1px solid rgba(250, 246, 234, .1); border-radius: 50%; pointer-events: none; }
+.uf-orbit-one { width: 380px; height: 380px; right: 150px; top: -240px; }
+.uf-orbit-two { width: 240px; height: 240px; right: 230px; bottom: -150px; }
+
+/* ---------- BRAND, MENUS, CONTACT ---------- */
+.uf-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); grid-template-areas: "brand menus side"; gap: 56px; padding: 60px 0 56px; }
+.uf-brand { grid-area: brand; }
+.uf-menus { grid-area: menus; }
+.uf-side { grid-area: side; }
+.uf-brand img { width: 190px; height: auto; }
+.uf-tagline { max-width: 34ch; margin-top: 22px; font-size: 15px; line-height: 1.75; }
+.uf-more { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; color: var(--uf-cream) !important; font-size: 14px; font-weight: 700; }
+.uf-more span { color: var(--uf-orange); font-size: 17px; transition: transform .25s var(--uf-ease); }
+.uf-more:hover span { transform: translateX(4px); }
+
+.uf-menus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.uf-h { margin-bottom: 20px; color: var(--uf-cream); font: 700 13px/1.2 "DM Sans", sans-serif; letter-spacing: .03em; }
+.uf-menu { display: flex; flex-direction: column; gap: 12px; }
+.uf-menu a { position: relative; display: inline-block; color: var(--uf-text); font-size: 14.5px; line-height: 1.4; transition: color .25s var(--uf-ease), transform .25s var(--uf-ease); }
+.uf-menu a::after { content: ""; position: absolute; left: 0; bottom: -3px; width: 100%; height: 1px; background: var(--uf-orange); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--uf-ease); }
+.uf-menu a:hover { color: var(--uf-cream); transform: translateX(3px); }
+.uf-menu a:hover::after { transform: scaleX(1); }
+.uf-note { max-width: 30ch; margin-top: 18px; font-size: 13px; line-height: 1.65; }
+.uf-side .uf-h + .uf-note { margin-top: 0; margin-bottom: 18px; }
+
+.uf-contact { display: flex; flex-direction: column; gap: 10px; }
+.uf-contact a { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 18px; background: var(--uf-card); box-shadow: inset 0 0 0 1px var(--uf-line); color: var(--uf-cream); transition: background-color .25s var(--uf-ease), color .25s var(--uf-ease), transform .25s var(--uf-ease); }
+.uf-contact a:hover { background: var(--uf-cream); color: var(--uf-green); transform: translateY(-2px); }
+.uf-contact small { display: block; color: var(--uf-text); font-size: 11.5px; line-height: 1.2; }
+.uf-contact a:hover small { color: rgba(8, 62, 39, .7); }
+.uf-contact b { display: block; margin-top: 3px; font-size: 14.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.uf-ico { display: inline-grid; flex: 0 0 auto; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--uf-card-2); color: var(--uf-orange); transition: background-color .25s var(--uf-ease), color .25s var(--uf-ease); }
+.uf-ico svg { width: 18px; height: 18px; }
+.uf-contact a:hover .uf-ico { background: var(--uf-green); }
+
+/* ---------- THREE REASONS ---------- */
+.uf-strip { border-top: 1px solid var(--uf-line); }
+.uf-strip .uf-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 26px 0; }
+.uf-mark { display: flex; align-items: center; gap: 14px; padding: 8px 20px 8px 8px; border-radius: 999px; background: var(--uf-card); }
+.uf-mark .uf-ico { width: 44px; height: 44px; border-radius: 50%; }
+.uf-mark strong { display: block; color: var(--uf-cream); font-size: 14px; font-weight: 700; line-height: 1.25; }
+.uf-mark small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.3; }
+
+/* ---------- BOTTOM BAR ---------- */
+.uf-bottom { border-top: 1px solid var(--uf-line); background: rgba(2, 26, 15, .35); }
+.uf-bottom .uf-wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 22px 0; font-size: 13px; }
+.uf-copy b { color: var(--uf-cream); font-weight: 700; }
+.uf-end { margin-right: 72px; }
+.uf-end b { margin-left: 4px; color: var(--uf-orange); font-size: 15px; }
+
+/* ---------- BACK TO TOP, WITH A RING THAT FILLS AS YOU SCROLL ---------- */
+@property --uf-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+.uf-top-btn {
+    --uf-p: 0;
+    position: fixed; right: 24px; bottom: 24px; z-index: 40;
+    display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0;
+    border: 2px solid #FAF6EA; border-radius: 50%; background: #083E27; color: #FAF6EA;
+    box-shadow: 0 14px 30px -10px rgba(2, 26, 15, .6); cursor: pointer;
+    opacity: 0; visibility: hidden; transform: translateY(8px);
+    transition: opacity .25s ease, transform .25s ease, visibility .25s, --uf-p .18s linear;
+}
+.uf-top-btn.is-on { opacity: 1; visibility: visible; transform: none; }
+.uf-top-btn.is-on:hover { transform: translateY(-3px); }
+.uf-top-btn svg { position: relative; width: 18px; height: 18px; }
+.uf-top-btn::before {
+    content: ""; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(#F38C2B calc(var(--uf-p) * 1turn), rgba(243, 140, 43, .28) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+
+/* ---------- SMALL LAPTOPS ---------- */
+@media (max-width: 1279px) { .uf-top { gap: 40px; } .uf-menus { gap: 24px; } }
+
+/* ---------- TABLET ---------- */
+@media (max-width: 1099px) {
+    .uf-cta { padding: 50px 0 42px; }
+    .uf-orbit-one { right: 40px; }
+    .uf-orbit-two { right: 120px; }
+    .uf-top { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "brand side" "menus menus"; gap: 44px 40px; padding: 46px 0 42px; }
+    .uf-side .uf-contact { max-width: 360px; }
+}
+
+/* ---------- PHONE ---------- */
+@media (max-width: 767px) {
+    .uf-footer { border-radius: 28px 28px 0 0; font-size: 14.5px; }
+    .uf-wrap { width: calc(100% - 36px); }
+    .uf-cta { flex-direction: column; align-items: flex-start; gap: 24px; padding: 42px 0 36px; }
+    .uf-cta p { font-size: 14.5px; }
+    .uf-cta-actions { width: 100%; flex-direction: column; justify-content: flex-start; }
+    .uf-btn { width: 100%; }
+    .uf-orbit-one { right: -120px; top: -200px; }
+    .uf-orbit-two { display: none; }
+    .uf-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "menus" "side"; gap: 32px; padding: 38px 0 32px; }
+    .uf-menus { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+    .uf-menus > :last-child { grid-column: 1 / -1; }
+    .uf-side .uf-contact { max-width: none; }
+    .uf-strip .uf-wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 22px 0; }
+    /* Extra room at the bottom so the round button never sits on the last line of text. */
+    .uf-bottom .uf-wrap { flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 0 84px; }
+    .uf-end { margin-right: 0; }
+    .uf-top-btn { right: 16px; bottom: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .uf-footer *, .uf-top-btn { transition: none !important; }
+}
+@media print {
+    .uf-top-btn, .uf-shade { display: none !important; }
+}

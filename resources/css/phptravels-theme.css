@@ -55,12 +55,6 @@
 .umepata-site .section-heading h2,.umepata-site .confidence-inner h2,.umepata-site .closing-inner h2 { color:#172033; }
 .umepata-site .service-card { border-color:var(--pt-line); border-radius:16px; box-shadow:0 6px 22px rgba(23,32,51,.05); }
 .umepata-site .service-card:hover { box-shadow:0 14px 30px rgba(23,32,51,.11); }
-.umepata-site .site-footer { background:#083E27; color:#fff; }
-.umepata-site .site-footer .brand-copy strong,.umepata-site .site-footer .brand-copy small { color:#fff; }
-.umepata-site .site-footer .brand-symbol { background:var(--pt-blue); color:#fff; }
-.umepata-site .footer-main h3 { color:#fff; }
-.umepata-site .footer-main p,.umepata-site .footer-main a,.umepata-site .footer-main span,.umepata-site .footer-bottom { color:#aab5c5; }
-.umepata-site .footer-main a:hover { color:#fff; }
 .umepata-site .results-hero { background:linear-gradient(115deg,#083E27,#F38C2B); color:#fff; }
 .umepata-site .results-hero h1,.umepata-site .results-hero p,.umepata-site .results-back { color:#fff; }
 .umepata-site .results-content { padding-top:38px; padding-bottom:70px; }
@@ -93,57 +87,6 @@
 }
 
 
-/* Premium multi-level travel footer */
-.umepata-site .site-footer{position:relative;overflow:hidden;background:#083E27;color:#fff}
-.umepata-site .footer-cta-wrap{padding:0 0 56px;background:#f7f9fc}
-.umepata-site .footer-cta{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:30px;min-height:218px;padding:42px 54px;border-radius:22px;background:linear-gradient(112deg,#083E27 0%,#F38C2B 55%,#FAF6EA 100%);color:#fff;box-shadow:0 18px 45px rgba(245,138,42,.2)}
-.umepata-site .footer-cta-copy,.umepata-site .footer-cta-actions{position:relative;z-index:2}
-.umepata-site .footer-kicker{display:block;margin-bottom:12px;color:#c8dcff;font-size:10px;font-weight:850;letter-spacing:.17em}
-.umepata-site .footer-cta h2{max-width:600px;margin:0;color:#fff;font:800 clamp(27px,3.5vw,40px)/1.12 "Manrope",sans-serif;letter-spacing:-1.5px}
-.umepata-site .footer-cta h2 em{color:#d9e8ff;font-style:normal}
-.umepata-site .footer-cta p{max-width:550px;margin:12px 0 0;color:rgba(255,255,255,.82);font-size:13px;line-height:1.7}
-.umepata-site .footer-cta-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:190px}
-.umepata-site .footer-cta-primary,.umepata-site .footer-cta-secondary{display:flex;align-items:center;justify-content:center;gap:20px;min-height:48px;padding:0 19px;border:1px solid #fff;border-radius:9px;font-size:12px;font-weight:800;transition:transform .18s,background .18s}
-.umepata-site .footer-cta-primary{background:#fff;color:#083E27!important}
-.umepata-site .footer-cta-primary span{font-size:17px}
-.umepata-site .footer-cta-secondary{background:transparent;color:#fff!important;border-color:rgba(255,255,255,.4)}
-.umepata-site .footer-cta-primary:hover,.umepata-site .footer-cta-secondary:hover{transform:translateY(-2px)}
-.umepata-site .footer-cta-secondary:hover{background:rgba(255,255,255,.1)}
-.umepata-site .footer-cta-orbit{position:absolute;z-index:1;display:block;border:1px solid rgba(255,255,255,.15);border-radius:50%;pointer-events:none}
-.umepata-site .footer-cta-orbit-one{width:360px;height:360px;right:170px;top:-250px}
-.umepata-site .footer-cta-orbit-two{width:230px;height:230px;right:235px;bottom:-190px}
-.umepata-site .footer-main{display:grid;grid-template-columns:1.65fr 1fr 1.1fr 1.2fr;gap:54px;padding-top:65px;padding-bottom:54px}
-.umepata-site .footer-logo{display:inline-flex;align-items:center;gap:12px;color:#fff!important}
-.umepata-site .footer-logo-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#F38C2B;color:#fff;font:850 25px "Manrope",sans-serif;box-shadow:0 8px 20px rgba(245,138,42,.28)}
-.umepata-site .footer-logo-copy{display:flex;flex-direction:column;gap:5px}
-.umepata-site .footer-logo-copy strong{color:#fff;font:800 21px "Manrope",sans-serif;letter-spacing:-.6px}
-.umepata-site .footer-logo-copy small{color:#91a5c0;font-size:8px;font-weight:800;letter-spacing:.15em}
-.umepata-site .footer-brand-description{max-width:300px;margin:21px 0 17px;color:#a8b6c9;font-size:12px;line-height:1.9}
-.umepata-site .footer-discover-link{display:inline-flex;align-items:center;gap:12px;color:#fff!important;font-size:11px;font-weight:800}
-.umepata-site .footer-discover-link span{color:#72aaff;font-size:17px;transition:transform .18s}
-.umepata-site .footer-discover-link:hover span{transform:translateX(4px)}
-.umepata-site .footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.umepata-site .footer-column h3{margin:5px 0 9px;color:#fff;font:800 13px "Manrope",sans-serif;letter-spacing:.01em}
-.umepata-site .footer-column>a{display:flex;align-items:center;gap:8px;color:#a8b6c9!important;font-size:11px;font-weight:550;transition:color .18s,transform .18s}
-.umepata-site .footer-column>a span{color:#72aaff;opacity:0;transition:opacity .18s}
-.umepata-site .footer-column>a:hover{color:#fff!important;transform:translateX(3px)}
-.umepata-site .footer-column>a:hover span{opacity:1}
-.umepata-site .footer-column-note{max-width:220px;margin:2px 0 0;color:#7589a4;font-size:10px;line-height:1.8}
-.umepata-site .footer-trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:25px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
-.umepata-site .footer-trust-row>div{display:flex;align-items:center;gap:12px}
-.umepata-site .footer-trust-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(114,170,255,.32);border-radius:10px;color:#82b5ff;font-size:16px}
-.umepata-site .footer-trust-row>div>span:last-child{display:flex;flex-direction:column;gap:4px}
-.umepata-site .footer-trust-row strong{color:#eaf1fb;font-size:10px;font-weight:800}
-.umepata-site .footer-trust-row small{color:#8194ad;font-size:9px}
-.umepata-site .footer-bottom-wrap{background:#061225}
-.umepata-site .footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:67px;color:#8294ad;font-size:10px}
-.umepata-site .footer-bottom-tagline{color:#9eacc0}
-.umepata-site .footer-bottom-tagline b{margin-left:5px;color:#70aaff;font-size:14px}
-.umepata-site .footer-bottom>a{color:#d5e2f3!important;font-weight:750}
-.umepata-site .footer-bottom>a:hover{color:#fff!important}
-@media(max-width:900px){.umepata-site .footer-main{grid-template-columns:1.4fr 1fr 1fr;gap:35px}.umepata-site .footer-account-column{grid-column:2/4}.umepata-site .footer-cta{padding:36px}.umepata-site .footer-cta-actions{min-width:165px}}
-@media(max-width:640px){.umepata-site .footer-cta-wrap{padding-bottom:35px}.umepata-site .footer-cta{display:block;padding:30px 24px;border-radius:17px}.umepata-site .footer-cta h2{font-size:30px}.umepata-site .footer-cta-actions{display:grid;grid-template-columns:1fr 1fr;min-width:0;margin-top:23px}.umepata-site .footer-cta-primary,.umepata-site .footer-cta-secondary{gap:8px;padding:0 10px;font-size:10px}.umepata-site .footer-main{grid-template-columns:1fr 1fr;gap:35px 22px;padding-top:42px;padding-bottom:38px}.umepata-site .footer-brand{grid-column:1/-1}.umepata-site .footer-account-column{grid-column:auto}.umepata-site .footer-trust-row{grid-template-columns:1fr;gap:17px;padding:22px 0}.umepata-site .footer-bottom{flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:17px 0;text-align:center}.umepata-site .footer-bottom-tagline{display:none}}
-@media(prefers-reduced-motion:reduce){.umepata-site .footer-cta-primary,.umepata-site .footer-cta-secondary,.umepata-site .footer-column>a,.umepata-site .footer-discover-link span{transition:none}}
 
 
 /* Featured inventory on the storefront */
