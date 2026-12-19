@@ -109,41 +109,37 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
         ->name('bookings.reconcile-supplier');
 });
 
-Route::middleware('auth')->group(function (): void {
-    Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
-    Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
-    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
-    Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
+Route::middleware('throttle:10,1')->group(function (): void {
     Route::post('/quotes/managed-hotels', [CustomerBookingController::class, 'quoteManagedHotel'])
-        ->middleware('throttle:10,1')
+
         ->name('customer.quotes.managed-hotels');
     Route::post('/quotes/hotels', [CustomerBookingController::class, 'quoteHotel'])
-        ->middleware('throttle:10,1')
+
         ->name('customer.quotes.hotels');
     Route::post('/quotes/flights', [CustomerBookingController::class, 'quoteFlight'])
-        ->middleware('throttle:10,1')
+
         ->name('customer.quotes.flights');
     Route::post('/quotes/tours', [CustomerBookingController::class, 'quoteTour'])
-        ->middleware('throttle:10,1')
+
         ->name('customer.quotes.tours');
     Route::post('/quotes/cars', [CustomerBookingController::class, 'quoteCar'])
-        ->middleware('throttle:10,1')
+
         ->name('customer.quotes.cars');
     Route::post('/bookings/{module}/{reference}/pay/stripe', StripeModuleCheckoutController::class)
         ->where(['module' => 'flights|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
-        ->middleware('throttle:5,1')
+
         ->name('customer.bookings.modules.pay.stripe');
     Route::post('/bookings/hotels/{reference}/pay/stripe', StripeHotelCheckoutController::class)
         ->where(['reference' => '[A-Za-z0-9._-]{1,17}'])
-        ->middleware('throttle:5,1')
+
         ->name('customer.bookings.hotels.pay.stripe');
     Route::post('/bookings/{module}/{reference}/request-cancellation', [CustomerBookingController::class, 'requestCancellation'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
-        ->middleware('throttle:3,1')
+
         ->name('customer.bookings.request-cancellation');
     Route::post('/bookings/{module}', [CustomerBookingController::class, 'store'])
         ->where(['module' => 'flights|hotels|tours|cars'])
-        ->middleware('throttle:5,1')
+
         ->name('customer.bookings.store');
     Route::get('/bookings/{module}/{reference}', [CustomerBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
@@ -151,6 +147,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/bookings/{module}/{reference}/invoice', [CustomerBookingController::class, 'invoice'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->name('customer.bookings.invoice');
+
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard', [CustomerAccountController::class, 'dashboard'])->name('customer.dashboard');
+    Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('customer.profile');
+    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::get('/bookings', [CustomerAccountController::class, 'bookings'])->name('customer.bookings');
     Route::get('/wallet', [CustomerAccountController::class, 'wallet'])->name('customer.wallet');
     Route::post('/logout', [CustomerAccountController::class, 'logout'])->name('customer.logout');
     Route::get('/logout', [CustomerAccountController::class, 'logout']);
