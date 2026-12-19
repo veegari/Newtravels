@@ -19,7 +19,7 @@
 .umepata-site.is-home .desktop-nav>a:hover { color:#fff; background:rgba(255,255,255,.14); }
 .umepata-site.is-home .header-cta { background:#fff; color:var(--pt-blue)!important; border-color:#fff; }
 .umepata-site.is-home .header-cta span { color:var(--pt-blue); }
-.umepata-site .home-hero { min-height:570px; background:#164e91 url('/assets/img/hotel.jpg') center 48%/cover no-repeat; }
+.umepata-site .home-hero { min-height:570px; background:#164e91 url('https://static.cupid.travel/hotels/474897845.jpg') center 48%/cover no-repeat; }
 .umepata-site .home-hero:before { content:""; position:absolute; inset:0; background:linear-gradient(112deg,rgba(8,24,52,.82),rgba(12,66,130,.48) 58%,rgba(8,24,52,.64)); }
 .umepata-site .hero-content { min-height:570px; display:flex; align-items:center; padding-top:100px; padding-bottom:110px; }
 .umepata-site .hero-copy { max-width:760px; padding:0; }
@@ -305,7 +305,7 @@
     margin-right:calc(50% - 50vw);
     min-height:650px;
     border-radius:0;
-    background-image:url('/assets/img/hotel.jpg')!important;
+    background-image:url('https://static.cupid.travel/hotels/474897845.jpg')!important;
     background-position:center center!important;
     background-size:cover!important;
     background-repeat:no-repeat!important;
