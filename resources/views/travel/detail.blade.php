@@ -82,7 +82,6 @@
                 @if($module === 'tours')
                     <h2>Get your tour quote</h2>
                     <p>Choose your date and party. The final price is calculated on the server using the current catalogue rate and markup.</p>
-                    @auth
                         <form class="detail-quote-form" data-quote-url="{{ route('customer.quotes.tours') }}">
                             @csrf
                             <input type="hidden" name="tour_id" value="{{ $item->id }}">
@@ -98,9 +97,9 @@
                             <input type="hidden" name="quote" value="">
                             <h3>Contact details</h3>
                             <div class="detail-form-grid">
-                                <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
-                                <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
-                                <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                <label>First name<input name="contact[first_name]" value="{{ (auth()->user()?->first_name ?? '') }}" maxlength="50" required></label>
+                                <label>Last name<input name="contact[last_name]" value="{{ (auth()->user()?->last_name ?? '') }}" maxlength="50" required></label>
+                                <label>Email<input type="email" name="contact[email]" value="{{ (auth()->user()?->email ?? '') }}" maxlength="225" required></label>
                                 <label>Country<input name="contact[country]" maxlength="100" required></label>
                                 <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
                                 <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
@@ -112,13 +111,9 @@
                             <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
                             <button type="submit" class="results-primary">Review booking</button>
                         </form>
-                    @else
-                        <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
-                    @endauth
                 @elseif($module === 'cars')
                     <h2>Get your car quote</h2>
                     <p>Choose pickup and return dates and passenger count. The catalogue has a fixed rate rather than a per-day rate, so the quote preserves the selected rental period without multiplying the listed price by days.</p>
-                    @auth
                         <form class="detail-quote-form" data-quote-url="{{ route('customer.quotes.cars') }}">
                             @csrf
                             <input type="hidden" name="car_id" value="{{ $item->id }}">
@@ -136,9 +131,9 @@
                             <input type="hidden" name="quote" value="">
                             <h3>Contact details</h3>
                             <div class="detail-form-grid">
-                                <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
-                                <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
-                                <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                <label>First name<input name="contact[first_name]" value="{{ (auth()->user()?->first_name ?? '') }}" maxlength="50" required></label>
+                                <label>Last name<input name="contact[last_name]" value="{{ (auth()->user()?->last_name ?? '') }}" maxlength="50" required></label>
+                                <label>Email<input type="email" name="contact[email]" value="{{ (auth()->user()?->email ?? '') }}" maxlength="225" required></label>
                                 <label>Country<input name="contact[country]" maxlength="100" required></label>
                                 <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
                                 <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
@@ -157,13 +152,9 @@
                             <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
                             <button type="submit" class="results-primary">Review booking</button>
                         </form>
-                    @else
-                        <p><a class="results-primary" href="{{ route('login') }}">Sign in to get a quote</a></p>
-                    @endauth
                 @else
                     <h2>Check room rates</h2>
                     <p>Choose your dates, room category and guest count. The final rack-rate quote and room reservation are checked on the server.</p>
-                    @auth
                         @if($item->managed_rooms->isNotEmpty())
                             <form class="detail-quote-form" data-quote-url="{{ route('customer.quotes.managed-hotels') }}">
                                 @csrf
@@ -182,9 +173,9 @@
                                 <input type="hidden" name="quote" value="">
                                 <h3>Contact details</h3>
                                 <div class="detail-form-grid">
-                                    <label>First name<input name="contact[first_name]" value="{{ auth()->user()->first_name }}" maxlength="50" required></label>
-                                    <label>Last name<input name="contact[last_name]" value="{{ auth()->user()->last_name }}" maxlength="50" required></label>
-                                    <label>Email<input type="email" name="contact[email]" value="{{ auth()->user()->email }}" maxlength="225" required></label>
+                                    <label>First name<input name="contact[first_name]" value="{{ (auth()->user()?->first_name ?? '') }}" maxlength="50" required></label>
+                                    <label>Last name<input name="contact[last_name]" value="{{ (auth()->user()?->last_name ?? '') }}" maxlength="50" required></label>
+                                    <label>Email<input type="email" name="contact[email]" value="{{ (auth()->user()?->email ?? '') }}" maxlength="225" required></label>
                                     <label>Country<input name="contact[country]" maxlength="100" required></label>
                                     <label>Phone country code<select name="contact[phone_country_code]" required><option value="">Select code</option>@foreach(DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']) as $countryOption)<option value="{{ $countryOption->id }}">{{ $countryOption->nicename }} (+{{ $countryOption->phonecode }})</option>@endforeach</select></label>
                                     <label>Phone number<input name="contact[phone]" maxlength="25" required></label>
@@ -197,9 +188,6 @@
                         @else
                             <div class="results-notice"><strong>Online room rates unavailable</strong><p>This property has no managed room categories configured for online reservations. Please contact our team before making travel arrangements.</p></div>
                         @endif
-                    @else
-                        <p><a class="results-primary" href="{{ route('login') }}">Sign in to check room rates</a></p>
-                    @endauth
                 @endif
             </aside>
         </div>
