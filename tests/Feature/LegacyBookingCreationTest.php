@@ -18,6 +18,19 @@ class LegacyBookingCreationTest extends TestCase
     {
         parent::setUp();
 
+        Schema::create('users', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('user_id')->unique();
+            $table->string('first_name')->default('');
+            $table->string('last_name')->default('');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->string('status')->default('1');
+            $table->string('user_type')->nullable();
+            $table->string('currency_id')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+
         Schema::create('countries', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('phonecode');
@@ -420,16 +433,19 @@ class LegacyBookingCreationTest extends TestCase
             ->assertJsonPath('summary.price_markup', 80);
     }
 
-    public function test_guest_cannot_request_tour_or_car_quote(): void
+    public function test_guest_can_request_tour_or_car_quote_without_an_account(): void
     {
-        $this->postJson(route('customer.quotes.tours'), [
+        $tour = $this->postJson(route('customer.quotes.tours'), [
             'tour_id' => 7, 'date' => '2027-01-10', 'adults' => 1, 'currency' => 'USD',
-        ])->assertUnauthorized();
+        ]);
+        $tour->assertOk()->assertJsonPath('summary.module', 'tours');
 
-        $this->postJson(route('customer.quotes.cars'), [
+        $car = $this->postJson(route('customer.quotes.cars'), [
             'car_id' => 8, 'from_airport' => 'ARK', 'date' => '2027-01-10', 'return_date' => '2027-01-12',
             'adults' => 1, 'currency' => 'USD',
-        ])->assertUnauthorized();
+        ]);
+        $car->assertOk()->assertJsonPath('summary.module', 'cars');
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_quote_cannot_be_replayed_for_another_customer_or_module(): void
