@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Payments;
 use App\Models\HotelBooking;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\GuestBookingIdentity;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\RedirectResponse;
 
