@@ -25,7 +25,7 @@ class StripeModuleCheckoutController extends \Illuminate\Routing\Controller
         $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
 
         $model = self::MODELS[$module];
-        $ownerId = in_array($module, ['tours', 'cars'], true) ? ($customer->id ?? $customer->user_id) : $customer->user_id;
+        $ownerId = in_array($module, ['tours', 'cars'], true) && $customer instanceof \\App\\Models\\LegacyUser ? $customer->id : $customer->user_id;
         $booking = $model::query()
             ->where('booking_ref_no', $reference)
             ->where('user_id', (string) $ownerId)
