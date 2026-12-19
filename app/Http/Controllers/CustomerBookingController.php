@@ -24,7 +24,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 {
     public function show(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
-        $customer = $this->bookingCustomer(request());\n        $booking = $bookings->findForCustomer($module, $reference, $customer);
+        $customer = $this->bookingCustomer(request());
+        $booking = $bookings->findForCustomer($module, $reference, $customer);
         Gate::authorize('view', $booking);
 
         $bookingData = $booking->booking_data ?? [];
@@ -53,6 +54,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function invoice(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
+        $customer = $this->bookingCustomer(request());
         $booking = $bookings->findForCustomer($module, $reference, $customer);
         Gate::authorize('view', $booking);
 
@@ -63,6 +65,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
     public function store(string $module, Request $request, LegacyBookingCreationService $creator): RedirectResponse
     {
+        $customer = $this->bookingCustomer($request);
 
         $rules = [
             'quote' => ['required', 'string', 'max:20000'],
@@ -132,7 +135,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteHotel(Request $request, HotelSupplierQuoteService $quotes): JsonResponse
-    {\n        $customer = $this->bookingCustomer($request);
+    {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'supplier' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
             'hotel_id' => ['required', 'string', 'max:255'],
@@ -165,7 +169,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
 
     public function quoteManagedHotel(Request $request, ManagedHotelReservationService $managed, BookingQuoteService $quotes): JsonResponse
-    {\n        $customer = $this->bookingCustomer($request);
+    {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'hotel_id' => ['required', 'integer', 'min:1'],
             'room_id' => ['required', 'integer', 'min:1'],
@@ -189,7 +194,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {\n        $customer = $this->bookingCustomer($request);
+    {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'tour_id' => ['required', 'integer', 'min:1'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -209,7 +215,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteCar(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {\n        $customer = $this->bookingCustomer($request);
+    {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'car_id' => ['required', 'integer', 'min:1'],
             'from_airport' => ['required', 'string', 'max:255'],
@@ -230,7 +237,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteFlight(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {\n        $customer = $this->bookingCustomer($request);
+    {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'flight_id' => ['required', 'integer', 'min:1'],
             'origin' => ['required', 'string', 'size:3', 'alpha'],
@@ -257,7 +265,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
     }
 
-    private function bookingCustomer(Request $request): \\App\\Models\\LegacyUser
+    private function bookingCustomer(Request $request): \App\Models\LegacyUser
     {
         return $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
     }
