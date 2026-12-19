@@ -311,7 +311,7 @@
     background-repeat:no-repeat!important;
 }
 .umepata-site .home-hero:before{
-    background:linear-gradient(105deg,rgba(8,62,39,.82) 0%,rgba(8,62,39,.48) 58%,rgba(8,62,39,.30) 100%);
+    background:linear-gradient(105deg,rgba(3,28,18,.92) 0%,rgba(8,45,30,.72) 58%,rgba(3,28,18,.58) 100%);
 }
 .umepata-site .hero-content{min-height:650px;padding-top:120px;padding-bottom:135px}
 @media(max-width:991.98px){
