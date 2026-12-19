@@ -13,7 +13,8 @@ class StripeHotelCheckoutController extends \Illuminate\Routing\Controller
 {
     public function __invoke(Request $request, string $reference): RedirectResponse
     {
-        $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);\n        $booking = HotelBooking::query()
+        $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
+        $booking = HotelBooking::query()
             ->where('booking_ref_no', $reference)
             ->where('user_id', (string) $customer->user_id)
             ->firstOrFail();
