@@ -21,7 +21,8 @@ class StripeModuleCheckoutController extends \Illuminate\Routing\Controller
 
     public function __invoke(Request $request, string $module, string $reference): RedirectResponse
     {
-        abort_unless(isset(self::MODELS[$module]), 404);\n        $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
+        abort_unless(isset(self::MODELS[$module]), 404);
+        $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
 
         $model = self::MODELS[$module];
         $booking = $model::query()
