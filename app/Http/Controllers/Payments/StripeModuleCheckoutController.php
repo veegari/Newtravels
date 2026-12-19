@@ -21,12 +21,12 @@ class StripeModuleCheckoutController extends \Illuminate\Routing\Controller
 
     public function __invoke(Request $request, string $module, string $reference): RedirectResponse
     {
-        abort_unless(isset(self::MODELS[$module]), 404);
+        abort_unless(isset(self::MODELS[$module]), 404);\n        $customer = $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
 
         $model = self::MODELS[$module];
         $booking = $model::query()
             ->where('booking_ref_no', $reference)
-            ->where('user_id', (string) Auth::user()->user_id)
+            ->where('user_id', (string) $customer->user_id)
             ->firstOrFail();
 
         $data = $this->bookingData($booking);
@@ -85,7 +85,7 @@ class StripeModuleCheckoutController extends \Illuminate\Routing\Controller
         $attempt = (int) ($data['stripe_checkout_attempts'] ?? 0) + 1;
         $bookingUrl = route('customer.bookings.show', ['module' => $module, 'reference' => $reference], true);
         $userData = $this->decodeArray($booking->user_data ?? null);
-        $email = (string) ($booking->email ?? $userData['email'] ?? Auth::user()->email ?? '');
+        $email = (string) ($booking->email ?? $userData['email'] ?? $customer->email ?? '');
         $itemName = match ($module) {
             'flights' => 'Flight booking',
             'tours' => (string) ($booking->tours_name ?: 'Tour booking'),
