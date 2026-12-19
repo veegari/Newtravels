@@ -69,17 +69,11 @@
                         <div class="detail-facts">
                             @if($item->stars)<span>{{ $item->stars }} star rating</span>@endif
                             @if($item->address)<span>{{ $item->address }}</span>@endif
-                            @if($item->hotel_phone)<span>{{ $item->hotel_phone }}</span>@endif
                         </div>
                         @if($item->amenity_names->isNotEmpty())
                             <h3>Property amenities</h3>
                             <ul class="detail-facts-list">@foreach($item->amenity_names as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
                         @endif
-                        @if($item->managed_rooms->isNotEmpty())
-                            <h3>Managed room categories</h3>
-                            <ul>@foreach($item->managed_rooms as $room)<li>{{ $room->room_name }} · {{ $room->room_quantity }} room(s) listed in inventory</li>@endforeach</ul>
-                        @endif
-                        <div class="results-notice"><strong>Availability and booking</strong><p>This property uses managed room inventory. Dates and rates must be rechecked and reserved through the dedicated inventory transaction. This page does not confirm a room or accept payment.</p></div>
                     @endif
                 </div>
             </article>
