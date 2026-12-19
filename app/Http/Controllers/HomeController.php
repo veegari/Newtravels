@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AfconCampaign;
 use App\Services\FeaturedListings;
 use Closure;
 use Illuminate\View\View;
@@ -19,7 +20,10 @@ class HomeController extends \Illuminate\Routing\Controller
             'cars' => $this->safely(fn () => FeaturedListings::cars(), collect()),
         ];
 
-        return view('welcome', compact('featured'));
+        // The Pamoja AFCON 2027 section (null when it is switched off or the tournament is over).
+        $afcon = $this->safely(fn () => AfconCampaign::current(), null);
+
+        return view('welcome', compact('featured', 'afcon'));
     }
 
     /**

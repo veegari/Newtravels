@@ -9,6 +9,7 @@
 @import "./houses.css";
 @import "./module-pages.css";
 @import "./site-footer.css";
+@import "./afcon.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";

@@ -26,6 +26,8 @@
     </section>
     </section>
 
+    @include('partials.home-afcon')
+
     @include('partials.home-featured')
 
     <section class="services-section" id="services">

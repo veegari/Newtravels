@@ -1,0 +1,130 @@
+/* Pamoja AFCON 2027 on the homepage: one green card with a countdown and a small travel pack of links. */
+.umepata-site .afcon {
+    --af-green: #083E27;
+    --af-cream: #FAF6EA;
+    --af-orange: #F38C2B;
+    --af-line: rgba(250, 246, 234, .14);
+    --af-text: rgba(250, 246, 234, .8);
+    --af-ease: cubic-bezier(.22, 1, .36, 1);
+    padding: 64px 0;
+    background: var(--af-cream);
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+.umepata-site .afcon > .site-container { width: min(1232px, calc(100% - 40px)); }
+.umepata-site .afcon *, .umepata-site .afcon *::before, .umepata-site .afcon *::after { box-sizing: border-box; }
+:where(.umepata-site .afcon) :is(h2, p, ul) { margin: 0; padding: 0; }
+:where(.umepata-site .afcon) ul { list-style: none; }
+.umepata-site .afcon a { text-decoration: none; }
+.umepata-site .afcon a:focus-visible { outline: 2px solid var(--af-orange); outline-offset: 3px; }
+
+/* ---------- THE CARD ---------- */
+.umepata-site .afcon-card {
+    position: relative; isolation: isolate; overflow: hidden;
+    border-radius: 32px; color: var(--af-cream);
+    background:
+        radial-gradient(720px 380px at 94% -12%, rgba(243, 140, 43, .3), transparent 62%),
+        linear-gradient(135deg, #083E27 0%, #0b4a30 55%, #06301e 100%);
+    box-shadow: 0 34px 64px -38px rgba(8, 62, 39, .6);
+}
+/* The centre circle of a pitch, drawn as two soft rings behind the countdown. */
+.umepata-site .afcon-ring { position: absolute; z-index: -1; border: 2px solid rgba(250, 246, 234, .08); border-radius: 50%; pointer-events: none; }
+.umepata-site .afcon-ring-one { width: 560px; height: 560px; right: -120px; top: -190px; }
+.umepata-site .afcon-ring-two { width: 330px; height: 330px; right: -5px; top: -75px; }
+
+.umepata-site .afcon-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; padding: 48px 52px 44px; }
+.umepata-site .afcon-copy { min-width: 0; }
+
+.umepata-site .afcon-badge { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; background: rgba(250, 246, 234, .1); box-shadow: inset 0 0 0 1px rgba(250, 246, 234, .18); font-size: 11px; font-weight: 800; letter-spacing: .17em; line-height: 1; }
+.umepata-site .afcon-ball { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--af-orange); color: var(--af-green); }
+.umepata-site .afcon-ball svg { width: 20px; height: 20px; }
+
+.umepata-site .afcon h2 { max-width: 14ch; margin-top: 22px; font: 800 clamp(34px, 4.6vw, 58px)/1.04 "Manrope", "DM Sans", sans-serif; letter-spacing: -.04em; color: var(--af-cream); }
+.umepata-site .afcon h2 em { color: var(--af-orange); font-style: normal; }
+.umepata-site .afcon-copy > p { max-width: 580px; margin-top: 20px; color: var(--af-text); font-size: 16.5px; line-height: 1.7; }
+
+.umepata-site .afcon-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.umepata-site .afcon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; padding: 0 26px; border-radius: 999px; font-size: 14.5px; font-weight: 700; white-space: nowrap; transition: transform .25s var(--af-ease), background-color .25s var(--af-ease), color .25s var(--af-ease), box-shadow .25s var(--af-ease); }
+.umepata-site .afcon-btn span { font-size: 17px; line-height: 1; }
+.umepata-site .afcon-btn-primary { background: var(--af-orange); color: var(--af-green); }
+.umepata-site .afcon-btn-ghost { color: var(--af-cream); box-shadow: inset 0 0 0 1px rgba(250, 246, 234, .4); }
+.umepata-site .afcon-btn:hover { transform: translateY(-2px); }
+.umepata-site .afcon-btn-primary:hover { background: #ffa044; color: var(--af-green); }
+.umepata-site .afcon-btn-ghost:hover { background: var(--af-cream); color: var(--af-green); box-shadow: none; }
+
+.umepata-site .afcon-cities { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 30px; }
+.umepata-site .afcon-cities-label { color: rgba(250, 246, 234, .66); font-size: 12.5px; font-weight: 600; }
+.umepata-site .afcon-cities ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.umepata-site .afcon-cities li { padding: 7px 14px; border-radius: 999px; background: rgba(250, 246, 234, .08); box-shadow: inset 0 0 0 1px var(--af-line); color: var(--af-cream); font-size: 13px; font-weight: 600; line-height: 1.2; }
+
+/* ---------- COUNTDOWN ---------- */
+.umepata-site .afcon-count { display: flex; flex-direction: column; align-items: center; min-width: 250px; padding: 30px 34px 26px; border-radius: 28px; background: rgba(2, 26, 15, .38); box-shadow: inset 0 0 0 1px var(--af-line); text-align: center; }
+.umepata-site .afcon-days, .umepata-site .afcon-live { color: var(--af-cream); font: 800 92px/1 "Manrope", "DM Sans", sans-serif; letter-spacing: -.05em; }
+.umepata-site .afcon-live { font-size: 52px; line-height: 1.1; letter-spacing: -.035em; color: var(--af-orange); }
+.umepata-site .afcon-count-label { margin-top: 10px; color: var(--af-orange); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.umepata-site .afcon-count-date { display: block; width: 100%; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--af-line); color: var(--af-cream); font-size: 16px; font-weight: 700; }
+.umepata-site .afcon-count-date small { display: block; margin-bottom: 4px; color: rgba(250, 246, 234, .64); font-size: 12px; font-weight: 600; }
+
+/* ---------- THE TRAVEL PACK ---------- */
+.umepata-site .afcon-pack { padding: 30px 52px 24px; border-top: 1px solid var(--af-line); background: rgba(2, 26, 15, .22); }
+.umepata-site .afcon-pack-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 20px; }
+.umepata-site .afcon-kicker { color: var(--af-orange); font-size: 11px; font-weight: 800; letter-spacing: .17em; line-height: 1; }
+.umepata-site .afcon-pack-head p { color: var(--af-text); font-size: 15px; }
+.umepata-site .afcon-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.umepata-site .afcon-item { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; padding: 22px; border-radius: 22px; background: rgba(250, 246, 234, .07); box-shadow: inset 0 0 0 1px var(--af-line); color: var(--af-cream); transition: transform .3s var(--af-ease), background-color .3s var(--af-ease), color .3s var(--af-ease); }
+.umepata-site .afcon-item-icon { display: grid; flex: 0 0 auto; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: rgba(250, 246, 234, .12); color: var(--af-orange); transition: background-color .3s var(--af-ease), color .3s var(--af-ease); }
+.umepata-site .afcon-item-icon svg { width: 22px; height: 22px; }
+.umepata-site .afcon-item-body { flex: 1 1 auto; min-width: 0; }
+.umepata-site .afcon-item-body strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.umepata-site .afcon-item-body small { display: block; margin-top: 6px; color: var(--af-text); font-size: 13.5px; line-height: 1.55; transition: color .3s var(--af-ease); }
+.umepata-site .afcon-item-go { color: var(--af-orange); font-size: 20px; line-height: 1; transition: transform .3s var(--af-ease); }
+.umepata-site .afcon-item:hover { transform: translateY(-4px); background: var(--af-cream); color: var(--af-green); }
+.umepata-site .afcon-item:hover .afcon-item-icon { background: var(--af-green); color: var(--af-cream); }
+.umepata-site .afcon-item:hover .afcon-item-body small { color: #4b5a52; }
+.umepata-site .afcon-item:hover .afcon-item-go { transform: translateX(4px); }
+.umepata-site .afcon-note { max-width: 880px; margin-top: 22px; color: rgba(250, 246, 234, .6); font-size: 12.5px; line-height: 1.6; }
+
+/* ---------- TABLET ---------- */
+@media (max-width: 1099px) {
+    .umepata-site .afcon { padding: 52px 0; }
+    .umepata-site .afcon-top { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 36px 36px; }
+    .umepata-site .afcon h2 { max-width: none; }
+    .umepata-site .afcon-count { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 22px; width: 100%; min-width: 0; padding: 22px 28px; text-align: left; }
+    .umepata-site .afcon-days { font-size: 72px; }
+    .umepata-site .afcon-live { font-size: 44px; }
+    .umepata-site .afcon-count-label { margin-top: 0; }
+    .umepata-site .afcon-count-date { width: auto; margin: 0 0 0 auto; padding: 0 0 0 22px; border-top: 0; border-left: 1px solid var(--af-line); text-align: left; }
+    .umepata-site .afcon-pack { padding: 28px 36px 22px; }
+    .umepata-site .afcon-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- PHONE ---------- */
+@media (max-width: 767px) {
+    .umepata-site .afcon { padding: 38px 0; }
+    .umepata-site .afcon > .site-container { width: calc(100% - 28px); }
+    .umepata-site .afcon-card { border-radius: 26px; }
+    .umepata-site .afcon-ring-one { width: 360px; height: 360px; right: -150px; top: -150px; }
+    .umepata-site .afcon-ring-two { display: none; }
+    .umepata-site .afcon-top { gap: 26px; padding: 28px 20px 26px; }
+    .umepata-site .afcon-badge { font-size: 10px; letter-spacing: .14em; }
+    .umepata-site .afcon h2 { margin-top: 18px; font-size: clamp(32px, 10vw, 42px); }
+    .umepata-site .afcon-copy > p { margin-top: 16px; font-size: 15px; }
+    .umepata-site .afcon-actions { flex-direction: column; margin-top: 22px; }
+    .umepata-site .afcon-btn { width: 100%; }
+    .umepata-site .afcon-cities { margin-top: 24px; }
+    .umepata-site .afcon-count { padding: 18px 20px; gap: 2px 16px; }
+    .umepata-site .afcon-days { font-size: 58px; }
+    .umepata-site .afcon-live { font-size: 36px; }
+    .umepata-site .afcon-count-label { font-size: 12px; }
+    .umepata-site .afcon-count-date { flex: 1 0 100%; margin: 10px 0 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--af-line); font-size: 15px; }
+    .umepata-site .afcon-pack { padding: 24px 20px 20px; }
+    .umepata-site .afcon-items { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    /* On a phone each item is one row: icon, words, arrow. */
+    .umepata-site .afcon-item { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px 14px 14px; border-radius: 18px; }
+    .umepata-site .afcon-item-icon { width: 42px; height: 42px; border-radius: 13px; }
+    .umepata-site .afcon-item-body small { margin-top: 3px; font-size: 13px; line-height: 1.45; }
+    .umepata-site .afcon-item:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .afcon *, .umepata-site .afcon *::before { transition: none !important; }
+}
