@@ -53,7 +53,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function invoice(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
-        $booking = $bookings->findForCustomer($module, $reference, Auth::user());
+        $booking = $bookings->findForCustomer($module, $reference, $customer);
         Gate::authorize('view', $booking);
 
         return view('customer.bookings.invoice', [
@@ -63,7 +63,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
     public function store(string $module, Request $request, LegacyBookingCreationService $creator): RedirectResponse
     {
-        Gate::authorize('viewAny', FlightBooking::class);
 
         $rules = [
             'quote' => ['required', 'string', 'max:20000'],
@@ -102,7 +101,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             $booking = $creator->create(
                 $module,
                 $validated['quote'],
-                Auth::user(),
+                $customer,
                 $validated['contact'] ?? [],
                 $validated['guests'],
                 $validated['booking_details'] ?? [],
@@ -123,7 +122,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $cancellations->request($module, $reference, $bookings->ownerIdFor($module, Auth::user()), $validated['reason']);
+            $cancellations->request($module, $reference, $bookings->ownerIdFor($module, $customer), $validated['reason']);
             $notifier->send($module, $reference, 'Cancellation request received', 'We have received your cancellation request. Your booking remains active until the cancellation is reviewed and confirmed.');
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(['cancellation' => $exception->getMessage()]);
@@ -134,7 +133,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function quoteHotel(Request $request, HotelSupplierQuoteService $quotes): JsonResponse
     {\n        $customer = $this->bookingCustomer($request);
-        Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'supplier' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
             'hotel_id' => ['required', 'string', 'max:255'],
@@ -157,7 +155,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         $validated['nationality'] = strtoupper($validated['nationality']);
 
         try {
-            $result = $quotes->quote(Auth::user(), $validated);
+            $result = $quotes->quote($customer, $validated);
         } catch (InvalidArgumentException|LogicException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
@@ -168,7 +166,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function quoteManagedHotel(Request $request, ManagedHotelReservationService $managed, BookingQuoteService $quotes): JsonResponse
     {\n        $customer = $this->bookingCustomer($request);
-        Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'hotel_id' => ['required', 'integer', 'min:1'],
             'room_id' => ['required', 'integer', 'min:1'],
@@ -183,7 +180,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         $validated['nationality'] = strtoupper($validated['nationality'] ?? '');
 
         try {
-            $result = $managed->quote(Auth::user(), $validated, $quotes);
+            $result = $managed->quote($customer, $validated, $quotes);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
@@ -193,7 +190,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
     {\n        $customer = $this->bookingCustomer($request);
-        Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'tour_id' => ['required', 'integer', 'min:1'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -204,7 +200,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $result = $quotes->quoteTour(Auth::user(), $validated);
+            $result = $quotes->quoteTour($customer, $validated);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
@@ -214,7 +210,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function quoteCar(Request $request, LegacyManualQuoteService $quotes): JsonResponse
     {\n        $customer = $this->bookingCustomer($request);
-        Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'car_id' => ['required', 'integer', 'min:1'],
             'from_airport' => ['required', 'string', 'max:255'],
@@ -226,7 +221,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $result = $quotes->quoteCar(Auth::user(), $validated);
+            $result = $quotes->quoteCar($customer, $validated);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
@@ -236,7 +231,6 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function quoteFlight(Request $request, LegacyManualQuoteService $quotes): JsonResponse
     {\n        $customer = $this->bookingCustomer($request);
-        Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'flight_id' => ['required', 'integer', 'min:1'],
             'origin' => ['required', 'string', 'size:3', 'alpha'],
@@ -255,7 +249,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         $validated['origin'] = strtoupper($validated['origin']);
         $validated['destination'] = strtoupper($validated['destination']);
         try {
-            $result = $quotes->quoteFlight(Auth::user(), $validated);
+            $result = $quotes->quoteFlight($customer, $validated);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
@@ -263,4 +257,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         return response()->json(['quote' => $result['quote_token'], 'summary' => $result['quote']]);
     }
 
+    private function bookingCustomer(Request $request): \\App\\Models\\LegacyUser
+    {
+        return $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
+    }
 }
