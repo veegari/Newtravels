@@ -1,0 +1,82 @@
+/* Hotel page: room categories with photos and rack rates, the policy notes and the enquiry box.
+   Every rule starts with .umepata-site .hrc so it cannot leak into other pages. */
+
+:where(.umepata-site .hrc, .umepata-site .hrc-enquiry) :is(h2, h3, h4, p, ul, dl, dd, table) { margin: 0; padding: 0; }
+:where(.umepata-site .hrc) ul { list-style: none; }
+
+.umepata-site .hrc { margin-top: 40px; color: #12243a; }
+.umepata-site .hrc h2 { font: 800 28px/1.15 "Manrope", "DM Sans", sans-serif; letter-spacing: -.02em; color: #083e27; }
+.umepata-site .hrc-lead { margin-top: 8px; font-size: 16px; line-height: 1.55; color: #5b6b7e; max-width: 62ch; }
+
+.umepata-site .hrc-list { display: grid; gap: 22px; margin-top: 22px; }
+.umepata-site .hrc-card { border: 1px solid #e3e8ef; border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); }
+
+.umepata-site .hrc-photos { display: grid; gap: 4px; height: 300px; background: #faf6ea; }
+.umepata-site .hrc-photos img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.umepata-site .hrc-photos-2 { grid-template-columns: 1fr 1fr; }
+.umepata-site .hrc-photos-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.umepata-site .hrc-photos-4 { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, 1fr); }
+.umepata-site .hrc-photos-3 img:first-child { grid-row: 1 / span 2; }
+.umepata-site .hrc-photos-4 img:first-child { grid-row: 1 / span 3; }
+
+.umepata-site .hrc-body { padding: 22px 24px 8px; }
+.umepata-site .hrc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.umepata-site .hrc-head h3 { font: 800 21px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
+.umepata-site .hrc-units { padding: 4px 12px; border-radius: 999px; background: #faf6ea; border: 1px solid #efe6cf; font-size: 13px; font-weight: 700; color: #083e27; }
+.umepata-site .hrc-summary { margin-top: 8px; font-size: 15px; line-height: 1.55; color: #3f5167; }
+.umepata-site .hrc-note { margin-top: 6px; font-size: 14px; font-weight: 600; color: #a85a0b; }
+
+.umepata-site .hrc-seasons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.umepata-site .hrc-seasons > div { padding: 8px 12px; border-radius: 12px; background: #faf6ea; border: 1px solid #efe6cf; min-width: 0; }
+.umepata-site .hrc-seasons dt { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #083e27; }
+.umepata-site .hrc-seasons dd { margin-top: 2px; font-size: 13px; line-height: 1.4; color: #5b6b7e; }
+
+.umepata-site .hrc-board { margin-top: 14px; border-top: 1px solid #e7eaf0; }
+.umepata-site .hrc-board summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; font-size: 15px; font-weight: 800; color: #083e27; cursor: pointer; list-style: none; }
+.umepata-site .hrc-board summary::-webkit-details-marker { display: none; }
+.umepata-site .hrc-board summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid #f38c2b; border-bottom: 2px solid #f38c2b; transform: rotate(45deg); transition: transform .2s ease; margin-right: 4px; flex: none; }
+.umepata-site .hrc-board[open] summary::after { transform: rotate(-135deg); }
+.umepata-site .hrc-board summary:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; border-radius: 6px; }
+
+.umepata-site .hrc-scroll { overflow-x: auto; margin: 0 -4px 14px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
+.umepata-site .hrc-table { width: 100%; min-width: 420px; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+.umepata-site .hrc-table thead th { padding: 8px 12px; text-align: right; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5b6b7e; border-bottom: 2px solid #083e27; white-space: nowrap; }
+.umepata-site .hrc-table thead th:first-child { text-align: left; }
+.umepata-site .hrc-table tbody th { padding: 10px 12px; text-align: left; font-weight: 600; color: #12243a; border-bottom: 1px solid #eef1f5; }
+.umepata-site .hrc-table td { padding: 10px 12px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: #083e27; border-bottom: 1px solid #eef1f5; white-space: nowrap; }
+.umepata-site .hrc-table td span { font-weight: 400; color: #9aa6b4; }
+.umepata-site .hrc-table tbody tr:hover > * { background: #faf6ea; }
+.umepata-site .hrc-table tbody tr:last-child > * { border-bottom: 0; }
+
+.umepata-site .hrc-footnote { margin-top: 22px; padding: 14px 18px; border-radius: 14px; border-left: 4px solid #f38c2b; background: #faf6ea; font-size: 14px; line-height: 1.6; color: #3f5167; }
+
+.umepata-site .hrc-subtitle { margin-top: 32px; font: 800 20px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
+.umepata-site .hrc-notes { display: grid; gap: 10px; margin-top: 14px; }
+.umepata-site .hrc-notes li { position: relative; padding-left: 20px; font-size: 15px; line-height: 1.6; color: #3f5167; }
+.umepata-site .hrc-notes li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: #f38c2b; }
+.umepata-site .hrc-notes strong { color: #083e27; }
+
+.umepata-site .hrc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Enquiry box in the sidebar. */
+.umepata-site .hrc-enquiry h2 { font: 800 22px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
+.umepata-site .hrc-enquiry p { margin-top: 10px; font-size: 15px; line-height: 1.55; color: #3f5167; }
+.umepata-site .hrc-enquiry .hrc-fine { font-size: 13px; color: #6b7a8c; }
+.umepata-site .hrc-jump { display: inline-block; margin-top: 12px; font-weight: 700; color: #a85a0b; text-decoration: underline; text-underline-offset: 3px; }
+.umepata-site .hrc-contact { display: grid; gap: 10px; margin-top: 16px; }
+.umepata-site .hrc-call, .umepata-site .hrc-mail { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 18px; border-radius: 999px; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.umepata-site .hrc-call { background: #083e27; color: #faf6ea; }
+.umepata-site .hrc-mail { background: #fff; color: #083e27; border: 2px solid #083e27; }
+.umepata-site .hrc-call:focus-visible, .umepata-site .hrc-mail:focus-visible, .umepata-site .hrc-jump:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; }
+
+@media (max-width: 640px) {
+    .umepata-site .hrc h2 { font-size: 24px; }
+    .umepata-site .hrc-photos { height: 220px; }
+    .umepata-site .hrc-body { padding: 18px 16px 6px; }
+    .umepata-site .hrc-table { min-width: 0; font-size: 14px; }
+    .umepata-site .hrc-table thead th, .umepata-site .hrc-table tbody th, .umepata-site .hrc-table td { padding: 9px 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .hrc-board summary::after { transition: none; }
+}

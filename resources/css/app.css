@@ -10,6 +10,7 @@
 @import "./module-pages.css";
 @import "./site-footer.css";
 @import "./afcon.css";
+@import "./hotel-rooms.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";

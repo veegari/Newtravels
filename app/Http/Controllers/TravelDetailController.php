@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\HotelRoomCategories;
 use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,7 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             'currency' => DB::table('currencies')->where('status', '1')->where('default', '1')->value('name') ?? 'USD',
             'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
             'selectedLanguage' => strtolower((string) request()->query('lang', '')),
+            'contact' => HouseCatalogue::contact(),
         ]);
     }
 
@@ -121,6 +123,9 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             ->where('hotels_settings.setting_type', 'rooms_type')
             ->select('hotels_rooms.id', 'hotels_rooms.room_quantity', 'hotels_settings.name as room_name')
             ->get();
+
+        // Hotels that publish a rate sheet show their room categories, photos and rack rates.
+        $hotel->room_categories = HotelRoomCategories::forHotel($id);
 
         return $hotel;
     }

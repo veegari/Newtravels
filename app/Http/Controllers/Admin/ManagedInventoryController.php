@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\HotelRoomCategories;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,6 +80,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['rentalsReady'] = VacationRentalCatalogue::ready();
             $data['rental'] = VacationRentalCatalogue::details($id);
             $data['kinds'] = VacationRentalCatalogue::KINDS;
+            $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
         } elseif ($module === 'tours') {
             $data['types'] = DB::table('tours_types')->orderBy('name')->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');

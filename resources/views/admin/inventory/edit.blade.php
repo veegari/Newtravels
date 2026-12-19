@@ -80,7 +80,7 @@
         <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary px-4" type="submit">Save changes</button></div>
     </form>
 
-    @if($module === 'hotels' && empty($rental))
+    @if($module === 'hotels' && empty($rental) && ($roomCategories ?? collect())->isEmpty())
         <section class="card-panel p-3 p-lg-4 mt-4">
             <h2 class="h5 fw-bold">Managed room inventory</h2><p class="small muted">Only room categories explicitly marked as managed inventory appear here. Existing PHPTravel room records remain untouched.</p>
             @forelse($rooms as $room)
@@ -174,6 +174,10 @@
 
     @if($module === 'hotels' && ($rentalsReady ?? false))
         @include('admin.inventory.partials.vacation-rental')
+    @endif
+
+    @if($module === 'hotels' && ! empty($roomCategories) && $roomCategories->isNotEmpty())
+        @include('admin.inventory.partials.room-category-photos')
     @endif
 
     @if($module === 'hotels')

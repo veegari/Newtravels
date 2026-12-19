@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HouseAdminController;
+use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
 use App\Http\Controllers\ModulePageController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
@@ -76,6 +77,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/tours/{tourId}/itinerary', [ManagedInventoryController::class, 'storeItinerary'])->whereNumber('tourId')->name('inventory.tours.itinerary.store');
     Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
+    Route::post('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images', [HotelRoomCategoryAdminController::class, 'storeImages'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.images.store');
+    Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images/{imageId}', [HotelRoomCategoryAdminController::class, 'destroyImage'])->whereNumber('hotelId')->whereNumber('categoryId')->whereNumber('imageId')->name('inventory.room-categories.images.destroy');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');

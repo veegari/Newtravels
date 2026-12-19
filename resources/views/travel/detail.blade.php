@@ -10,7 +10,7 @@
             <a href="{{ url()->previous() }}" class="results-back">← Back to results</a>
             <span class="eyebrow eyebrow-dark">{{ strtoupper($module === 'cars' ? 'CAR RENTAL' : rtrim($module, 's')) }}</span>
             <h1>{{ $item->name }}</h1>
-            <p>{{ $module === 'hotels' ? trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') : ($item->location ?? $item->car_city ?? '') }}</p>
+            <p>{{ $module === 'hotels' ? (trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') ?: ($item->location ?? '')) : ($item->location ?? $item->car_city ?? '') }}</p>
             @if($languages->isNotEmpty())
                 <form method="GET" class="d-flex align-items-center gap-2 mt-3" style="max-width:260px">
                     <label for="detail-language" class="small mb-0">Language</label>
@@ -73,6 +73,9 @@
                         @if($item->amenity_names->isNotEmpty())
                             <h3>Property amenities</h3>
                             <ul class="detail-facts-list">@foreach($item->amenity_names as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
+                        @endif
+                        @if($item->room_categories->isNotEmpty())
+                            @include('travel.partials.hotel-room-categories', ['categories' => $item->room_categories])
                         @endif
                     @endif
                 </div>
@@ -152,6 +155,8 @@
                             <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
                             <button type="submit" class="results-primary">Review booking</button>
                         </form>
+                @elseif($item->room_categories->isNotEmpty() && $item->managed_rooms->isEmpty())
+                    @include('travel.partials.hotel-enquiry')
                 @else
                     <h2>Check room rates</h2>
                     <p>Choose your dates, room category and guest count. The final rack-rate quote and room reservation are checked on the server.</p>
