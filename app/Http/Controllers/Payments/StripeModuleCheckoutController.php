@@ -8,7 +8,7 @@ use App\Models\TourBooking;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\GuestBookingIdentity;
 use Illuminate\Support\Facades\Http;
 
 class StripeModuleCheckoutController extends \Illuminate\Routing\Controller
