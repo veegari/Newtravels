@@ -1,0 +1,38 @@
+name: Install Laravel Cloud S3 filesystem adapter
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/install-s3-adapter.yml
+
+permissions:
+  contents: write
+
+jobs:
+  install-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+
+      - name: Resolve and install the S3 Flysystem adapter
+        run: composer require league/flysystem-aws-s3-v3 --no-interaction --prefer-dist
+
+      - name: Commit Composer manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.json composer.lock
+          git commit -m "Install S3 filesystem adapter for Laravel Cloud"
+          git push
