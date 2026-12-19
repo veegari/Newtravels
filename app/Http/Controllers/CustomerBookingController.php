@@ -24,7 +24,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 {
     public function show(string $module, string $reference, LegacyBookingRepository $bookings): View
     {
-        $booking = $bookings->findForCustomer($module, $reference, Auth::user());
+        $customer = $this->bookingCustomer(request());\n        $booking = $bookings->findForCustomer($module, $reference, $customer);
         Gate::authorize('view', $booking);
 
         $bookingData = $booking->booking_data ?? [];
@@ -133,7 +133,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteHotel(Request $request, HotelSupplierQuoteService $quotes): JsonResponse
-    {
+    {\n        $customer = $this->bookingCustomer($request);
         Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'supplier' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
@@ -167,7 +167,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
 
     public function quoteManagedHotel(Request $request, ManagedHotelReservationService $managed, BookingQuoteService $quotes): JsonResponse
-    {
+    {\n        $customer = $this->bookingCustomer($request);
         Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'hotel_id' => ['required', 'integer', 'min:1'],
@@ -192,7 +192,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteTour(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {
+    {\n        $customer = $this->bookingCustomer($request);
         Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'tour_id' => ['required', 'integer', 'min:1'],
@@ -213,7 +213,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteCar(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {
+    {\n        $customer = $this->bookingCustomer($request);
         Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'car_id' => ['required', 'integer', 'min:1'],
@@ -235,7 +235,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
     public function quoteFlight(Request $request, LegacyManualQuoteService $quotes): JsonResponse
-    {
+    {\n        $customer = $this->bookingCustomer($request);
         Gate::authorize('viewAny', FlightBooking::class);
         $validated = $request->validate([
             'flight_id' => ['required', 'integer', 'min:1'],
