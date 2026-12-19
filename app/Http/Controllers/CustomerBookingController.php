@@ -10,7 +10,7 @@ use App\Services\LegacyBookingCreationService;
 use App\Services\LegacyManualQuoteService;
 use App\Services\ManagedHotelReservationService;
 use App\Services\BookingQuoteService;
-use Illuminate\Support\Facades\Auth;
+use App\Services\GuestBookingIdentity;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -120,6 +120,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, LegacyBookingRepository $bookings, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
+        $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
