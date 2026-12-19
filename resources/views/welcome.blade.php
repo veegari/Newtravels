@@ -26,8 +26,8 @@
     </section>
     </section>
 
-    @include('partials.home-afcon')
-
     @include('partials.home-featured')
+
+    @include('partials.home-afcon')
 </main>
 @endsection
