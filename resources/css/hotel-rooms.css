@@ -10,9 +10,9 @@
 .umepata-site .hrc-closed { margin-top: 14px; padding: 12px 16px; border-radius: 14px; border-left: 4px solid #f38c2b; background: #faf6ea; font-size: 15px; font-weight: 600; line-height: 1.5; color: #3f5167; }
 
 .umepata-site .hrc-list { display: grid; gap: 22px; margin-top: 22px; }
-.umepata-site .hrc-card { border: 1px solid #e3e8ef; border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); }
+.umepata-site .hrc-card { border: 1px solid #e3e8ef; border-radius: 20px; background: #fff; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); }
 
-.umepata-site .hrc-photos { display: grid; gap: 4px; height: 300px; background: #faf6ea; }
+.umepata-site .hrc-photos { display: grid; gap: 4px; height: 300px; background: #faf6ea; border-radius: 19px 19px 0 0; overflow: hidden; }
 .umepata-site .hrc-photos img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .umepata-site .hrc-photos-2 { grid-template-columns: 1fr 1fr; }
 .umepata-site .hrc-photos-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -20,7 +20,7 @@
 .umepata-site .hrc-photos-3 img:first-child { grid-row: 1 / span 2; }
 .umepata-site .hrc-photos-4 img:first-child { grid-row: 1 / span 3; }
 
-.umepata-site .hrc-body { padding: 22px 24px 8px; }
+.umepata-site .hrc-body { position: relative; padding: 22px 24px 8px; }
 .umepata-site .hrc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .umepata-site .hrc-head h3 { font: 800 21px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
 .umepata-site .hrc-summary { margin-top: 8px; font-size: 15px; line-height: 1.55; color: #3f5167; }
@@ -36,6 +36,14 @@
 .umepata-site .hrc-table tbody th { padding: 10px 12px; text-align: left; font-weight: 600; color: #12243a; border-bottom: 1px solid #eef1f5; }
 .umepata-site .hrc-table td { padding: 10px 12px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: #083e27; border-bottom: 1px solid #eef1f5; white-space: nowrap; }
 .umepata-site .hrc-table td span { font-weight: 400; color: #9aa6b4; }
+.umepata-site .hrc-table tbody th, .umepata-site .hrc-table td { vertical-align: top; }
+/* The booking request panel floats over the rows below the Book button, so opening it does not stretch the row or push its neighbours around. */
+.umepata-site .hrc-booking-panel { position: absolute; z-index: 20; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); min-width: 0; max-width: none; box-sizing: border-box; text-align: left; white-space: normal; font-size: 14px; font-weight: 400; line-height: 1.4; color: #12243a; box-shadow: 0 18px 44px rgba(8, 62, 39, .24); }
+.umepata-site .hrc-booking-panel[hidden] { display: none; }
+/* Stepper and Book sit on ordinary lines (not a centred flex box) so the floating panel opens just under them. */
+.umepata-site .hrc-request-form { display: block; margin-top: 8px; white-space: normal; }
+.umepata-site .hrc-request-form .hrc-stepper { display: inline-flex; vertical-align: middle; margin: 0 4px 6px 0; }
+.umepata-site .hrc-request-form .hrc-book-button { vertical-align: middle; margin: 0 0 6px; }
 .umepata-site .hrc-table tbody tr:hover > * { background: #faf6ea; }
 .umepata-site .hrc-table tbody tr:last-child > * { border-bottom: 0; }
 
@@ -69,4 +77,8 @@
     .umepata-site .hrc-table thead th:first-child { width: 46%; }
     .umepata-site .hrc-table tbody th { font-size: 13.5px; line-height: 1.35; }
     .umepata-site .hrc-table td { font-size: 14px; }
+    .umepata-site .hrc-booking-panel { width: calc(100% - 16px); }
+    .umepata-site .hrc-request-form .hrc-stepper button { padding: 4px 6px; font-size: 16px; }
+    .umepata-site .hrc-request-form .hrc-stepper output { min-width: 18px; font-size: 13px; }
+    .umepata-site .hrc-request-form .hrc-book-button { padding: 6px 10px; font-size: 13px; }
 }

@@ -104,6 +104,17 @@ class HotelRoomCategoriesTest extends TestCase
             $table->integer('amenity_id');
             $table->primary(['hotel_id', 'amenity_id']);
         });
+        // The rates section lists phone codes for the booking request form.
+        Schema::create('countries', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->string('nicename');
+            $table->string('phonecode')->nullable();
+            $table->string('country_status')->default('1');
+        });
+        DB::table('countries')->insert([
+            ['id' => 1, 'nicename' => 'Tanzania', 'phonecode' => '255'],
+            ['id' => 2, 'nicename' => 'Kenya', 'phonecode' => '254'],
+        ]);
         Schema::create('hotels_images', function (Blueprint $table): void {
             $table->integer('id')->primary();
             $table->string('img');
@@ -304,7 +315,7 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertSee('Half Board')
             ->assertSee('B&amp;B and dinner', false)
             ->assertSee('Triple (2 adults + 1 child 5-11 yrs)')
-            ->assertSee('>368<', false)
+            ->assertSee('<strong>368 USD</strong>', false)
             ->assertSee('Good to know')
             ->assertSee('11 April to 31 May')
             ->assertSee('<h3 class="hrc-subtitle">Cancellation</h3>', false)
@@ -347,9 +358,9 @@ class HotelRoomCategoriesTest extends TestCase
         ] as $date => [$garden, $beachfront, $otherSeasons]) {
             $this->travelTo(Carbon::parse($date, 'Africa/Dar_es_Salaam'));
             $page = $this->get('/details/hotels/'.$id)->assertOk();
-            $page->assertSee('>'.$garden.'<', false)->assertSee('>'.$beachfront.'<', false);
+            $page->assertSee('<strong>'.$garden.' USD</strong>', false)->assertSee('<strong>'.$beachfront.' USD</strong>', false);
             foreach ($otherSeasons as $other) {
-                $page->assertDontSee('>'.$other.'<', false);
+                $page->assertDontSee('<strong>'.$other.' USD</strong>', false);
             }
         }
     }
@@ -361,9 +372,9 @@ class HotelRoomCategoriesTest extends TestCase
 
         $this->get('/details/hotels/'.$id)->assertOk()
             ->assertSee('The hotel is closed until 1 June. These are the rates from that day.')
-            ->assertSee('>292<', false)
-            ->assertDontSee('>333<', false)
-            ->assertDontSee('>263<', false);
+            ->assertSee('<strong>292 USD</strong>', false)
+            ->assertDontSee('<strong>333 USD</strong>', false)
+            ->assertDontSee('<strong>263 USD</strong>', false);
 
         $this->travelTo(Carbon::parse('2027-06-01 08:00', 'Africa/Dar_es_Salaam'));
         $this->get('/details/hotels/'.$id)->assertOk()->assertDontSee('The hotel is closed');
@@ -426,6 +437,37 @@ class HotelRoomCategoriesTest extends TestCase
         $this->assertSame(735.0, $rows['Triple (1 adult + 2 children 5-11 yrs)']['amounts'][1]);
     }
 
+    public function test_each_occupancy_shows_guest_icons_and_the_ages_of_children(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $page->assertSee('class="hrc-people" role="img" aria-label="1 adult"', false)
+            ->assertSee('aria-label="2 adults"', false)
+            ->assertSee('aria-label="2 adults, 1 child"', false)
+            ->assertSee('aria-label="1 adult, 2 children"', false)
+            ->assertSee('<small class="hrc-child-ages">5–11 yrs</small>', false)
+            ->assertSee('hrc-person hrc-adult', false)
+            ->assertSee('hrc-person hrc-child', false);
+    }
+
+    public function test_the_booking_request_form_with_its_styles_and_script_reaches_the_page(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $page->assertSee('action="'.route('customer.bookings.room-categories.store').'"', false)
+            ->assertSee('name="hotel_id" value="'.$id.'"', false)
+            ->assertSee('Tanzania (+255)')
+            ->assertSee('Kenya (+254)')
+            ->assertSee('This is a booking request, not an instant confirmation.')
+            // The storefront layout only prints the "head" and "scripts" stacks.
+            ->assertSee('.hrc-request-form{', false)
+            ->assertSee("document.querySelectorAll('.hrc-request-form')", false);
+    }
+
     public function test_trade_rates_and_the_hotels_own_phone_numbers_never_appear(): void
     {
         $id = $this->installPongwe();
@@ -433,7 +475,7 @@ class HotelRoomCategoriesTest extends TestCase
         $page = $this->get('/details/hotels/'.$id)->assertOk();
         $page->assertDontSee('trade rate', false)->assertDontSee('Special Trade', false)->assertDontSee('+255 773', false);
         // 294 is the Beachfront Peak Bed & Breakfast price on the trade sheet; the public rack rate is 368.
-        $page->assertDontSee('>294<', false);
+        $page->assertDontSee('<strong>294 USD</strong>', false);
     }
 
     public function test_photos_appear_in_their_category_and_a_category_without_photos_still_works(): void
@@ -491,16 +533,6 @@ class HotelRoomCategoriesTest extends TestCase
         $this->get('/hotels')->assertOk()->assertSee('From USD 292');
     }
 
-    public function test_category_photo_urls_are_generated_by_the_public_storage_disk(): void
-    {
-        Storage::fake('public');
-        $path = 'inventory/hotels/32/rooms/6/room.jpg';
-        Storage::disk('public')->put($path, 'image');
-
-        $this->assertSame(Storage::disk('public')->url($path), HotelRoomCategories::imageUrl($path));
-        $this->assertSame('https://images.example.test/room.jpg', HotelRoomCategories::imageUrl('https://images.example.test/room.jpg'));
-    }
-
     public function test_staff_add_and_remove_category_photos(): void
     {
         Storage::fake('public');
@@ -540,5 +572,15 @@ class HotelRoomCategoriesTest extends TestCase
         $this->post($url, ['images' => [UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')]])->assertSessionHasErrors('images.0');
         $this->post(route('admin.inventory.room-categories.images.store', [$id + 50, $category]), ['images' => [$this->png('a.png')]])->assertNotFound();
         $this->assertSame(0, DB::table('hotel_room_category_images')->count());
+    }
+
+    public function test_category_photo_urls_are_generated_by_the_public_storage_disk(): void
+    {
+        Storage::fake('public');
+        $path = 'inventory/hotels/32/rooms/6/room.jpg';
+        Storage::disk('public')->put($path, 'image');
+
+        $this->assertSame(Storage::disk('public')->url($path), HotelRoomCategories::imageUrl($path));
+        $this->assertSame('https://images.example.test/room.jpg', HotelRoomCategories::imageUrl('https://images.example.test/room.jpg'));
     }
 }
