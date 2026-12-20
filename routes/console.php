@@ -122,8 +122,8 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
 
 
 Artisan::command('storage:migrate-public-images {--run : Copy files instead of showing a dry-run report}', function () {
-    $source = \\Illuminate\\Support\\Facades\\Storage::disk('public_local');
-    $target = \\Illuminate\\Support\\Facades\\Storage::disk('public');
+    $source = \Illuminate\\Support\\Facades\\Storage::disk('public_local');
+    $target = \Illuminate\\Support\\Facades\\Storage::disk('public');
 
     if (config('filesystems.disks.public.driver') !== 's3') {
         $this->error('The public disk is not configured as a Laravel Cloud/S3 bucket. Attach the bucket using the disk name "public", then redeploy.');
@@ -166,7 +166,7 @@ Artisan::command('storage:migrate-public-images {--run : Copy files instead of s
                 $failed++;
                 $this->error('Could not write: '.$path);
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $failed++;
             $this->error('Failed: '.$path.' — '.$exception->getMessage());
         } finally {
