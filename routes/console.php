@@ -119,3 +119,70 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
 
     return 0;
 })->purpose('Inspect the legacy MySQL schema without reading or changing application records');
+
+
+Artisan::command('storage:migrate-public-images {--run : Copy files instead of showing a dry-run report}', function () {
+    $source = \\Illuminate\\Support\\Facades\\Storage::disk('public_local');
+    $target = \\Illuminate\\Support\\Facades\\Storage::disk('public');
+
+    if (config('filesystems.disks.public.driver') !== 's3') {
+        $this->error('The public disk is not configured as a Laravel Cloud/S3 bucket. Attach the bucket using the disk name "public", then redeploy.');
+        return 1;
+    }
+
+    $files = collect($source->allFiles())->filter(
+        fn (string $path): bool => str_starts_with($path, 'inventory/') || str_starts_with($path, 'houses/')
+    )->values();
+
+    $this->info(($this->option('run') ? 'Copying' : 'Dry run: found').' '.$files->count().' existing inventory image file(s).');
+
+    $copied = 0;
+    $skipped = 0;
+    $failed = 0;
+
+    foreach ($files as $path) {
+        if ($target->exists($path)) {
+            $skipped++;
+            continue;
+        }
+
+        if (! $this->option('run')) {
+            $this->line('Would copy: '.$path);
+            continue;
+        }
+
+        $stream = $source->readStream($path);
+        if (! is_resource($stream)) {
+            $this->error('Could not read: '.$path);
+            $failed++;
+            continue;
+        }
+
+        try {
+            if ($target->put($path, $stream)) {
+                $copied++;
+                $this->line('Copied: '.$path);
+            } else {
+                $failed++;
+                $this->error('Could not write: '.$path);
+            }
+        } catch (\\Throwable $exception) {
+            $failed++;
+            $this->error('Failed: '.$path.' — '.$exception->getMessage());
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    if (! $this->option('run')) {
+        $this->comment('No files were changed. Run with --run to copy these files to the bucket.');
+        return 0;
+    }
+
+    $this->info("Copied: {$copied}; already present: {$skipped}; failed: {$failed}.");
+    $this->comment('Source files were retained. Verify the public listings before removing any local copies.');
+
+    return $failed === 0 ? 0 : 1;
+})->purpose('Safely copy existing inventory and house images from local public storage to the public Cloud bucket');
