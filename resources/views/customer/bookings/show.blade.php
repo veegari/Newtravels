@@ -60,6 +60,12 @@
                             <div class="col-sm-6"><div class="pt-muted small">Requested return</div><div class="fw-semibold">{{ $bookingData['rental_preferences']['return_location'] ?? '—' }} · {{ $bookingData['rental_preferences']['return_time'] ?? '—' }}</div></div>
                             <div class="col-12"><div class="small text-warning">Pickup and return preferences are requests, not supplier-confirmed arrangements.</div></div>
                         @endif
+                    @elseif ($module === 'hotels' && ($bookingData['source'] ?? null) === 'hotel_room_category_rate_sheet')
+                        <div class="col-sm-6"><div class="pt-muted small">Room category</div><div class="fw-semibold">{{ $bookingData['room_category'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Room quantity</div><div class="fw-semibold">{{ $bookingData['quantity'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Occupancy</div><div class="fw-semibold">{{ $bookingData['occupancy'] ?? '—' }}</div></div>
+                        <div class="col-sm-6"><div class="pt-muted small">Meal plan</div><div class="fw-semibold">{{ $bookingData['board'] ?? '—' }}</div></div>
+                        <div class="col-12"><div class="alert alert-info mb-0">Your request is awaiting hotel availability confirmation. No payment has been taken. The Umepata team will contact you with the next steps.</div></div>
                     @elseif ($module === 'hotels' && ($bookingData['managed_inventory'] ?? false))
                         <div class="col-sm-6"><div class="pt-muted small">Room category</div><div class="fw-semibold">{{ $bookingData['room_type'] ?? '—' }}</div></div>
                         <div class="col-sm-6"><div class="pt-muted small">Rooms reserved</div><div class="fw-semibold">{{ $bookingData['rooms'] ?? '—' }}</div></div>
