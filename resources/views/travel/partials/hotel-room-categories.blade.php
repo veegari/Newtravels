@@ -55,7 +55,7 @@
                                         preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $category->rows[$loop->index]['label'], $childMatches, PREG_SET_ORDER);
                                         $adultCount = array_sum(array_map('intval', $adultMatches[1] ?? []));
                                         $childCount = array_sum(array_map(fn($m) => (int)$m[1], $childMatches));
-                                        $ageLabels = collect($childMatches)->map(fn($m) => !empty($m[2]) ? $m[2].'–'.$m[3].' yrs' : 'age to be confirmed')->unique()->implode(', ');
+                                        $ageLabels = collect($childMatches)->map(function ($match) { $ageFrom = $match[2] ?? null; $ageTo = $match[3] ?? null; return ($ageFrom !== null && $ageFrom !== '' && $ageTo !== null && $ageTo !== '') ? $ageFrom.'–'.$ageTo.' yrs' : 'age to be confirmed'; })->unique()->implode(', ');
                                     @endphp
                                     <tr>
                                         <th scope="row">
