@@ -491,6 +491,16 @@ class HotelRoomCategoriesTest extends TestCase
         $this->get('/hotels')->assertOk()->assertSee('From USD 292');
     }
 
+    public function test_category_photo_urls_are_generated_by_the_public_storage_disk(): void
+    {
+        Storage::fake('public');
+        $path = 'inventory/hotels/32/rooms/6/room.jpg';
+        Storage::disk('public')->put($path, 'image');
+
+        $this->assertSame(Storage::disk('public')->url($path), HotelRoomCategories::imageUrl($path));
+        $this->assertSame('https://images.example.test/room.jpg', HotelRoomCategories::imageUrl('https://images.example.test/room.jpg'));
+    }
+
     public function test_staff_add_and_remove_category_photos(): void
     {
         Storage::fake('public');
