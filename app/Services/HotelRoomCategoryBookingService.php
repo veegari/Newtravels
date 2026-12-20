@@ -13,6 +13,10 @@ class HotelRoomCategoryBookingService
 {
     public function create(array $input, LegacyUser $customer, array $contact, array $guests): HotelBooking
     {
+        if ((string) $customer->status !== '1' || $customer->user_type !== 'Customer' || ! $customer->user_id) {
+            throw new InvalidArgumentException('An active customer identity is required to request a booking.');
+        }
+
         $hotelId = (int) ($input['hotel_id'] ?? 0);
         $categoryId = (int) ($input['category_id'] ?? 0);
         $quantity = (int) ($input['quantity'] ?? 0);
