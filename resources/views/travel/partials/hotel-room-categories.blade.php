@@ -72,12 +72,12 @@
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $category->rows[$loop->index]['label'] }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $category->rows[$loop->parent->index]['label'] }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
                                                         <input type="hidden" name="board" value="{{ $board }}">
-                                                        <input type="hidden" name="occupancy" value="{{ $category->rows[$loop->index]['label'] }}">
+                                                        <input type="hidden" name="occupancy" value="{{ $category->rows[$loop->parent->index]['label'] }}">
                                                         <div class="hrc-stepper" aria-label="Room quantity">
                                                             <button type="button" data-quantity-minus aria-label="Decrease rooms">−</button>
                                                             <output data-quantity>1</output>
