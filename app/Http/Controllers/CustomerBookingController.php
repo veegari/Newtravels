@@ -118,7 +118,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
-    public function storeRoomCategory(Request $request, \\App\\Services\\HotelRoomCategoryBookingService $bookings): RedirectResponse
+    public function storeRoomCategory(Request $request, \App\Services\HotelRoomCategoryBookingService $bookings): RedirectResponse
     {
         $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
@@ -144,21 +144,21 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
         try {
             $booking = $bookings->create($validated, $customer, $validated['contact'], $validated['guests']);
-        } catch (\\InvalidArgumentException $exception) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages(['booking' => $exception->getMessage()]);
+        } catch (\InvalidArgumentException $exception) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['booking' => $exception->getMessage()]);
         }
 
         $roomDetails = json_decode((string) $booking->room_data, true) ?: [];
         $roomName = $roomDetails[0]['room_name'] ?? 'Selected room';
         try {
-            \\Illuminate\\Support\\Facades\\Mail::raw(
-                "New Umepata hotel booking request\\n\\nReference: {$booking->booking_ref_no}\\nHotel: {$booking->hotel_name}\\nRoom: {$roomName}\\nOccupancy: {$validated['occupancy']}\\nMeal plan: {$validated['board']}\\nQuantity: {$validated['quantity']}\\nCheck-in: {$booking->checkin}\\nCheck-out: {$booking->checkout}\\nGuests: {$booking->adults} adults, {$booking->childs} children\\nGuest: {$booking->first_name} {$booking->last_name}\\nEmail: {$booking->email}\\nPhone: {$booking->phone_e164}\\nTotal estimate: {$booking->currency_markup} {$booking->price_markup}\\n\\nThis request is pending hotel availability confirmation. No payment has been taken.",
+            \Illuminate\Support\Facades\Mail::raw(
+                "New Umepata hotel booking request\n\nReference: {$booking->booking_ref_no}\nHotel: {$booking->hotel_name}\nRoom: {$roomName}\nOccupancy: {$validated['occupancy']}\nMeal plan: {$validated['board']}\nQuantity: {$validated['quantity']}\nCheck-in: {$booking->checkin}\nCheck-out: {$booking->checkout}\nGuests: {$booking->adults} adults, {$booking->childs} children\nGuest: {$booking->first_name} {$booking->last_name}\nEmail: {$booking->email}\nPhone: {$booking->phone_e164}\nTotal estimate: {$booking->currency_markup} {$booking->price_markup}\n\nThis request is pending hotel availability confirmation. No payment has been taken.",
                 function ($message) use ($booking): void {
                     $message->to('info@umepata.com')->subject('New hotel booking request '.$booking->booking_ref_no);
                     if (filter_var($booking->email, FILTER_VALIDATE_EMAIL)) $message->replyTo($booking->email, $booking->first_name.' '.$booking->last_name);
                 }
             );
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
         }
 
