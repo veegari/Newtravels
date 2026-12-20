@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Room categories of hotels that publish a rate sheet: each category has photos and rack rates by
@@ -44,7 +45,7 @@ class HotelRoomCategories
     /** Public address of a category photo. */
     public static function imageUrl(string $path): string
     {
-        return preg_match('#^https?://#i', $path) ? $path : asset('storage/'.ltrim($path, '/'));
+        return preg_match('#^https?://#i', $path) ? $path : Storage::disk('public')->url(ltrim($path, '/'));
     }
 
     /**
