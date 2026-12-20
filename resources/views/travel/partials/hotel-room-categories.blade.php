@@ -67,7 +67,7 @@
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $row['label'] }}" data-adults="{{ $adultCount }}" data-children="{{ $childCount }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $row['label'] }}" data-adults="{{ $adultCount }}" data-children="{{ $childCount }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
@@ -134,6 +134,7 @@ document.querySelectorAll('.hrc-request-form').forEach((form) => {
     const output = form.querySelector('[data-quantity]');
     const adults = Number(form.dataset.adults || 0);
     const children = Number(form.dataset.children || 0);
+    const maxQuantity = Math.max(1, Number(form.dataset.maxQuantity || 20));
     const panel = form.querySelector('.hrc-booking-panel');
     form.querySelector('[data-quantity-minus]').addEventListener('click', () => {
         const next = Math.max(1, Number(quantityInput.value) - 1);
@@ -141,7 +142,7 @@ document.querySelectorAll('.hrc-request-form').forEach((form) => {
         panel.querySelector('[data-guest-fields]').replaceChildren();
     });
     form.querySelector('[data-quantity-plus]').addEventListener('click', () => {
-        const next = Math.min(20, Number(quantityInput.value) + 1);
+        const next = Math.min(maxQuantity, Number(quantityInput.value) + 1);
         quantityInput.value = next; output.textContent = next;
         panel.querySelector('[data-guest-fields]').replaceChildren();
     });
