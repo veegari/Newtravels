@@ -45,6 +45,9 @@
                                 @endforeach</tr></thead>
                                 <tbody>
                                 @foreach ($category->rows as $row)
+                                    @php($adultCount = 0)
+                                    @php($childCount = 0)
+                                    @php($ageLabels = '')
                                     @php
                                         preg_match_all('/(\\d+)\\s*adult/i', $row['label'], $adultMatches);
                                         preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $row['label'], $childMatches, PREG_SET_ORDER);
