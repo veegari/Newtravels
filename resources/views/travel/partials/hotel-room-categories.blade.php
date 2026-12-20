@@ -1,6 +1,8 @@
-{{-- Room categories of a hotel that publishes a rate sheet: photos, and rack rates by season, board plan and guests. --}}
+{{-- Room categories of a hotel that publishes a rate sheet: photos, and the rack rates of the season that applies today, by meal plan and guests. --}}
 @php
     $currency = $categories->first()->currency ?? 'USD';
+    // Set when the hotel is closed today: the prices shown are then the ones that apply from the day it reopens.
+    $opens = $categories->pluck('opens')->filter()->first();
     $money = fn (?float $amount): string => $amount === null ? '' : number_format($amount, fmod($amount, 1.0) === 0.0 ? 0 : 2);
     // The policy and cancellation notes are saved as one line per point; "Label: text" lines show the label in bold.
     $noteLines = function (?string $text): array {
@@ -20,13 +22,13 @@
 @endphp
 <section class="hrc" id="rooms" aria-labelledby="hrc-title">
     <h2 id="hrc-title">Rooms and rates</h2>
-    <p class="hrc-lead">Rack rates in {{ $currency }}, per room per night. Open a board plan to see the rate for each season and number of guests.</p>
+    <p class="hrc-lead">Rates in {{ $currency }}, per room per night.</p>
+    @if ($opens)
+        <p class="hrc-closed">The hotel is closed until {{ $opens }}. These are the rates from that day.</p>
+    @endif
 
     <div class="hrc-list">
         @foreach ($categories as $category)
-            @php
-                $seasons = $category->boards[0]['seasons'] ?? [];
-            @endphp
             <article class="hrc-card" id="room-category-{{ $category->id }}">
                 @if (! empty($category->photos))
                     <div class="hrc-photos hrc-photos-{{ min(count($category->photos), 4) }}">
@@ -39,55 +41,43 @@
                 <div class="hrc-body">
                     <div class="hrc-head">
                         <h3>{{ $category->name }}</h3>
-                        @if ($category->units)
-                            <span class="hrc-units">{{ $category->units }} {{ $category->units === 1 ? 'room' : 'rooms' }}</span>
-                        @endif
                     </div>
                     @if ($category->summary)<p class="hrc-summary">{{ $category->summary }}</p>@endif
                     @if ($category->guest_note)<p class="hrc-note">{{ $category->guest_note }}</p>@endif
 
-                    @if (! empty($seasons))
-                        <dl class="hrc-seasons">
-                            @foreach ($seasons as $season)
-                                <div><dt>{{ $season['name'] }}</dt><dd>{{ $season['dates'] }}</dd></div>
-                            @endforeach
-                        </dl>
-                    @endif
-
-                    @foreach ($category->boards as $index => $board)
-                        <details class="hrc-board" @if($index === 0) open @endif>
-                            <summary>{{ $board['name'] }}</summary>
-                            <div class="hrc-scroll">
-                                <table class="hrc-table">
-                                    <caption class="hrc-sr">{{ $category->name }}: {{ $board['name'] }}, {{ $currency }} per room per night</caption>
-                                    <thead>
+                    @if (! empty($category->rows))
+                        <div class="hrc-scroll">
+                            <table class="hrc-table">
+                                <caption class="hrc-sr">{{ $category->name }}: {{ $currency }} per room per night</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Guests</th>
+                                        @foreach ($category->boards as $board)
+                                            @php
+                                                // "Half Board (B&B and dinner)": the name, and what it includes in smaller type below it.
+                                                $plan = preg_match('/^(.*?)\s*\((.+)\)$/u', $board, $match) ? [$match[1], $match[2]] : [$board, null];
+                                            @endphp
+                                            <th scope="col">{{ $plan[0] }}@if($plan[1])<span class="hrc-plan-note">{{ $plan[1] }}</span>@endif</th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($category->rows as $row)
                                         <tr>
-                                            <th scope="col">Guests</th>
-                                            @foreach ($board['seasons'] as $season)
-                                                <th scope="col">{{ $season['name'] }}</th>
+                                            <th scope="row">{{ $row['label'] }}</th>
+                                            @foreach ($row['amounts'] as $amount)
+                                                <td>@if($amount === null)<span aria-label="not offered">&ndash;</span>@else{{ $money($amount) }}@endif</td>
                                             @endforeach
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($board['rows'] as $row)
-                                            <tr>
-                                                <th scope="row">{{ $row['label'] }}</th>
-                                                @foreach ($row['amounts'] as $amount)
-                                                    <td>@if($amount === null)<span aria-label="not offered">&ndash;</span>@else{{ $money($amount) }}@endif</td>
-                                                @endforeach
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </details>
-                    @endforeach
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 </div>
             </article>
         @endforeach
     </div>
-
-    <p class="hrc-footnote">These are published rack rates, shown for information. Rooms are not booked on this page: send us your dates, room category and guests and our team will confirm availability and the rate.</p>
 
     @if (! empty($policy))
         <h3 class="hrc-subtitle">Good to know</h3>

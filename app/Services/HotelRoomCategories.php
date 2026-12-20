@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -9,11 +10,14 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Room categories of hotels that publish a rate sheet: each category has photos and rack rates by
  * season, board plan and number of guests (tables hotel_room_categories, hotel_room_rates and
- * hotel_room_category_images). The rates are shown on the hotel page; they are not used to book.
+ * hotel_room_category_images). The hotel page shows only the prices of the season that applies today
+ * (Tanzania time); the rates are shown for information and are not used to book.
  */
 class HotelRoomCategories
 {
     private const READY_KEY = 'umepata.hotel-room-categories.ready';
+
+    private const TIMEZONE = 'Africa/Dar_es_Salaam';
 
     /**
      * Whether the three tables exist. Pages must keep working on a database that does not have them yet.
@@ -44,15 +48,17 @@ class HotelRoomCategories
     }
 
     /**
-     * The categories of one hotel, ready to show.
+     * The categories of one hotel, ready to show, with the prices of the season that applies on $day
+     * (today in Tanzania when not given).
      *
-     * Each category has: id, name, units, summary, guest_note, photos (urls), currency, and boards:
-     * a list of board plans, each with its seasons (name and dates) and one row per guest count
-     * holding the price for every season ("amounts" is null where that season has no price).
+     * Each category has: id, name, units, summary, guest_note, photos (urls), currency, boards (the meal
+     * plans, in column order), rows (one per guest count: label, and one price per board, null where that
+     * meal plan is not offered for it) and opens (for example "1 June" when the hotel is closed on $day:
+     * the prices are then those of the season that starts on that date; null while it is open).
      *
      * @return Collection<int, object>
      */
-    public static function forHotel(int $hotelId): Collection
+    public static function forHotel(int $hotelId, ?Carbon $day = null): Collection
     {
         if (! self::ready()) {
             return collect();
@@ -63,12 +69,15 @@ class HotelRoomCategories
             return collect();
         }
 
+        $day = self::day($day);
         $ids = $categories->pluck('id');
         $rates = DB::table('hotel_room_rates')->whereIn('category_id', $ids)->get()->groupBy('category_id');
         $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $ids)->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
 
-        return $categories->map(function (object $category) use ($rates, $photos): object {
+        return $categories->map(function (object $category) use ($rates, $photos, $day): object {
             $lines = $rates->get($category->id, collect());
+            $season = self::seasonOn($lines, $day);
+            $current = $lines->where('season', $season['name']);
 
             return (object) [
                 'id' => (int) $category->id,
@@ -78,7 +87,9 @@ class HotelRoomCategories
                 'guest_note' => $category->guest_note,
                 'photos' => $photos->get($category->id, collect())->map(fn (object $photo): string => self::imageUrl($photo->img))->all(),
                 'currency' => (string) ($lines->first()->currency ?? 'USD'),
-                'boards' => self::boards($lines),
+                'boards' => self::boardNames($current),
+                'rows' => self::rows($current),
+                'opens' => $season['opens']?->format('j F'),
             ];
         })->values();
     }
@@ -105,67 +116,151 @@ class HotelRoomCategories
     }
 
     /**
-     * The lowest Bed & Breakfast rate of each hotel that has a rate sheet, for "from" prices.
+     * The lowest Bed & Breakfast price of each hotel that has a rate sheet, for "from" prices: the
+     * cheapest room in the season that applies on $day (today in Tanzania when not given).
      *
      * @param  array<int, int>  $hotelIds
-     * @return array<int, array{amount: float, currency: string}> hotel id => cheapest rate
+     * @return array<int, array{amount: float, currency: string}> hotel id => cheapest price
      */
-    public static function fromPrices(array $hotelIds): array
+    public static function fromPrices(array $hotelIds, ?Carbon $day = null): array
     {
         if ($hotelIds === [] || ! self::ready()) {
             return [];
         }
 
-        $prices = [];
+        $day = self::day($day);
         $rows = DB::table('hotel_room_rates')
             ->join('hotel_room_categories', 'hotel_room_categories.id', '=', 'hotel_room_rates.category_id')
             ->whereIn('hotel_room_categories.hotel_id', $hotelIds)
             ->where('hotel_room_rates.board', 'like', 'Bed & Breakfast%')
-            ->groupBy('hotel_room_categories.hotel_id', 'hotel_room_rates.currency')
-            ->select('hotel_room_categories.hotel_id', 'hotel_room_rates.currency', DB::raw('min(hotel_room_rates.amount) as lowest'))
+            ->select(
+                'hotel_room_categories.hotel_id',
+                'hotel_room_rates.category_id',
+                'hotel_room_rates.season',
+                'hotel_room_rates.season_order',
+                'hotel_room_rates.season_ranges',
+                'hotel_room_rates.amount',
+                'hotel_room_rates.currency'
+            )
             ->get();
 
-        foreach ($rows as $row) {
-            $id = (int) $row->hotel_id;
-            if (! isset($prices[$id]) || (float) $row->lowest < $prices[$id]['amount']) {
-                $prices[$id] = ['amount' => (float) $row->lowest, 'currency' => (string) $row->currency];
+        $prices = [];
+        foreach ($rows->groupBy('category_id') as $lines) {
+            $season = self::seasonOn($lines, $day);
+            foreach ($lines->where('season', $season['name']) as $line) {
+                $id = (int) $line->hotel_id;
+                if (! isset($prices[$id]) || (float) $line->amount < $prices[$id]['amount']) {
+                    $prices[$id] = ['amount' => (float) $line->amount, 'currency' => (string) $line->currency];
+                }
             }
         }
 
         return $prices;
     }
 
+    /** The day prices are looked up for: the given day, or today in Tanzania. */
+    private static function day(?Carbon $day): Carbon
+    {
+        return ($day ?? Carbon::now(self::TIMEZONE))->copy()->startOfDay();
+    }
+
     /**
-     * Turn the rate lines of one category into tables: board plan, then one row per guest count with a
-     * price for each season (in the order the seasons are listed on the rate sheet).
+     * The season that applies on a day, from the rate lines of one category (season, season_order, season_ranges).
+     *
+     * "name" is the season whose dates include the day. When the hotel is closed that day, it is the season that
+     * starts next and "opens" is the date it starts. A season with no dates saved applies all year. "name" is null
+     * when there are no rates at all.
      *
      * @param  Collection<int, object>  $lines
-     * @return array<int, array{name: string, seasons: array<int, array{name: string, dates: ?string}>, rows: array<int, array{label: string, amounts: array<int, ?float>}>}>
+     * @return array{name: ?string, opens: ?Carbon}
      */
-    private static function boards(Collection $lines): array
+    private static function seasonOn(Collection $lines, Carbon $day): array
     {
-        $boards = [];
-        foreach ($lines->groupBy('board') as $board => $boardLines) {
-            $seasons = $boardLines->sortBy('season_order')->unique('season')
-                ->map(fn (object $line): array => ['name' => $line->season, 'dates' => $line->season_dates])->values()->all();
+        $seasons = $lines->sortBy('season_order')->unique('season');
+        $key = $day->month * 100 + $day->day;
 
-            $rows = [];
-            foreach ($boardLines->sortBy('occupancy_order')->groupBy('occupancy') as $occupancy => $occupancyLines) {
-                $amounts = [];
-                foreach ($seasons as $season) {
-                    $line = $occupancyLines->firstWhere('season', $season['name']);
-                    $amounts[] = $line ? (float) $line->amount : null;
-                }
-                $rows[] = ['label' => (string) $occupancy, 'amounts' => $amounts];
+        foreach ($seasons as $line) {
+            $ranges = self::ranges($line->season_ranges ?? null);
+            if ($ranges === []) {
+                return ['name' => $line->season, 'opens' => null];
             }
-
-            $boards[] = ['name' => (string) $board, 'seasons' => $seasons, 'rows' => $rows];
+            foreach ($ranges as [$from, $to]) {
+                if ($key >= $from && $key <= $to) {
+                    return ['name' => $line->season, 'opens' => null];
+                }
+            }
         }
 
-        // Bed & Breakfast first, then Half Board, whatever order the rows were stored in.
-        usort($boards, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+        // Closed today: the season that starts next, this year or the next.
+        $opens = null;
+        $name = null;
+        foreach ($seasons as $line) {
+            foreach (self::ranges($line->season_ranges ?? null) as [$from]) {
+                $start = Carbon::create($day->year, intdiv($from, 100), $from % 100, 0, 0, 0, self::TIMEZONE);
+                if ($start->lt($day)) {
+                    $start = $start->addYear();
+                }
+                if ($opens === null || $start->lt($opens)) {
+                    [$opens, $name] = [$start, $line->season];
+                }
+            }
+        }
 
-        return $boards;
+        return ['name' => $name, 'opens' => $opens];
+    }
+
+    /**
+     * "01-01/02-29,07-01/08-31" as [[101, 229], [701, 831]]: month * 100 + day, so days compare as numbers.
+     *
+     * @return array<int, array{0: int, 1: int}>
+     */
+    private static function ranges(?string $text): array
+    {
+        $ranges = [];
+        foreach (explode(',', (string) $text) as $part) {
+            if (preg_match('#^\s*(\d{2})-(\d{2})/(\d{2})-(\d{2})\s*$#', $part, $m)) {
+                $ranges[] = [(int) $m[1] * 100 + (int) $m[2], (int) $m[3] * 100 + (int) $m[4]];
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * The meal plans of the lines of one season, Bed & Breakfast first and then Half Board, whatever
+     * order the rows were stored in.
+     *
+     * @param  Collection<int, object>  $lines
+     * @return array<int, string>
+     */
+    private static function boardNames(Collection $lines): array
+    {
+        $names = $lines->pluck('board')->unique()->map(fn ($name): string => (string) $name)->all();
+        sort($names, SORT_STRING);
+
+        return array_values($names);
+    }
+
+    /**
+     * One row per guest count (in the order of the rate sheet) with the price for each meal plan.
+     *
+     * @param  Collection<int, object>  $lines
+     * @return array<int, array{label: string, amounts: array<int, ?float>}>
+     */
+    private static function rows(Collection $lines): array
+    {
+        $boards = self::boardNames($lines);
+        $rows = [];
+        foreach ($lines->sortBy('occupancy_order')->groupBy('occupancy') as $occupancy => $occupancyLines) {
+            $amounts = [];
+            foreach ($boards as $board) {
+                $line = $occupancyLines->firstWhere('board', $board);
+                $amounts[] = $line ? (float) $line->amount : null;
+            }
+            $rows[] = ['label' => (string) $occupancy, 'amounts' => $amounts];
+        }
+
+        return $rows;
     }
 
     /** "USD 263" or "USD 263.50": whole amounts without decimals. */

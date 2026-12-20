@@ -7,6 +7,7 @@
 .umepata-site .hrc { margin-top: 40px; color: #12243a; }
 .umepata-site .hrc h2 { font: 800 28px/1.15 "Manrope", "DM Sans", sans-serif; letter-spacing: -.02em; color: #083e27; }
 .umepata-site .hrc-lead { margin-top: 8px; font-size: 16px; line-height: 1.55; color: #5b6b7e; max-width: 62ch; }
+.umepata-site .hrc-closed { margin-top: 14px; padding: 12px 16px; border-radius: 14px; border-left: 4px solid #f38c2b; background: #faf6ea; font-size: 15px; font-weight: 600; line-height: 1.5; color: #3f5167; }
 
 .umepata-site .hrc-list { display: grid; gap: 22px; margin-top: 22px; }
 .umepata-site .hrc-card { border: 1px solid #e3e8ef; border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); }
@@ -22,33 +23,22 @@
 .umepata-site .hrc-body { padding: 22px 24px 8px; }
 .umepata-site .hrc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .umepata-site .hrc-head h3 { font: 800 21px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
-.umepata-site .hrc-units { padding: 4px 12px; border-radius: 999px; background: #faf6ea; border: 1px solid #efe6cf; font-size: 13px; font-weight: 700; color: #083e27; }
 .umepata-site .hrc-summary { margin-top: 8px; font-size: 15px; line-height: 1.55; color: #3f5167; }
 .umepata-site .hrc-note { margin-top: 6px; font-size: 14px; font-weight: 600; color: #a85a0b; }
 
-.umepata-site .hrc-seasons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.umepata-site .hrc-seasons > div { padding: 8px 12px; border-radius: 12px; background: #faf6ea; border: 1px solid #efe6cf; min-width: 0; }
-.umepata-site .hrc-seasons dt { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #083e27; }
-.umepata-site .hrc-seasons dd { margin-top: 2px; font-size: 13px; line-height: 1.4; color: #5b6b7e; }
 
-.umepata-site .hrc-board { margin-top: 14px; border-top: 1px solid #e7eaf0; }
-.umepata-site .hrc-board summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; font-size: 15px; font-weight: 800; color: #083e27; cursor: pointer; list-style: none; }
-.umepata-site .hrc-board summary::-webkit-details-marker { display: none; }
-.umepata-site .hrc-board summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid #f38c2b; border-bottom: 2px solid #f38c2b; transform: rotate(45deg); transition: transform .2s ease; margin-right: 4px; flex: none; }
-.umepata-site .hrc-board[open] summary::after { transform: rotate(-135deg); }
-.umepata-site .hrc-board summary:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; border-radius: 6px; }
 
-.umepata-site .hrc-scroll { overflow-x: auto; margin: 0 -4px 14px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
-.umepata-site .hrc-table { width: 100%; min-width: 420px; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+.umepata-site .hrc-scroll { overflow-x: auto; margin: 16px -4px 14px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
+.umepata-site .hrc-table { width: 100%; min-width: 380px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 15px; }
 .umepata-site .hrc-table thead th { padding: 8px 12px; text-align: right; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5b6b7e; border-bottom: 2px solid #083e27; white-space: nowrap; }
-.umepata-site .hrc-table thead th:first-child { text-align: left; }
+.umepata-site .hrc-table thead th:first-child { width: 44%; text-align: left; }
+.umepata-site .hrc-table .hrc-plan-note { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #7a8797; }
 .umepata-site .hrc-table tbody th { padding: 10px 12px; text-align: left; font-weight: 600; color: #12243a; border-bottom: 1px solid #eef1f5; }
 .umepata-site .hrc-table td { padding: 10px 12px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: #083e27; border-bottom: 1px solid #eef1f5; white-space: nowrap; }
 .umepata-site .hrc-table td span { font-weight: 400; color: #9aa6b4; }
 .umepata-site .hrc-table tbody tr:hover > * { background: #faf6ea; }
 .umepata-site .hrc-table tbody tr:last-child > * { border-bottom: 0; }
 
-.umepata-site .hrc-footnote { margin-top: 22px; padding: 14px 18px; border-radius: 14px; border-left: 4px solid #f38c2b; background: #faf6ea; font-size: 14px; line-height: 1.6; color: #3f5167; }
 
 .umepata-site .hrc-subtitle { margin-top: 32px; font: 800 20px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
 .umepata-site .hrc-notes { display: grid; gap: 10px; margin-top: 14px; }
@@ -75,8 +65,8 @@
     .umepata-site .hrc-body { padding: 18px 16px 6px; }
     .umepata-site .hrc-table { min-width: 0; font-size: 14px; }
     .umepata-site .hrc-table thead th, .umepata-site .hrc-table tbody th, .umepata-site .hrc-table td { padding: 9px 8px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .umepata-site .hrc-board summary::after { transition: none; }
+    .umepata-site .hrc-table thead th { white-space: normal; vertical-align: bottom; line-height: 1.3; font-size: 11px; }
+    .umepata-site .hrc-table thead th:first-child { width: 46%; }
+    .umepata-site .hrc-table tbody th { font-size: 13.5px; line-height: 1.35; }
+    .umepata-site .hrc-table td { font-size: 14px; }
 }

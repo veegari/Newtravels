@@ -47,6 +47,17 @@ return new class extends Migration
         'All year' => '1 Jan - 31 Dec (closed 11 Apr - 31 May)',
     ];
 
+    /**
+     * The same seasons as dates the site can read (month-day to month-day). The hotel is closed from 11 April
+     * to 31 May, so no season covers those days. Peak runs to 29 February so a leap day is not left out.
+     */
+    private const SEASON_RANGES = [
+        'Peak' => '01-01/02-29,07-01/08-31,12-14/12-31',
+        'Low' => '03-01/04-10',
+        'High' => '06-01/06-30,09-01/12-13',
+        'All year' => '01-01/04-10,06-01/12-31',
+    ];
+
     private const POLICY = <<<'TEXT'
 Meal plans: Bed & Breakfast, or Half Board (breakfast and dinner). Full board and all-inclusive are not offered.
 Taxes: Rates do not include the infrastructure tax of USD 4 per person per night.
@@ -143,6 +154,7 @@ TEXT;
                                     'season' => $season,
                                     'season_order' => $seasonOrder,
                                     'season_dates' => self::SEASONS[$season],
+                                    'season_ranges' => self::SEASON_RANGES[$season],
                                     'board' => $board,
                                     'occupancy' => $occupancy,
                                     'occupancy_order' => $position,

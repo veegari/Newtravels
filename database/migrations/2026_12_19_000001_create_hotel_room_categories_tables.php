@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Room categories of a hotel with their photos and their published rack rates, for hotels that
  * publish a rate sheet (season by season, per board plan and per number of guests) instead of
- * being priced night by night through the managed room inventory.
+ * being priced night by night through the managed room inventory. The hotel page shows the prices of
+ * the season that applies today.
  *
  * Additive only: it creates three new tables and does not touch any existing table.
  * The rates are for showing on the hotel page, not for taking online bookings.
@@ -37,6 +38,9 @@ return new class extends Migration
                 $table->string('season', 40);
                 $table->unsignedTinyInteger('season_order')->default(0);
                 $table->string('season_dates', 255)->nullable();
+                // The same dates in a form the site can read, "MM-DD/MM-DD" ranges separated by commas
+                // (for example "01-01/02-29,07-01/08-31"), so the page can show the price of today's season.
+                $table->string('season_ranges', 120)->nullable();
                 $table->string('board', 60);
                 $table->string('occupancy', 80);
                 $table->unsignedTinyInteger('occupancy_order')->default(0);

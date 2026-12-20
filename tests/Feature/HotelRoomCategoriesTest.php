@@ -6,6 +6,7 @@ use App\Models\LegacyUser;
 use App\Services\HotelRoomCategories;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -193,6 +194,12 @@ class HotelRoomCategoriesTest extends TestCase
         return LegacyUser::query()->findOrFail($id);
     }
 
+    /** A day in Peak season (14 to 31 December), in Dar es Salaam. */
+    private function inPeakSeason(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 11:00', 'Africa/Dar_es_Salaam'));
+    }
+
     public function test_the_migration_adds_the_hotel_its_six_categories_and_every_rack_rate(): void
     {
         $id = $this->installPongwe();
@@ -233,6 +240,15 @@ class HotelRoomCategoriesTest extends TestCase
             ->where('hotel_room_categories.name', 'Sea View Suites with Private Pool')->where('occupancy', 'like', 'Triple%')->count());
         // Ocean Cliff Suite Low season ends on 10 April like everything else (the sheet's 23 April is a typo).
         $this->assertSame('1 Mar - 10 Apr', DB::table('hotel_room_rates')->where('season', 'Low')->value('season_dates'));
+
+        // Every season also has dates the site can read, to show the price of the season that applies today.
+        $ranges = DB::table('hotel_room_rates')->distinct()->orderBy('season')->pluck('season_ranges', 'season')->all();
+        $this->assertSame([
+            'All year' => '01-01/04-10,06-01/12-31',
+            'High' => '06-01/06-30,09-01/12-13',
+            'Low' => '03-01/04-10',
+            'Peak' => '01-01/02-29,07-01/08-31,12-14/12-31',
+        ], $ranges);
     }
 
     public function test_running_the_migration_again_changes_nothing(): void
@@ -274,19 +290,19 @@ class HotelRoomCategoriesTest extends TestCase
     public function test_the_hotel_page_shows_rooms_rates_notes_and_an_enquiry_box(): void
     {
         $id = $this->installPongwe();
+        $this->inPeakSeason();
 
         $page = $this->get('/details/hotels/'.$id)->assertOk();
         $page->assertSee('Pongwe Beach Hotel')
             ->assertSee('Zanzibar')
             ->assertSee('Rooms and rates')
+            ->assertSee('Rates in USD, per room per night.')
             ->assertSee('Beachfront Rooms')
-            ->assertSee('13 rooms')
-            ->assertSee('1 room')
             ->assertSee('Sea View Suites with Private Pool')
             ->assertSee('No children under 12 in these suites.')
-            ->assertSee('1 Jan - 28 Feb, 1 Jul - 31 Aug and 14 - 31 Dec')
             ->assertSee('Bed & Breakfast')
-            ->assertSee('Half Board (B&amp;B and dinner)', false)
+            ->assertSee('Half Board')
+            ->assertSee('B&amp;B and dinner', false)
             ->assertSee('Triple (2 adults + 1 child 5-11 yrs)')
             ->assertSee('>368<', false)
             ->assertSee('Good to know')
@@ -298,6 +314,116 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertSee('mailto:'.config('umepata.contact.email'), false)
             ->assertDontSee('Check room rates')
             ->assertDontSee('Sign in to get a quote');
+    }
+
+    public function test_the_hotel_page_does_not_show_seasons_room_counts_or_the_rack_rate_note(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $page->assertDontSee('13 rooms')
+            ->assertDontSee('hrc-units', false)
+            ->assertDontSee('hrc-seasons', false)
+            ->assertDontSee('<dt>Peak</dt>', false)
+            ->assertDontSee('<th scope="col">Peak</th>', false)
+            ->assertDontSee('1 Jan - 28 Feb')
+            ->assertDontSee('published rack rates')
+            ->assertDontSee('Rooms are not booked on this page')
+            ->assertDontSee('hrc-footnote', false)
+            ->assertDontSee('hrc-closed', false);
+    }
+
+    public function test_the_hotel_page_shows_the_prices_of_the_season_that_applies_today(): void
+    {
+        $id = $this->installPongwe();
+
+        // Garden View Rooms, Single, Bed & Breakfast costs a different amount in each season and no other price
+        // on the page matches it: Peak 333, Low 263, High 292. Beachfront Rooms, Double, Bed & Breakfast: 368, 286, 327.
+        foreach ([
+            '2026-12-20 11:00' => [333, 368, [263, 292]],
+            '2027-03-15 11:00' => [263, 286, [333, 292]],
+            '2027-06-15 11:00' => [292, 327, [333, 263]],
+        ] as $date => [$garden, $beachfront, $otherSeasons]) {
+            $this->travelTo(Carbon::parse($date, 'Africa/Dar_es_Salaam'));
+            $page = $this->get('/details/hotels/'.$id)->assertOk();
+            $page->assertSee('>'.$garden.'<', false)->assertSee('>'.$beachfront.'<', false);
+            foreach ($otherSeasons as $other) {
+                $page->assertDontSee('>'.$other.'<', false);
+            }
+        }
+    }
+
+    public function test_a_closed_hotel_shows_when_it_reopens_and_the_rates_from_that_day(): void
+    {
+        $id = $this->installPongwe();
+        $this->travelTo(Carbon::parse('2027-05-10 11:00', 'Africa/Dar_es_Salaam'));
+
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertSee('The hotel is closed until 1 June. These are the rates from that day.')
+            ->assertSee('>292<', false)
+            ->assertDontSee('>333<', false)
+            ->assertDontSee('>263<', false);
+
+        $this->travelTo(Carbon::parse('2027-06-01 08:00', 'Africa/Dar_es_Salaam'));
+        $this->get('/details/hotels/'.$id)->assertOk()->assertDontSee('The hotel is closed');
+    }
+
+    public function test_the_season_is_picked_by_the_calendar_day_in_tanzania(): void
+    {
+        $id = $this->installPongwe();
+        $beachfrontDouble = fn (?Carbon $day = null): float => HotelRoomCategories::forHotel($id, $day)->firstWhere('name', 'Beachfront Rooms')->rows[1]['amounts'][0];
+
+        // Peak starts on 14 December. 22:30 UTC on the 13th is already 01:30 on the 14th in Dar es Salaam.
+        $this->travelTo(Carbon::parse('2026-12-13 22:30', 'UTC'));
+        $this->assertSame(368.0, $beachfrontDouble());
+        $this->travelTo(Carbon::parse('2026-12-13 20:30', 'UTC'));
+        $this->assertSame(327.0, $beachfrontDouble());
+    }
+
+    public function test_every_day_of_the_year_has_the_right_season_or_a_closed_notice(): void
+    {
+        $id = $this->installPongwe();
+        $on = fn (string $date) => HotelRoomCategories::forHotel($id, Carbon::parse($date, 'Africa/Dar_es_Salaam'))->firstWhere('name', 'Beachfront Rooms');
+        $double = fn (string $date): float => $on($date)->rows[1]['amounts'][0];
+
+        $this->assertSame(368.0, $double('2027-01-01'), 'Peak starts on 1 January');
+        $this->assertSame(368.0, $double('2027-02-28'));
+        $this->assertSame(368.0, $double('2028-02-29'), 'a leap day is still Peak');
+        $this->assertSame(286.0, $double('2027-03-01'), 'Low starts on 1 March');
+        $this->assertSame(286.0, $double('2027-04-10'), 'Low ends on 10 April');
+        $this->assertSame(327.0, $double('2027-06-30'), 'High');
+        $this->assertSame(368.0, $double('2027-07-01'), 'Peak again in July and August');
+        $this->assertSame(368.0, $double('2027-08-31'));
+        $this->assertSame(327.0, $double('2027-09-01'), 'High again from September');
+        $this->assertSame(327.0, $double('2027-12-13'));
+        $this->assertSame(368.0, $double('2027-12-14'), 'Peak from 14 December');
+        $this->assertSame(368.0, $double('2027-12-31'));
+
+        // Closed from 11 April to 31 May: the rates of 1 June, and the date it reopens.
+        foreach (['2027-04-11', '2027-05-01', '2027-05-31'] as $date) {
+            $category = $on($date);
+            $this->assertSame('1 June', $category->opens, $date);
+            $this->assertSame(327.0, $category->rows[1]['amounts'][0], $date);
+        }
+        foreach (['2027-04-10', '2027-06-01', '2026-12-20'] as $date) {
+            $this->assertNull($on($date)->opens, $date);
+        }
+    }
+
+    public function test_a_category_priced_all_year_keeps_its_price_and_shows_both_meal_plans(): void
+    {
+        $id = $this->installPongwe();
+        $family = fn (string $date) => HotelRoomCategories::forHotel($id, Carbon::parse($date, 'Africa/Dar_es_Salaam'))
+            ->firstWhere('name', '2 Bedroom Beach Front Family Suites with Private Pool');
+
+        $this->assertSame($family('2026-12-20')->rows, $family('2027-03-15')->rows);
+        $this->assertSame($family('2026-12-20')->rows, $family('2027-09-15')->rows);
+        $this->assertSame(['Bed & Breakfast', 'Half Board (B&B and dinner)'], $family('2026-12-20')->boards);
+
+        $rows = collect($family('2026-12-20')->rows)->keyBy('label');
+        $this->assertSame(553.0, $rows['Single']['amounts'][0]);
+        $this->assertSame(735.0, $rows['Triple (1 adult + 2 children 5-11 yrs)']['amounts'][1]);
     }
 
     public function test_trade_rates_and_the_hotels_own_phone_numbers_never_appear(): void
@@ -343,15 +469,26 @@ class HotelRoomCategoriesTest extends TestCase
         $this->get('/hotels')->assertOk();
     }
 
-    public function test_the_hotels_page_features_pongwe_with_a_from_price(): void
+    public function test_the_hotels_page_features_pongwe_with_a_from_price_for_the_season_that_applies_today(): void
     {
         $this->installPongwe();
 
-        // The lowest Bed & Breakfast rate on the sheet is the Garden View Low season price of USD 263.
+        // The lowest Bed & Breakfast price now: Peak season, Garden View, USD 333.
+        $this->inPeakSeason();
         $this->get('/hotels')->assertOk()
             ->assertSee('Pongwe Beach Hotel')
-            ->assertSee('From USD 263')
+            ->assertSee('From USD 333')
             ->assertSee('per room, per night');
+
+        // In Low season the same room is USD 263, and in High season USD 292.
+        $this->travelTo(Carbon::parse('2027-03-15 11:00', 'Africa/Dar_es_Salaam'));
+        $this->get('/hotels')->assertOk()->assertSee('From USD 263')->assertDontSee('From USD 333');
+        $this->travelTo(Carbon::parse('2027-06-15 11:00', 'Africa/Dar_es_Salaam'));
+        $this->get('/hotels')->assertOk()->assertSee('From USD 292');
+
+        // Closed (11 April to 31 May): the price from the day it reopens.
+        $this->travelTo(Carbon::parse('2027-05-10 11:00', 'Africa/Dar_es_Salaam'));
+        $this->get('/hotels')->assertOk()->assertSee('From USD 292');
     }
 
     public function test_staff_add_and_remove_category_photos(): void
