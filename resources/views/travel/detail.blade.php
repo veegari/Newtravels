@@ -29,12 +29,12 @@
         <div class="detail-layout">
             <article class="detail-main">
                 <div class="detail-cover">
-                    <img src="{{ !empty($item->img) ? (str_starts_with((string) $item->img, 'inventory/') ? \Illuminate\\Support\\Facades\\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img)) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
+                    <img src="{{ !empty($item->img) ? (str_starts_with((string) $item->img, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img)) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
                 </div>
                 @if($item->gallery->isNotEmpty())
                     <div class="row g-2 mt-2 mb-3">
                         @foreach($item->gallery as $galleryImage)
-                            <div class="col-4 col-md-3"><img class="img-fluid rounded" style="width:100%;height:110px;object-fit:cover" src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} gallery image" loading="lazy"></div>
+                            <div class="col-4 col-md-3"><img class="img-fluid rounded" style="width:100%;height:110px;object-fit:cover" src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} gallery image" loading="lazy"></div>
                         @endforeach
                     </div>
                 @endif
