@@ -44,15 +44,15 @@
                                     <th scope="col">{{ $plan[0] }}@if($plan[1])<span class="hrc-plan-note">{{ $plan[1] }}</span>@endif</th>
                                 @endforeach</tr></thead>
                                 <tbody>
-                                @foreach ($category->rows as $row)
+                                @foreach ($category->rows as $occupancyRow)
                                     @php
                                         $adultCount = 0;
                                         $childCount = 0;
                                         $ageLabels = '';
                                         $adultMatches = [];
                                         $childMatches = [];
-                                        preg_match_all('/(\\d+)\\s*adult/i', $row['label'], $adultMatches);
-                                        preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $row['label'], $childMatches, PREG_SET_ORDER);
+                                        preg_match_all('/(\\d+)\\s*adult/i', $occupancyRow['label'], $adultMatches);
+                                        preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $occupancyRow['label'], $childMatches, PREG_SET_ORDER);
                                         $adultCount = array_sum(array_map('intval', $adultMatches[1] ?? []));
                                         $childCount = array_sum(array_map(fn($m) => (int)$m[1], $childMatches));
                                         $ageLabels = collect($childMatches)->map(fn($m) => !empty($m[2]) ? $m[2].'–'.$m[3].' yrs' : 'age to be confirmed')->unique()->implode(', ');
@@ -63,21 +63,21 @@
                                                 @for($i=0;$i<($adultCount ?? 0);$i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
                                                 @for($i=0;$i<($childCount ?? 0);$i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
                                             </span>
-                                            <span class="hrc-occupancy-label">{{ $row['label'] }}</span>
+                                            <span class="hrc-occupancy-label">{{ $occupancyRow['label'] }}</span>
                                             @if(($childCount ?? 0) > 0)<small class="hrc-child-ages">{{ $ageLabels }}</small>@endif
                                         </th>
-                                        @foreach ($row['amounts'] as $index => $amount)
+                                        @foreach ($occupancyRow['amounts'] as $index => $amount)
                                             @php($board = $category->boards[$index] ?? '')
                                             <td>
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $row['label'] }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $occupancyRow['label'] }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
                                                         <input type="hidden" name="board" value="{{ $board }}">
-                                                        <input type="hidden" name="occupancy" value="{{ $row['label'] }}">
+                                                        <input type="hidden" name="occupancy" value="{{ $occupancyRow['label'] }}">
                                                         <div class="hrc-stepper" aria-label="Room quantity">
                                                             <button type="button" data-quantity-minus aria-label="Decrease rooms">−</button>
                                                             <output data-quantity>1</output>
