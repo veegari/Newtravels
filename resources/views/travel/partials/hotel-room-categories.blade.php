@@ -136,36 +136,49 @@ document.querySelectorAll('.hrc-request-form').forEach((form) => {
     const children = Number(form.dataset.children || 0);
     const maxQuantity = Math.max(1, Number(form.dataset.maxQuantity || 20));
     const panel = form.querySelector('.hrc-booking-panel');
+    const renderGuestFields = () => {
+        const fields = panel.querySelector('[data-guest-fields]');
+        fields.replaceChildren();
+        const perRoom = adults + children;
+        const count = perRoom * Number(quantityInput.value);
+        for (let i = 0; i < count; i++) {
+            const category = (i % perRoom) < adults ? 'Adult' : 'Child';
+            for (const part of ['first_name', 'last_name']) {
+                const label = document.createElement('label');
+                label.textContent = category + ' ' + (i + 1) + (part === 'first_name' ? ' first name' : ' last name');
+                const input = document.createElement('input');
+                input.name = 'guests[' + i + '][' + part + ']';
+                input.required = true;
+                input.maxLength = 100;
+                label.append(input);
+                fields.append(label);
+            }
+        }
+    };
     form.querySelector('[data-quantity-minus]').addEventListener('click', () => {
         const next = Math.max(1, Number(quantityInput.value) - 1);
-        quantityInput.value = next; output.textContent = next;
-        panel.querySelector('[data-guest-fields]').replaceChildren();
+        quantityInput.value = next;
+        output.textContent = next;
+        if (!panel.hidden) renderGuestFields();
     });
     form.querySelector('[data-quantity-plus]').addEventListener('click', () => {
         const next = Math.min(maxQuantity, Number(quantityInput.value) + 1);
-        quantityInput.value = next; output.textContent = next;
-        panel.querySelector('[data-guest-fields]').replaceChildren();
+        quantityInput.value = next;
+        output.textContent = next;
+        if (!panel.hidden) renderGuestFields();
     });
     form.querySelector('[data-open-booking]').addEventListener('click', () => {
         panel.hidden = !panel.hidden;
         if (!panel.hidden) {
-            const fields = panel.querySelector('[data-guest-fields]');
-            fields.replaceChildren();
-            const count = (adults + children) * Number(quantityInput.value);
-            for (let i = 0; i < count; i++) {
-                const category = (i % (adults + children)) < adults ? 'Adult' : 'Child';
-                for (const part of ['first_name', 'last_name']) {
-                    const label = document.createElement('label');
-                    label.textContent = category + ' ' + (i + 1) + (part === 'first_name' ? ' first name' : ' last name');
-                    const input = document.createElement('input');
-                    input.name = 'guests[' + i + '][' + part + ']'; input.required = true; input.maxLength = 100;
-                    label.append(input); fields.append(label);
-                }
-            }
+            renderGuestFields();
             panel.scrollIntoView({behavior:'smooth', block:'nearest'});
         }
     });
-});
+    form.addEventListener('submit', () => {
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) { submit.disabled = true; submit.textContent = 'Sending request…'; }
+    });
+});;
 </script>
 @endpush
 @endonce
