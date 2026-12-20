@@ -15,6 +15,10 @@
     $policy = $noteLines($item->policy ?? '');
     $cancellation = $noteLines($item->cancellation ?? '');
     $countryOptions = DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']);
+    // Defensive defaults: keep template variables defined even if a row has incomplete data.
+    $adultCount = 0;
+    $childCount = 0;
+    $ageLabels = '';
 @endphp
 <section class="hrc" id="rooms" aria-labelledby="hrc-title">
     <h2 id="hrc-title">Rooms and rates</h2>
@@ -64,12 +68,12 @@
                                     @endphp
                                     <tr>
                                         <th scope="row">
-                                            <span class="hrc-people" aria-label="{{ $adultCount }} adults, {{ $childCount }} children">
-                                                @for($i = 0; $i < $adultCount; $i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
-                                                @for($i = 0; $i < $childCount; $i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
+                                            <span class="hrc-people" aria-label="{{ $adultCount ?? 0 }} adults, {{ $childCount ?? 0 }} children">
+                                                @for($i = 0; $i < ($adultCount ?? 0); $i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
+                                                @for($i = 0; $i < ($childCount ?? 0); $i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
                                             </span>
                                             <span class="hrc-occupancy-label">{{ $occupancyLabel }}</span>
-                                            @if($childCount > 0)<small class="hrc-child-ages">{{ $ageLabels }}</small>@endif
+                                            @if(($childCount ?? 0) > 0)<small class="hrc-child-ages">{{ $ageLabels ?? '' }}</small>@endif
                                         </th>
                                         @foreach ($rowAmounts as $index => $amount)
                                             @php($board = $category->boards[$index] ?? '')
@@ -77,7 +81,7 @@
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $adultCount }}" data-children="{{ $childCount }}" data-max-quantity="{{ $category->units ?: 20 }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
