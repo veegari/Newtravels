@@ -113,6 +113,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
 });
 
 Route::middleware('throttle:10,1')->group(function (): void {
+    Route::post('/bookings/hotel-room-categories', [CustomerBookingController::class, 'storeRoomCategory'])->name('customer.bookings.room-categories.store');
     Route::post('/quotes/managed-hotels', [CustomerBookingController::class, 'quoteManagedHotel'])
 
         ->name('customer.quotes.managed-hotels');
