@@ -152,6 +152,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
         $roomDetails = json_decode((string) $booking->room_data, true) ?: [];
         $roomName = $roomDetails[0]['room_name'] ?? 'Selected room';
+        $guestRows = json_decode((string) $booking->guest, true) ?: [];
+        $guestNames = collect($guestRows)->map(fn ($guest) => trim(($guest['first_name'] ?? '').' '.($guest['last_name'] ?? '')))->filter()->implode(', ');
         try {
             \Illuminate\Support\Facades\Mail::raw(
                 "New Umepata hotel booking request\n\nReference: {$booking->booking_ref_no}\nHotel: {$booking->hotel_name}\nRoom: {$roomName}\nOccupancy: {$validated['occupancy']}\nMeal plan: {$validated['board']}\nQuantity: {$validated['quantity']}\nCheck-in: {$booking->checkin}\nCheck-out: {$booking->checkout}\nGuests: {$booking->adults} adults, {$booking->childs} children\nGuest: {$booking->first_name} {$booking->last_name}\nEmail: {$booking->email}\nPhone: {$booking->phone_e164}\nTotal estimate: {$booking->currency_markup} {$booking->price_markup}\n\nThis request is pending hotel availability confirmation. No payment has been taken.",
