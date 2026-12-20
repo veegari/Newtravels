@@ -541,7 +541,8 @@ class HotelRoomCategoriesTest extends TestCase
         $this->actingAs($this->staff());
 
         $edit = $this->get('/admin/inventory/hotels/'.$id)->assertOk();
-        $edit->assertSee('Room categories and photos')->assertSee('Garden View Rooms')->assertDontSee('Managed room inventory');
+        // The older "Managed room inventory" section is shown on hotel pages again, beside the categories.
+        $edit->assertSee('Room categories and photos')->assertSee('Garden View Rooms')->assertSee('Managed room inventory');
 
         $this->post(route('admin.inventory.room-categories.images.store', [$id, $category]), ['images' => [$this->png('garden-room.png')]])
             ->assertRedirect();
