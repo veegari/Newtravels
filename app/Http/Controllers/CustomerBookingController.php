@@ -118,6 +118,52 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     }
 
 
+    public function storeRoomCategory(Request $request, \\App\\Services\\HotelRoomCategoryBookingService $bookings): RedirectResponse
+    {
+        $customer = $this->bookingCustomer($request);
+        $validated = $request->validate([
+            'hotel_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'board' => ['required', 'string', 'max:60'],
+            'occupancy' => ['required', 'string', 'max:80'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:20'],
+            'checkin' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'checkout' => ['required', 'date_format:Y-m-d', 'after:checkin'],
+            'contact.first_name' => ['required', 'string', 'max:50'],
+            'contact.last_name' => ['required', 'string', 'max:50'],
+            'contact.email' => ['required', 'email', 'max:225'],
+            'contact.address' => ['required', 'string', 'max:500'],
+            'contact.phone_country_code' => ['required', 'integer', 'exists:countries,id'],
+            'contact.phone' => ['required', 'string', 'max:25'],
+            'contact.country' => ['required', 'string', 'max:100'],
+            'guests' => ['required', 'array', 'min:1', 'max:20'],
+            'guests.*.first_name' => ['required', 'string', 'max:100'],
+            'guests.*.last_name' => ['required', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        try {
+            $booking = $bookings->create($validated, $customer, $validated['contact'], $validated['guests']);
+        } catch (\\InvalidArgumentException $exception) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages(['booking' => $exception->getMessage()]);
+        }
+
+        try {
+            \\Illuminate\\Support\\Facades\\Mail::raw(
+                "New Umepata hotel booking request\\n\\nReference: {$booking->booking_ref_no}\\nHotel: {$booking->hotel_name}\\nRoom: {$validated['category_id']}\\nOccupancy: {$validated['occupancy']}\\nMeal plan: {$validated['board']}\\nQuantity: {$validated['quantity']}\\nCheck-in: {$booking->checkin}\\nCheck-out: {$booking->checkout}\\nGuests: {$booking->adults} adults, {$booking->childs} children\\nGuest: {$booking->first_name} {$booking->last_name}\\nEmail: {$booking->email}\\nPhone: {$booking->phone_e164}\\nTotal estimate: {$booking->currency_markup} {$booking->price_markup}\\n\\nThis request is pending hotel availability confirmation. No payment has been taken.",
+                function ($message) use ($booking): void {
+                    $message->to('info@umepata.com')->subject('New hotel booking request '.$booking->booking_ref_no);
+                    if (filter_var($booking->email, FILTER_VALIDATE_EMAIL)) $message->replyTo($booking->email, $booking->first_name.' '.$booking->last_name);
+                }
+            );
+        } catch (\\Throwable $exception) {
+            report($exception);
+        }
+
+        return redirect()->route('customer.bookings.show', ['hotels', $booking->booking_ref_no])
+            ->with('status', 'Your booking request has been received. We will confirm availability before arranging payment.');
+    }
+
     public function requestCancellation(string $module, string $reference, Request $request, BookingCancellationService $cancellations, LegacyBookingRepository $bookings, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $customer = $this->bookingCustomer($request);
