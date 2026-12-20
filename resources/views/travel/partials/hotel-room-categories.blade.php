@@ -45,10 +45,12 @@
                                 @endforeach</tr></thead>
                                 <tbody>
                                 @foreach ($category->rows as $row)
-                                    @php($adultCount = 0)
-                                    @php($childCount = 0)
-                                    @php($ageLabels = '')
                                     @php
+                                        $adultCount = 0;
+                                        $childCount = 0;
+                                        $ageLabels = '';
+                                        $adultMatches = [];
+                                        $childMatches = [];
                                         preg_match_all('/(\\d+)\\s*adult/i', $row['label'], $adultMatches);
                                         preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $row['label'], $childMatches, PREG_SET_ORDER);
                                         $adultCount = array_sum(array_map('intval', $adultMatches[1] ?? []));
@@ -57,12 +59,12 @@
                                     @endphp
                                     <tr>
                                         <th scope="row">
-                                            <span class="hrc-people" aria-label="{{ $adultCount }} adults, {{ $childCount }} children">
-                                                @for($i=0;$i<$adultCount;$i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
-                                                @for($i=0;$i<$childCount;$i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
+                                            <span class="hrc-people" aria-label="{{ $adultCount ?? 0 }} adults, {{ $childCount ?? 0 }} children">
+                                                @for($i=0;$i<($adultCount ?? 0);$i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
+                                                @for($i=0;$i<($childCount ?? 0);$i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
                                             </span>
                                             <span class="hrc-occupancy-label">{{ $row['label'] }}</span>
-                                            @if($childCount)<small class="hrc-child-ages">{{ $ageLabels }}</small>@endif
+                                            @if(($childCount ?? 0) > 0)<small class="hrc-child-ages">{{ $ageLabels }}</small>@endif
                                         </th>
                                         @foreach ($row['amounts'] as $index => $amount)
                                             @php($board = $category->boards[$index] ?? '')
@@ -70,7 +72,7 @@
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $row['label'] }}" data-adults="{{ $adultCount }}" data-children="{{ $childCount }}" data-max-quantity="{{ $category->units ?: 20 }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $row['label'] }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
