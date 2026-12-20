@@ -12,13 +12,13 @@
                 return ['label' => $label, 'text' => $line];
             })->values()->all();
     };
+    // Splits a board label such as "Half board (drinks excluded)" into [name, note].
+    $splitBoard = fn (string $board): array => preg_match('/^(.*?)\\s*\\((.+)\\)$/u', $board, $boardMatch)
+        ? [$boardMatch[1], $boardMatch[2]]
+        : [$board, null];
     $policy = $noteLines($item->policy ?? '');
     $cancellation = $noteLines($item->cancellation ?? '');
     $countryOptions = DB::table('countries')->orderBy('nicename')->get(['id','nicename','phonecode']);
-    // Defensive defaults: keep template variables defined even if a row has incomplete data.
-    $adultCount = 0;
-    $childCount = 0;
-    $ageLabels = '';
 @endphp
 <section class="hrc" id="rooms" aria-labelledby="hrc-title">
     <h2 id="hrc-title">Rooms and rates</h2>
@@ -43,45 +43,35 @@
                         <div class="hrc-scroll">
                             <table class="hrc-table">
                                 <caption class="hrc-sr">{{ $category->name }}: {{ $currency }} per room per night</caption>
-                                <thead><tr><th scope="col">Occupancy</th>@foreach ($category->boards as $board)
-                                    @php($plan = preg_match('/^(.*?)\\s*\\((.+)\\)$/u', $board, $match) ? [$match[1], $match[2]] : [$board, null])
-                                    <th scope="col">{{ $plan[0] }}@if($plan[1])<span class="hrc-plan-note">{{ $plan[1] }}</span>@endif</th>
-                                @endforeach</tr></thead>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Occupancy</th>
+                                        @foreach ($category->boards as $board)
+                                            @php $plan = $splitBoard((string) $board); @endphp
+                                            <th scope="col">{{ $plan[0] }}@if($plan[1])<span class="hrc-plan-note">{{ $plan[1] }}</span>@endif</th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
                                 <tbody>
                                 @foreach (collect($category->rows ?? [])->values() as $rowIndex => $occupancyRow)
                                     @php
                                         $occupancyLabel = (string) data_get($occupancyRow, 'label', '');
                                         $rowAmounts = (array) data_get($occupancyRow, 'amounts', []);
-                                        $adultMatches = [];
-                                        $childMatches = [];
-                                        preg_match_all('/(\\d+)\\s*adult/i', $occupancyLabel, $adultMatches);
-                                        preg_match_all('/(\\d+)\\s*child(?:ren)?(?:\\s*(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})\\s*(?:yrs?|years?)?)?/i', $occupancyLabel, $childMatches, PREG_SET_ORDER);
-                                        $adultCount = array_sum(array_map('intval', $adultMatches[1] ?? []));
-                                        $childCount = array_sum(array_map(fn ($match) => (int) ($match[1] ?? 0), $childMatches));
-                                        $ageLabels = collect($childMatches)->map(function ($match) {
-                                            $ageFrom = $match[2] ?? null;
-                                            $ageTo = $match[3] ?? null;
-                                            return ($ageFrom !== null && $ageFrom !== '' && $ageTo !== null && $ageTo !== '')
-                                                ? $ageFrom.'–'.$ageTo.' yrs'
-                                                : 'age to be confirmed';
-                                        })->unique()->implode(', ');
+                                        $guests = \App\Support\RoomOccupancy::parse($occupancyLabel);
                                     @endphp
                                     <tr>
                                         <th scope="row">
-                                            <span class="hrc-people" aria-label="{{ $adultCount ?? 0 }} adults, {{ $childCount ?? 0 }} children">
-                                                @for($i = 0; $i < ($adultCount ?? 0); $i++)<span title="Adult" aria-hidden="true">👤</span>@endfor
-                                                @for($i = 0; $i < ($childCount ?? 0); $i++)<span title="Child" aria-hidden="true">🧒</span>@endfor
-                                            </span>
+                                            @include('travel.partials.occupancy-icons', ['adults' => $guests['adults'], 'children' => $guests['children']])
                                             <span class="hrc-occupancy-label">{{ $occupancyLabel }}</span>
-                                            @if(($childCount ?? 0) > 0)<small class="hrc-child-ages">{{ $ageLabels ?? '' }}</small>@endif
+                                            @if ($guests['children'] > 0)<small class="hrc-child-ages">{{ $guests['ages'] }}</small>@endif
                                         </th>
                                         @foreach ($rowAmounts as $index => $amount)
-                                            @php($board = $category->boards[$index] ?? '')
+                                            @php $board = $category->boards[$index] ?? ''; @endphp
                                             <td>
                                                 @if($amount === null)<span aria-label="not offered">&ndash;</span>
                                                 @else
                                                     <strong>{{ $money($amount) }} {{ $currency }}</strong>
-                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $adultCount ?? 0 }}" data-children="{{ $childCount ?? 0 }}" data-max-quantity="{{ $category->units ?: 20 }}">
+                                                    <form class="hrc-request-form" method="POST" action="{{ route('customer.bookings.room-categories.store') }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $guests['adults'] }}" data-children="{{ $guests['children'] }}" data-max-quantity="{{ $category->units ?: 20 }}">
                                                         @csrf
                                                         <input type="hidden" name="hotel_id" value="{{ $item->id }}">
                                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
@@ -137,7 +127,7 @@
 @once
 @push('styles')
 <style>
-.hrc-people{display:flex;gap:2px;align-items:center;white-space:nowrap}.hrc-people span{font-size:15px}.hrc-occupancy-label{display:block;font-size:12px;font-weight:500}.hrc-child-ages{display:block;font-size:11px;font-weight:400;color:#64748b}
+.hrc-people{display:flex;gap:2px;align-items:flex-end;white-space:nowrap;color:#1e293b}.hrc-person{fill:currentColor;flex:none}.hrc-adult{width:19px;height:19px}.hrc-child{width:13px;height:13px}.hrc-occupancy-label{display:block;font-size:12px;font-weight:500}.hrc-child-ages{display:block;font-size:11px;font-weight:400;color:#64748b}
 .hrc-request-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.hrc-stepper{display:inline-flex;align-items:center;border:1px solid #d8dee5;border-radius:7px;overflow:hidden}.hrc-stepper button{border:0;background:#f3f5f6;padding:4px 9px;font-size:18px}.hrc-stepper output{min-width:24px;text-align:center;font-weight:600}.hrc-book-button{border:0;border-radius:7px;background:#083e27;color:#fff;padding:7px 12px;font-weight:600}.hrc-booking-panel{min-width:250px;max-width:320px;white-space:normal;background:#f8f7f2;border:1px solid #dfe5dc;border-radius:10px;padding:12px;margin-top:8px}.hrc-booking-panel h4{font-size:13px;font-weight:700;margin:10px 0 6px}.hrc-booking-panel label{display:block;font-size:12px;margin:6px 0}.hrc-booking-panel input,.hrc-booking-panel select,.hrc-booking-panel textarea{display:block;width:100%;padding:7px;border:1px solid #ccd4ce;border-radius:6px;font-size:13px}.hrc-booking-panel .hrc-guest-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px}.hrc-booking-disclaimer{font-size:11px;color:#52645a;white-space:normal;margin:10px 0}.hrc-request-form td{vertical-align:top}
 </style>
 @endpush
@@ -146,8 +136,9 @@
 document.querySelectorAll('.hrc-request-form').forEach((form) => {
     const quantityInput = form.querySelector('[name="quantity"]');
     const output = form.querySelector('[data-quantity]');
-    const adults = Number(form.dataset.adults || 0);
     const children = Number(form.dataset.children || 0);
+    // If a label could not be read, still ask for at least one traveller name.
+    const adults = Number(form.dataset.adults || 0) || (children > 0 ? 0 : 1);
     const maxQuantity = Math.max(1, Number(form.dataset.maxQuantity || 20));
     const panel = form.querySelector('.hrc-booking-panel');
     const renderGuestFields = () => {
