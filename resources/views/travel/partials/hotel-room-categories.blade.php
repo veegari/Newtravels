@@ -125,7 +125,7 @@
 </section>
 
 @once
-@push('styles')
+@push('head')
 <style>
 .hrc-people{display:flex;gap:2px;align-items:flex-end;white-space:nowrap;color:#1e293b}.hrc-person{fill:currentColor;flex:none}.hrc-adult{width:19px;height:19px}.hrc-child{width:13px;height:13px}.hrc-occupancy-label{display:block;font-size:12px;font-weight:500}.hrc-child-ages{display:block;font-size:11px;font-weight:400;color:#64748b}
 .hrc-request-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.hrc-stepper{display:inline-flex;align-items:center;border:1px solid #d8dee5;border-radius:7px;overflow:hidden}.hrc-stepper button{border:0;background:#f3f5f6;padding:4px 9px;font-size:18px}.hrc-stepper output{min-width:24px;text-align:center;font-weight:600}.hrc-book-button{border:0;border-radius:7px;background:#083e27;color:#fff;padding:7px 12px;font-weight:600}.hrc-booking-panel{min-width:250px;max-width:320px;white-space:normal;background:#f8f7f2;border:1px solid #dfe5dc;border-radius:10px;padding:12px;margin-top:8px}.hrc-booking-panel h4{font-size:13px;font-weight:700;margin:10px 0 6px}.hrc-booking-panel label{display:block;font-size:12px;margin:6px 0}.hrc-booking-panel input,.hrc-booking-panel select,.hrc-booking-panel textarea{display:block;width:100%;padding:7px;border:1px solid #ccd4ce;border-radius:6px;font-size:13px}.hrc-booking-panel .hrc-guest-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px}.hrc-booking-disclaimer{font-size:11px;color:#52645a;white-space:normal;margin:10px 0}.hrc-request-form td{vertical-align:top}
