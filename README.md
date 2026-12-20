@@ -41,7 +41,7 @@ php artisan storage:link --force
 php artisan test
 ```
 
-Inventory images are stored on Laravel's public disk under `storage/app/public`. Ensure the deployment process creates or refreshes the public storage symlink.
+Inventory and house images are written to Laravel's `public` filesystem disk. In Laravel Cloud, attach the image bucket with the disk name `public` and set its visibility to public; Cloud injects the bucket configuration and overrides the local `public` disk automatically. Image URLs are generated through the disk so the storefront uses the bucket's public URL rather than assuming `/storage` on the app server.\n\nThe `public_local` disk keeps the old `storage/app/public` directory available for migration. After deploying the bucket configuration, run `php artisan storage:migrate-public-images` first to preview existing `inventory/` and `houses/` files, then run `php artisan storage:migrate-public-images --run` to copy them. The command skips files already in the bucket and never deletes the local source files. If the old files are not present on the active Cloud instance, copy them from a backup or prior environment into `storage/app/public` before running the command.
 
 ## Supplier and payment integrations
 
