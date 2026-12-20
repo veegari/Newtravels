@@ -85,7 +85,9 @@
             <section class="pt-card pt-content">
                 <div class="d-flex justify-content-between align-items-center gap-3"><h2 class="h5 fw-bold mb-0">Booking amount</h2><div class="h5 fw-bold mb-0">{{ $booking->currency_markup ?? $booking->currency_original ?? '' }} {{ $booking->price_markup ?? '—' }}</div></div>
                 <div class="pt-muted small mt-2">Payment gateway: {{ $booking->payment_gateway ?: 'Not recorded' }} · Payment date: {{ $booking->payment_date ?: '—' }}</div>
-                @if ($managedHotelPayment && $paymentStatus !== 'paid')
+                @if ($module === 'hotels' && ($bookingData['source'] ?? null) === 'hotel_room_category_rate_sheet')
+                    <div class="alert alert-info mt-3 mb-0">This is an unconfirmed booking request. Payment instructions will be provided only after the hotel confirms availability.</div>
+                @elseif ($managedHotelPayment && $paymentStatus !== 'paid')
                     <div class="alert alert-info mt-3 mb-0">This reservation uses managed hotel inventory. Its payment will follow the existing managed-inventory process; online Stripe checkout is not available for this booking.</div>
                 @elseif ($canPay)
                     <div class="border-top mt-3 pt-3">
