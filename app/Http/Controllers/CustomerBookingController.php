@@ -33,6 +33,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             $bookingData = json_decode($bookingData, true) ?: [];
         }
 
+        $roomCategoryRequest = ($bookingData['source'] ?? null) === 'hotel_room_category_rate_sheet';
+
         return view('customer.bookings.show', [
             'booking' => $booking,
             'module' => $module,
@@ -44,7 +46,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
                     || ($bookingData['managed_inventory'] ?? false) === true
                     || ($bookingData['source'] ?? null) === 'hotel_twc_managed_inventory'
                 )),
-            'managedHotelPayment' => $module === 'hotels' && (
+            'managedHotelPayment' => ! $roomCategoryRequest && $module === 'hotels' && (
                 (string) $booking->supplier === 'hotels'
                 || ($bookingData['managed_inventory'] ?? false) === true
                 || ($bookingData['source'] ?? null) === 'hotel_twc_managed_inventory'
