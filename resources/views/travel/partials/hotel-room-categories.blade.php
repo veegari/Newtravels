@@ -178,7 +178,7 @@ document.querySelectorAll('.hrc-request-form').forEach((form) => {
         const submit = form.querySelector('button[type="submit"]');
         if (submit) { submit.disabled = true; submit.textContent = 'Sending request…'; }
     });
-});;
+});
 </script>
 @endpush
 @endonce
