@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\LegacyUser;
 use App\Services\HotelRoomCategories;
+use App\Services\HotelRoomEditor;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -44,7 +45,7 @@ class HotelRoomCategoriesTest extends TestCase
             $table->string('type_name');
             $table->text('permissions')->nullable();
         });
-        DB::table('users_roles')->insert(['type_name' => 'Admin', 'permissions' => json_encode(['hotels' => ['page_access' => '', 'add' => '', 'edit' => '']])]);
+        DB::table('users_roles')->insert(['type_name' => 'Admin', 'permissions' => json_encode(['hotels' => ['page_access' => '', 'add' => '', 'edit' => '', 'delete' => '']])]);
 
         Schema::create('currencies', function (Blueprint $table): void {
             $table->increments('id');
@@ -633,5 +634,242 @@ class HotelRoomCategoriesTest extends TestCase
 
         $this->assertSame(Storage::disk('public')->url($path), HotelRoomCategories::imageUrl($path));
         $this->assertSame('https://images.example.test/room.jpg', HotelRoomCategories::imageUrl('https://images.example.test/room.jpg'));
+    }
+
+    /** The form of a saved room as the browser sends it, built from the state the form is filled with. */
+    private function formFrom(array $state, array $room = []): array
+    {
+        return $room + [
+            'seasons' => $state['seasons'],
+            'boards' => $state['boards'],
+            'categories' => array_map(fn (array $category): array => ['label' => $category['label'], 'prices' => $category['prices']], $state['categories']),
+        ];
+    }
+
+    /** Every rate line of the hotel in the order the page uses, without ids or order numbers. */
+    private function rateLines(): array
+    {
+        return DB::table('hotel_room_rates')->orderBy('category_id')->orderBy('season_order')->orderBy('occupancy_order')->orderBy('board')->get()
+            ->map(fn (object $line): array => [(int) $line->category_id, $line->season, $line->season_ranges, $line->board, $line->occupancy, (float) $line->amount, $line->currency])->all();
+    }
+
+    public function test_staff_see_every_room_with_its_categories_in_the_room_editor(): void
+    {
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+
+        $page = $this->get('/admin/inventory/hotels/'.$id)->assertOk()
+            ->assertSee('Managed room inventory')
+            ->assertSee('Rooms shown on the hotel page')
+            ->assertSee('Add a room')
+            ->assertSee('Night-by-night managed rooms')
+            ->assertSee('value="Garden View Rooms"', false)
+            ->assertSee('value="Sea View Suites with Private Pool"', false)
+            ->assertSee('name="_room_form" value="new"', false)
+            // The form is filled from the saved prices and the saved season dates.
+            ->assertSee('"label":"Double"', false)
+            ->assertSee('"dates":"1 Mar - 10 Apr"', false)
+            ->assertSee('"dates":"1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec"', false);
+        // Six rooms and the form for a new one.
+        $this->assertSame(7, substr_count($page->getContent(), 'data-hre data-state='));
+    }
+
+    public function test_staff_add_a_room_with_several_categories_and_it_shows_on_the_hotel_page(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+        $this->actingAs($this->staff());
+        $lastOrder = (int) DB::table('hotel_room_categories')->max('sort_order');
+
+        $this->post(route('admin.inventory.room-categories.store', $id), [
+            '_room_form' => 'new', 'name' => 'Lagoon Villas', 'units' => '5', 'currency' => 'USD',
+            'summary' => 'Villas on the lagoon.', 'guest_note' => 'Maximum 2 adults',
+            'seasons' => [['name' => 'Low', 'dates' => '1 Mar - 10 Apr'], ['name' => 'Peak', 'dates' => '1 Jan - 28 Feb, 1 Jul - 31 Aug and 14 - 31 Dec']],
+            'boards' => ['Bed & Breakfast', 'Half Board (B&B and dinner)'],
+            'categories' => [
+                ['label' => 'Single', 'prices' => [['261', '281'], ['301', '321']]],
+                ['label' => 'Double', 'prices' => [['291', ''], ['351', '400.50']]],
+                ['label' => '', 'prices' => [['', ''], ['', '']]], // an empty row is ignored
+            ],
+        ])->assertRedirect()->assertSessionHas('status')->assertSessionHasNoErrors();
+
+        $room = DB::table('hotel_room_categories')->where('hotel_id', $id)->where('name', 'Lagoon Villas')->first();
+        $this->assertNotNull($room);
+        $this->assertSame(5, (int) $room->units);
+        $this->assertSame('Villas on the lagoon.', $room->summary);
+        $this->assertSame('Maximum 2 adults', $room->guest_note);
+        $this->assertSame($lastOrder + 1, (int) $room->sort_order);
+
+        $rates = DB::table('hotel_room_rates')->where('category_id', $room->id)->get();
+        $this->assertCount(7, $rates); // Double has no Half Board price in the Low season.
+        $peak = $rates->where('season', 'Peak')->where('occupancy', 'Double')->where('board', 'Half Board (B&B and dinner)')->first();
+        $this->assertSame(400.5, (float) $peak->amount);
+        $this->assertSame('01-01/02-28,07-01/08-31,12-14/12-31', $peak->season_ranges);
+        $this->assertSame('USD', $peak->currency);
+        $this->assertSame([0, 1], $rates->pluck('occupancy_order')->unique()->sort()->values()->map(fn ($n) => (int) $n)->all());
+
+        // The hotel page shows the new room with the price of the season that applies today (Peak).
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertSee('Lagoon Villas')
+            ->assertSee('Villas on the lagoon.')
+            ->assertSee('<strong>301 USD</strong>', false)
+            ->assertSee('<strong>351 USD</strong>', false)
+            ->assertDontSee('<strong>261 USD</strong>', false);
+        // It also appears in the admin editor.
+        $this->get('/admin/inventory/hotels/'.$id)->assertSee('value="Lagoon Villas"', false)->assertSee('"label":"Single"', false);
+    }
+
+    public function test_saving_a_room_unchanged_keeps_every_rate_and_one_changed_price_changes_only_that_one(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+        $this->actingAs($this->staff());
+        $before = $this->rateLines();
+        $this->assertCount(142, $before);
+
+        foreach (DB::table('hotel_room_categories')->where('hotel_id', $id)->get() as $room) {
+            $form = $this->formFrom(HotelRoomEditor::stateFor((int) $room->id), ['name' => $room->name, 'units' => $room->units, 'summary' => $room->summary, 'guest_note' => $room->guest_note, 'currency' => 'USD']);
+            $this->put(route('admin.inventory.room-categories.update', [$id, $room->id]), $form)->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->assertSame($before, $this->rateLines());
+        $this->assertSame(6, DB::table('hotel_room_categories')->count());
+
+        // Garden View Rooms: change the Peak Bed & Breakfast price of a Single from 333 to 345 and rename the room.
+        $garden = DB::table('hotel_room_categories')->where('name', 'Garden View Rooms')->first();
+        $state = HotelRoomEditor::stateFor((int) $garden->id);
+        $peak = array_search('Peak', array_column($state['seasons'], 'name'), true);
+        $board = array_search('Bed & Breakfast', $state['boards'], true);
+        $single = array_search('Single', array_column($state['categories'], 'label'), true);
+        $this->assertSame('333', $state['categories'][$single]['prices'][$peak][$board]);
+        $state['categories'][$single]['prices'][$peak][$board] = '345';
+
+        $this->put(route('admin.inventory.room-categories.update', [$id, $garden->id]), $this->formFrom($state, ['name' => 'Garden View Rooms Deluxe', 'units' => '4', 'currency' => 'USD', 'sort_order' => (string) $garden->sort_order]))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $after = $this->rateLines();
+        $this->assertCount(142, $after);
+        $changed = array_values(array_filter(array_map(null, $before, $after), fn (array $pair): bool => $pair[0] !== $pair[1]));
+        $this->assertCount(1, $changed);
+        $this->assertSame(333.0, $changed[0][0][5]);
+        $this->assertSame(345.0, $changed[0][1][5]);
+        $this->assertSame('Garden View Rooms Deluxe', DB::table('hotel_room_categories')->where('id', $garden->id)->value('name'));
+        $this->assertSame(4, (int) DB::table('hotel_room_categories')->where('id', $garden->id)->value('units'));
+        $this->get('/details/hotels/'.$id)->assertOk()->assertSee('Garden View Rooms Deluxe')->assertSee('<strong>345 USD</strong>', false);
+    }
+
+    public function test_changing_a_room_keeps_its_photos(): void
+    {
+        Storage::fake('public');
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+        $room = DB::table('hotel_room_categories')->where('name', 'Beachfront Rooms')->first();
+        $this->post(route('admin.inventory.room-categories.images.store', [$id, $room->id]), ['images' => [$this->png('beach.png')]])->assertRedirect();
+        $this->assertSame(1, DB::table('hotel_room_category_images')->where('category_id', $room->id)->count());
+
+        $form = $this->formFrom(HotelRoomEditor::stateFor((int) $room->id), ['name' => 'Beachfront Rooms', 'units' => '13', 'currency' => 'USD']);
+        $this->put(route('admin.inventory.room-categories.update', [$id, $room->id]), $form)->assertRedirect();
+
+        $this->assertSame(1, DB::table('hotel_room_category_images')->where('category_id', $room->id)->count());
+    }
+
+    public function test_a_room_form_with_mistakes_is_sent_back_with_every_message_and_saves_nothing(): void
+    {
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+        $rooms = DB::table('hotel_room_categories')->count();
+        $lines = DB::table('hotel_room_rates')->count();
+
+        $response = $this->post(route('admin.inventory.room-categories.store', $id), [
+            '_room_form' => 'new', 'name' => '', 'units' => 'many', 'currency' => 'USD',
+            'seasons' => [['name' => 'Low', 'dates' => '1 Foo - 3 Mar'], ['name' => '', 'dates' => '1 Jul - 31 Aug']],
+            'boards' => ['Bed & Breakfast'],
+            'categories' => [
+                ['label' => 'Double', 'prices' => [['abc'], ['']]],
+                ['label' => 'Triple', 'prices' => [[''], ['']]],
+            ],
+        ]);
+        $response->assertRedirect()->assertSessionHasErrors('room');
+
+        $messages = session('errors')->getBag('default')->get('room');
+        $text = implode(' | ', $messages);
+        $this->assertStringContainsString('Give the room a name', $text);
+        $this->assertStringContainsString('number of rooms', $text);
+        $this->assertStringContainsString('1 Foo - 3 Mar', $text);
+        $this->assertStringContainsString('has dates (1 Jul - 31 Aug) but no name', $text);
+        $this->assertStringContainsString('The price for Double (Low, Bed & Breakfast) must be a number above 0', $text);
+        $this->assertStringContainsString('Add at least one price for "Triple"', $text);
+        $this->assertSame($rooms, DB::table('hotel_room_categories')->count());
+        $this->assertSame($lines, DB::table('hotel_room_rates')->count());
+    }
+
+    public function test_a_room_name_can_only_be_used_once_in_a_hotel(): void
+    {
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+        $other = DB::table('hotel_room_categories')->where('name', 'Beachfront Rooms')->first();
+        $form = ['name' => 'garden view rooms', 'seasons' => [['name' => 'All year', 'dates' => '']], 'boards' => ['Bed & Breakfast'], 'categories' => [['label' => 'Double', 'prices' => [['300']]]]];
+
+        $this->post(route('admin.inventory.room-categories.store', $id), $form)->assertSessionHasErrors('room');
+        $this->put(route('admin.inventory.room-categories.update', [$id, $other->id]), $form)->assertSessionHasErrors('room');
+        $this->assertSame(6, DB::table('hotel_room_categories')->count());
+        $this->assertSame('Beachfront Rooms', DB::table('hotel_room_categories')->where('id', $other->id)->value('name'));
+    }
+
+    public function test_the_form_opens_again_with_the_messages_and_what_staff_typed(): void
+    {
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+
+        // The session keeps the error bag as JSON, so it is given the way it is read back.
+        $this->withSession([
+            'errors' => ['default' => ['messages' => ['room' => ['Give the room a name, for example Garden View Rooms.']], 'format' => ':message']],
+            '_old_input' => ['_room_form' => 'new', 'name' => '', 'units' => '', 'currency' => 'USD', 'seasons' => [['name' => 'Low', 'dates' => '1 Mar - 10 Apr']], 'boards' => ['Bed & Breakfast'], 'categories' => [['label' => 'Quad (4 adults)', 'prices' => [['515']]]]],
+        ])->get('/admin/inventory/hotels/'.$id)->assertOk()
+            ->assertSee('Give the room a name, for example Garden View Rooms.')
+            ->assertSee('"label":"Quad (4 adults)"', false)
+            ->assertSee('"515"', false)
+            ->assertSee('id="room-new" open', false);
+    }
+
+    public function test_staff_remove_a_room_with_its_rates_and_photos_and_other_rooms_stay(): void
+    {
+        Storage::fake('public');
+        $id = $this->installPongwe();
+        $this->actingAs($this->staff());
+        $room = DB::table('hotel_room_categories')->where('name', 'Garden View Rooms')->first();
+        $this->post(route('admin.inventory.room-categories.images.store', [$id, $room->id]), ['images' => [$this->png('garden.png')]])->assertRedirect();
+        $image = DB::table('hotel_room_category_images')->where('category_id', $room->id)->first();
+        Storage::disk('public')->assertExists($image->img);
+        $kept = DB::table('hotel_room_rates')->where('category_id', '!=', $room->id)->count();
+
+        $this->delete(route('admin.inventory.room-categories.destroy', [$id, $room->id]))->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(0, DB::table('hotel_room_categories')->where('id', $room->id)->count());
+        $this->assertSame(0, DB::table('hotel_room_rates')->where('category_id', $room->id)->count());
+        $this->assertSame(0, DB::table('hotel_room_category_images')->where('category_id', $room->id)->count());
+        Storage::disk('public')->assertMissing($image->img);
+        $this->assertSame(5, DB::table('hotel_room_categories')->count());
+        $this->assertSame($kept, DB::table('hotel_room_rates')->count());
+        $this->get('/details/hotels/'.$id)->assertOk()->assertDontSee('Garden View Rooms')->assertSee('Beachfront Rooms');
+    }
+
+    public function test_room_changes_are_limited_to_staff_with_hotel_permission_and_to_the_right_hotel(): void
+    {
+        $id = $this->installPongwe();
+        $room = DB::table('hotel_room_categories')->where('name', 'Beachfront Rooms')->first();
+        $form = ['name' => 'New Room', 'seasons' => [['name' => 'All year', 'dates' => '']], 'boards' => ['Bed & Breakfast'], 'categories' => [['label' => 'Double', 'prices' => [['300']]]]];
+
+        // Guests are sent to sign in; staff without hotel access are refused.
+        $this->post(route('admin.inventory.room-categories.store', $id), $form)->assertRedirect();
+        $this->actingAs($this->staff(8));
+        $this->post(route('admin.inventory.room-categories.store', $id), $form)->assertForbidden();
+        $this->put(route('admin.inventory.room-categories.update', [$id, $room->id]), $form)->assertForbidden();
+        $this->delete(route('admin.inventory.room-categories.destroy', [$id, $room->id]))->assertForbidden();
+
+        $this->actingAs($this->staff());
+        $this->post(route('admin.inventory.room-categories.store', $id + 50), $form)->assertNotFound();
+        $this->put(route('admin.inventory.room-categories.update', [$id + 50, $room->id]), $form)->assertNotFound();
+        $this->delete(route('admin.inventory.room-categories.destroy', [$id + 50, $room->id]))->assertNotFound();
+        $this->assertSame(6, DB::table('hotel_room_categories')->count());
     }
 }

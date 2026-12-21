@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
 use App\Services\HotelRoomCategories;
+use App\Services\HotelRoomEditor;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,16 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['rental'] = VacationRentalCatalogue::details($id);
             $data['kinds'] = VacationRentalCatalogue::KINDS;
             $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
+            // The room editor: ready when the room tables exist. A room whose form was sent back with messages keeps what was typed.
+            $data['roomEditorReady'] = HotelRoomCategories::ready();
+            $sent = request()->old();
+            $data['roomStates'] = [];
+            $data['newRoomState'] = ($sent['_room_form'] ?? null) === 'new' ? HotelRoomEditor::stateFromInput($sent) : HotelRoomEditor::blankState();
+            foreach ($data['roomCategories'] as $roomCategory) {
+                $data['roomStates'][$roomCategory->id] = (string) ($sent['_room_form'] ?? '') === (string) $roomCategory->id
+                    ? HotelRoomEditor::stateFromInput($sent)
+                    : HotelRoomEditor::stateFor((int) $roomCategory->id);
+            }
         } elseif ($module === 'tours') {
             $data['types'] = DB::table('tours_types')->orderBy('name')->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');

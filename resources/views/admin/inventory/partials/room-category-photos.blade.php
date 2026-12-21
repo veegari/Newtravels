@@ -1,7 +1,7 @@
 {{-- Photos of each room category of a hotel that has a rate sheet. Needs $item and $roomCategories. --}}
 <section class="card-panel p-3 p-lg-4 mt-4" id="room-categories">
     <h2 class="h5 fw-bold">Room categories and photos</h2>
-    <p class="small muted">The room categories and their published rack rates come from the hotel's rate sheet and show on the hotel page. Add the photos of each category here. Upload up to 12 per submission (JPG, PNG or WebP, 5 MB each).</p>
+    <p class="small muted">Add the photos of each room here; they show on the room's card on the hotel page. The rooms, categories and prices are set under "Managed room inventory". Upload up to 12 per submission (JPG, PNG or WebP, 5 MB each).</p>
     @foreach($roomCategories as $category)
         <div class="border-top pt-3 mt-3">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">

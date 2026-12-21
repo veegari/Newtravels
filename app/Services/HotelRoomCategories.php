@@ -96,7 +96,8 @@ class HotelRoomCategories
     }
 
     /**
-     * The categories of one hotel with their photo records (id and stored path), for the admin photo manager.
+     * The categories of one hotel with their photo records (id and stored path) and the currency of their rates,
+     * for the admin room editor and photo manager.
      *
      * @return Collection<int, object>
      */
@@ -108,9 +109,11 @@ class HotelRoomCategories
 
         $categories = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
         $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $categories->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
+        $currencies = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))->orderBy('id')->pluck('currency', 'category_id');
 
-        return $categories->map(function (object $category) use ($photos): object {
+        return $categories->map(function (object $category) use ($photos, $currencies): object {
             $category->photos = $photos->get($category->id, collect());
+            $category->currency = $currencies->get($category->id);
 
             return $category;
         })->values();

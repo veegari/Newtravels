@@ -82,7 +82,13 @@
 
     @if($module === 'hotels' && empty($rental))
         <section class="card-panel p-3 p-lg-4 mt-4">
-            <h2 class="h5 fw-bold">Managed room inventory</h2><p class="small muted">Only room categories explicitly marked as managed inventory appear here. Existing PHPTravel room records remain untouched.</p>
+            <h2 class="h5 fw-bold">Managed room inventory</h2>
+            @if($roomEditorReady ?? false)
+                @include('admin.inventory.partials.room-editor')
+            @endif
+            <details class="border-top pt-3 mt-2" @if(! ($roomEditorReady ?? false) || $rooms->isNotEmpty()) open @endif>
+            <summary class="fw-semibold">Night-by-night managed rooms (priced from rack-rate contracts)</summary>
+            <p class="small muted mt-2">Only room categories explicitly marked as managed inventory appear here. Existing PHPTravel room records remain untouched.</p>
             @forelse($rooms as $room)
                 <form method="POST" action="{{ route('admin.inventory.rooms.update', [$item->id,$room->id]) }}" class="row g-2 align-items-end border-top py-3">
                     @csrf @method('PUT')
@@ -115,6 +121,7 @@
                 <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}"> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div></div>
                 <div class="col-md-2"><button class="btn btn-primary w-100">Add room</button></div>
             </form>
+            </details>
         </section>
         <section class="card-panel p-3 p-lg-4 mt-4">
             <h2 class="h5 fw-bold">Rack-rate contracts</h2><p class="small muted">Add seasonal rate lines to an existing active contract. Contract dates and rate labels must cover the stay dates used by the quote engine.</p>

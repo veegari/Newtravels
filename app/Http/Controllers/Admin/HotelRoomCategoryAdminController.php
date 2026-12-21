@@ -4,15 +4,49 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
 use App\Services\HotelRoomCategories;
+use App\Services\HotelRoomEditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Staff add and remove the photos of a hotel's room categories (the categories and rates come from the rate sheet). */
+/**
+ * Staff add, change and remove the rooms of a hotel that publishes room rates (a room name with its guest-count
+ * categories and their prices), and add and remove the photos of each room.
+ */
 class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
 {
+    public function store(Request $request, int $hotelId): RedirectResponse
+    {
+        $this->authorizeHotels('add');
+        $this->hotel($hotelId);
+        $id = HotelRoomEditor::create($hotelId, HotelRoomEditor::parse($request->all(), $hotelId));
+
+        return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$id)
+            ->with('status', 'Room added. Add its photos under "Room categories and photos".');
+    }
+
+    public function update(Request $request, int $hotelId, int $categoryId): RedirectResponse
+    {
+        $this->authorizeHotels('edit');
+        $this->category($hotelId, $categoryId);
+        HotelRoomEditor::update($categoryId, HotelRoomEditor::parse($request->all(), $hotelId, $categoryId));
+
+        return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$categoryId)
+            ->with('status', 'Room saved. The hotel page now shows these rates.');
+    }
+
+    public function destroy(int $hotelId, int $categoryId): RedirectResponse
+    {
+        $this->authorizeHotels('delete');
+        $category = $this->category($hotelId, $categoryId);
+        HotelRoomEditor::delete($categoryId);
+
+        return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#managed-rooms')
+            ->with('status', $category->name.' was removed with its rates and photos.');
+    }
+
     public function storeImages(Request $request, int $hotelId, int $categoryId): RedirectResponse
     {
         $this->authorizeHotels('edit');
@@ -45,6 +79,12 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         DB::table('hotel_room_category_images')->where('id', $imageId)->delete();
 
         return back()->with('status', 'Photo removed.');
+    }
+
+    private function hotel(int $hotelId): void
+    {
+        abort_unless(HotelRoomCategories::ready(), 404);
+        abort_unless(DB::table('hotels')->where('id', $hotelId)->exists(), 404);
     }
 
     private function category(int $hotelId, int $categoryId): object

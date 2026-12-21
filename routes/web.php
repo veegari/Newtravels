@@ -77,6 +77,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/tours/{tourId}/itinerary', [ManagedInventoryController::class, 'storeItinerary'])->whereNumber('tourId')->name('inventory.tours.itinerary.store');
     Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
+    Route::post('/inventory/hotels/{hotelId}/room-categories', [HotelRoomCategoryAdminController::class, 'store'])->whereNumber('hotelId')->name('inventory.room-categories.store');
+    Route::put('/inventory/hotels/{hotelId}/room-categories/{categoryId}', [HotelRoomCategoryAdminController::class, 'update'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.update');
+    Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}', [HotelRoomCategoryAdminController::class, 'destroy'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.destroy');
     Route::post('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images', [HotelRoomCategoryAdminController::class, 'storeImages'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.images.store');
     Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images/{imageId}', [HotelRoomCategoryAdminController::class, 'destroyImage'])->whereNumber('hotelId')->whereNumber('categoryId')->whereNumber('imageId')->name('inventory.room-categories.images.destroy');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
