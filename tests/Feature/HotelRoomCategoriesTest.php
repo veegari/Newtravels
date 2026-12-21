@@ -447,25 +447,72 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertSee('aria-label="2 adults"', false)
             ->assertSee('aria-label="2 adults, 1 child"', false)
             ->assertSee('aria-label="1 adult, 2 children"', false)
-            ->assertSee('<small class="hrc-child-ages">5–11 yrs</small>', false)
+            // The labels already say "5-11 yrs", so the ages are not repeated on a line of their own.
+            ->assertDontSee('hrc-child-ages', false)
             ->assertSee('hrc-person hrc-adult', false)
             ->assertSee('hrc-person hrc-child', false);
     }
 
-    public function test_the_booking_request_form_with_its_styles_and_script_reaches_the_page(): void
+    public function test_each_guest_count_is_its_own_box_with_a_meal_plan_choice_and_a_room_quantity(): void
     {
         $id = $this->installPongwe();
         $this->inPeakSeason();
 
         $page = $this->get('/details/hotels/'.$id)->assertOk();
-        $page->assertSee('action="'.route('customer.bookings.room-categories.store').'"', false)
+        $html = $page->getContent();
+        // 8 + 5 + 2 + 2 + 4 + 8 guest counts across the six room types.
+        $this->assertSame(29, substr_count($html, '<div class="hrc-rate" data-rate'));
+        $this->assertSame(29, substr_count($html, 'class="hrc-pick" data-pick'));
+        $this->assertSame(29, substr_count($html, '<select class="hrc-qty" data-qty'));
+        $page->assertSee('type="radio" name="plan-', false)
+            ->assertSee('<span class="hrc-plan-price">447 USD</span>', false)
+            ->assertSee('per room per night')
+            ->assertSee('<option value="0">0</option>', false);
+    }
+
+    public function test_one_booking_request_form_for_the_page_with_its_bar_and_script(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $html = $page->getContent();
+        $action = 'action="'.route('customer.bookings.room-categories.store').'"';
+        // One form and one country list for the whole page, not one per price.
+        $this->assertSame(1, substr_count($html, $action));
+        $this->assertSame(1, substr_count($html, 'Tanzania (+255)'));
+        $page->assertSee($action, false)
+            ->assertSee('<form class="hrc-request-form"', false)
             ->assertSee('name="hotel_id" value="'.$id.'"', false)
+            ->assertSee('name="category_id"', false)
+            ->assertSee('name="quantity"', false)
             ->assertSee('Tanzania (+255)')
             ->assertSee('Kenya (+254)')
+            ->assertSee('data-hrc-bar', false)
+            ->assertSee('Continue booking')
+            ->assertSee('Send booking request')
             ->assertSee('This is a booking request, not an instant confirmation.')
-            // The storefront layout only prints the "head" and "scripts" stacks.
-            ->assertSee('.hrc-request-form{', false)
-            ->assertSee("document.querySelectorAll('.hrc-request-form')", false);
+            // The storefront layout only prints the "head" and "scripts" stacks; the script goes in "scripts".
+            ->assertSee("document.querySelector('[data-hrc]')", false);
+    }
+
+    public function test_the_form_opens_again_with_its_messages_after_a_failed_send(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+        $category = (int) DB::table('hotel_room_categories')->where('hotel_id', $id)->where('name', 'Beachfront Rooms')->value('id');
+
+        $errors = (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['checkin' => ['The check-in field is required.']]));
+        $page = $this->withSession([
+            'errors' => $errors,
+            '_old_input' => ['category_id' => (string) $category, 'occupancy' => 'Double', 'board' => 'Bed & Breakfast', 'quantity' => '2', 'contact' => ['first_name' => 'Amina'], 'guests' => [['first_name' => 'Amina', 'last_name' => 'Juma']]],
+        ])->get('/details/hotels/'.$id)->assertOk();
+
+        $page->assertSee('class="hrc-co-errors"', false)
+            ->assertSee('The check-in field is required.')
+            ->assertSee('name="contact[first_name]" maxlength="50" value="Amina"', false)
+            ->assertSee('name="category_id" value="'.$category.'"', false)
+            ->assertSee('data-old=\'{"category":"'.$category.'","occupancy":"Double"', false);
     }
 
     public function test_trade_rates_and_the_hotels_own_phone_numbers_never_appear(): void
@@ -489,9 +536,11 @@ class HotelRoomCategoriesTest extends TestCase
 
         $page = $this->get('/details/hotels/'.$id)->assertOk();
         $page->assertSee('/storage/inventory/hotels/'.$id.'/rooms/'.$beachfront.'/beach-room.jpg', false)
-            ->assertSee('hrc-photos-2', false)
-            ->assertSee('Beachfront Rooms, photo 2')
-            ->assertDontSee('Garden View Rooms, photo 1');
+            ->assertSee('beach-bath.jpg', false)
+            ->assertSee('View 2 photos of Beachfront Rooms')
+            ->assertSee('hrc-pic-empty', false)
+            ->assertDontSee('photos of Garden View Rooms')
+            ->assertDontSee('photo of Garden View Rooms');
     }
 
     public function test_an_ordinary_hotel_page_is_unchanged(): void
