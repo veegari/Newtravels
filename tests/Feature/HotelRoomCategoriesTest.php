@@ -502,7 +502,8 @@ class HotelRoomCategoriesTest extends TestCase
         $this->inPeakSeason();
         $category = (int) DB::table('hotel_room_categories')->where('hotel_id', $id)->where('name', 'Beachfront Rooms')->value('id');
 
-        $errors = (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['checkin' => ['The check-in field is required.']]));
+        // The session here is stored as JSON, so the error bag is given the way it is read back: messages and format per bag.
+        $errors = ['default' => ['messages' => ['checkin' => ['The check-in field is required.']], 'format' => ':message']];
         $page = $this->withSession([
             'errors' => $errors,
             '_old_input' => ['category_id' => (string) $category, 'occupancy' => 'Double', 'board' => 'Bed & Breakfast', 'quantity' => '2', 'contact' => ['first_name' => 'Amina'], 'guests' => [['first_name' => 'Amina', 'last_name' => 'Juma']]],
