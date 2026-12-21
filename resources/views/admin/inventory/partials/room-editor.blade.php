@@ -7,7 +7,7 @@
 
     @foreach($roomCategories as $category)
         @php($state = $roomStates[$category->id])
-        <details class="border rounded-3 mb-2 hre-room" id="room-{{ $category->id }}"@if((string) old('_room_form') === (string) $category->id) open@endif>
+        <details class="border rounded-3 mb-2 hre-room" id="room-{{ $category->id }}"@if((string) old('_room_form') === (string) $category->id) open @endif>
             <summary class="p-3 d-flex flex-wrap align-items-center gap-2">
                 <strong>{{ $category->name }}</strong>
                 <span class="pill">{{ count($state['categories']) }} {{ count($state['categories']) === 1 ? 'category' : 'categories' }}</span>
@@ -31,7 +31,7 @@
         </details>
     @endforeach
 
-    <details class="border rounded-3 hre-room" id="room-new"@if($roomCategories->isEmpty() || (string) old('_room_form') === 'new') open@endif>
+    <details class="border rounded-3 hre-room" id="room-new"@if($roomCategories->isEmpty() || (string) old('_room_form') === 'new') open @endif>
         <summary class="p-3"><strong>Add a room</strong> <span class="muted small ms-1">name, categories and prices, then save</span></summary>
         <div class="p-3 pt-1 border-top">
             @include('admin.inventory.partials.room-form', [
