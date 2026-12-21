@@ -850,7 +850,10 @@ class HotelRoomCategoriesTest extends TestCase
         Storage::disk('public')->assertMissing($image->img);
         $this->assertSame(5, DB::table('hotel_room_categories')->count());
         $this->assertSame($kept, DB::table('hotel_room_rates')->count());
-        $this->get('/details/hotels/'.$id)->assertOk()->assertDontSee('Garden View Rooms')->assertSee('Beachfront Rooms');
+        // The page no longer has the room's card (the "removed" message is still waiting in the session, so the name itself may show).
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertDontSee('<h3 class="hrc-room-name">Garden View Rooms</h3>', false)
+            ->assertSee('<h3 class="hrc-room-name">Beachfront Rooms</h3>', false);
     }
 
     public function test_room_changes_are_limited_to_staff_with_hotel_permission_and_to_the_right_hotel(): void
