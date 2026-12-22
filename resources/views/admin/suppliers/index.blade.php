@@ -89,6 +89,46 @@
             @endforelse
         </section>
     @endif
+    @if (session('welltravel_test_search'))
+        @php($welltravelSearch = session('welltravel_test_search'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Welltravel inventory test</div>
+            <h2 class="h5 fw-bold mb-1">Flight search response</h2>
+            <p class="small muted mb-3">Search ID: {{ $welltravelSearch['search_id'] }} · {{ $welltravelSearch['offer_count'] }} result(s) returned. This search used Welltravel's own inventory; no GDS account identifier was supplied and no reservation was created.</p>
+            @forelse ($welltravelSearch['offers'] as $offer)
+                <article class="border rounded-3 p-3 mt-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>{{ $offer['airline'] ?: 'Airline' }}</strong>
+                        <strong>{{ $offer['currency'] }} {{ is_numeric($offer['amount']) ? number_format((float) $offer['amount'], 2) : 'Price unavailable' }}</strong>
+                    </div>
+                    @foreach ($offer['trips'] as $trip)
+                        <div class="small mt-2">{{ $trip['origin'] }} → {{ $trip['destination'] }} · {{ $trip['departure'] ?: 'Departure unavailable' }} to {{ $trip['arrival'] ?: 'Arrival unavailable' }} · {{ $trip['stops'] }} stop(s)</div>
+                    @endforeach
+                    <div class="small muted mt-2">Result ID: {{ $offer['id'] }}</div>
+                    @if ($offer['id'])
+                        <form method="POST" action="{{ route('admin.suppliers.welltravel.test-select') }}" class="mt-2">
+                            @csrf
+                            <input type="hidden" name="result_id" value="{{ $offer['id'] }}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Select and revalidate this result</button>
+                        </form>
+                    @endif
+                </article>
+            @empty
+                <p class="muted mb-0">Welltravel completed the search but returned no matching flights.</p>
+            @endforelse
+        </section>
+    @endif
+
+    @if (session('welltravel_select'))
+        @php($welltravelSelect = session('welltravel_select'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Welltravel result selection</div>
+            <h2 class="h5 fw-bold mb-2">Availability revalidation</h2>
+            <p class="small mb-0">Result ID: {{ $welltravelSelect['result_id'] }} · Availability: {{ is_bool($welltravelSelect['available']) ? ($welltravelSelect['available'] ? 'Available' : 'Unavailable') : 'Not explicitly stated by API' }} · Ancillary/service groups: {{ $welltravelSelect['ancillary_count'] }}</p>
+            <p class="small muted mt-2 mb-0">No reservation was created. Review the returned services and availability before enabling any booking flow.</p>
+        </section>
+    @endif
+
     <div class="row g-4">
         @foreach ($integrations as $key => $integration)
             @php($definition = $integration['definition'])
@@ -129,7 +169,31 @@
                             <span class="small muted ms-2">Read-only test; does not enable bookings.</span>
                         </form>
                     @endif
-                                        @if ($key === 'flightota' && $integration['has_credentials'] && $integration['environment'] === 'sandbox')
+                                        @if ($key === 'welltravel' && $integration['has_credentials'])
+                        <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
+                            @csrf
+                            <button class="btn btn-outline-primary px-4" type="submit">Test Welltravel OAuth connection</button>
+                            <span class="small muted ms-2">Authenticates only; does not create a booking.</span>
+                        </form>
+                        <form method="POST" action="{{ route('admin.suppliers.welltravel.test-search') }}" class="mt-3 border rounded-3 p-3">
+                            @csrf
+                            <div class="fw-semibold mb-2">Test Welltravel flight search</div>
+                            <p class="small muted">Searches Welltravel's own supplier inventory. No Galileo, Amadeus, Sabre or other GDS account is required. Search results can be revalidated, but this test does not reserve or ticket flights.</p>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label" for="welltravel-origin">From (IATA)</label><input class="form-control" id="welltravel-origin" name="origin" value="{{ old('origin', 'DAR') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="welltravel-destination">To (IATA)</label><input class="form-control" id="welltravel-destination" name="destination" value="{{ old('destination', 'JRO') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="welltravel-departure">Departure</label><input class="form-control" id="welltravel-departure" type="date" name="departure_date" min="{{ now()->toDateString() }}" value="{{ old('departure_date', now()->addDays(45)->toDateString()) }}" required></div>
+                                <div class="col-6"><label class="form-label" for="welltravel-return">Return (optional)</label><input class="form-control" id="welltravel-return" type="date" name="return_date" min="{{ now()->addDays(1)->toDateString() }}" value="{{ old('return_date') }}"></div>
+                                <div class="col-4"><label class="form-label" for="welltravel-adults">Adults</label><input class="form-control" id="welltravel-adults" type="number" name="adults" min="1" max="9" value="{{ old('adults', 1) }}" required></div>
+                                <div class="col-4"><label class="form-label" for="welltravel-children">Children</label><input class="form-control" id="welltravel-children" type="number" name="children" min="0" max="8" value="{{ old('children', 0) }}"></div>
+                                <div class="col-4"><label class="form-label" for="welltravel-infants">Infants</label><input class="form-control" id="welltravel-infants" type="number" name="infants" min="0" max="8" value="{{ old('infants', 0) }}"></div>
+                                <div class="col-6"><label class="form-label" for="welltravel-cabin">Cabin</label><select class="form-select" id="welltravel-cabin" name="cabin_class"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></div>
+                                <div class="col-6"><label class="form-label" for="welltravel-currency">Currency</label><input class="form-control" id="welltravel-currency" name="currency" value="{{ old('currency', 'USD') }}" maxlength="3" required></div>
+                            </div>
+                            <button class="btn btn-outline-primary mt-3" type="submit">Run Welltravel search</button>
+                        </form>
+                    @endif
+                    @if ($key === 'flightota' && $integration['has_credentials'] && $integration['environment'] === 'sandbox')
                         <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
                             @csrf
                             <button class="btn btn-outline-primary px-4" type="submit">Test FlightOTA connection</button>
