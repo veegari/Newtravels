@@ -136,14 +136,18 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         }
 
 
-        // Nuitee sandbox search is read-only in this phase. Production search and
-        // customer checkout stay disabled until payment and ticketing are certified.
+        // Nuitee uses the environment selected in Admin > Suppliers. Public
+        // search remains read-only: this enables live Production offers, not booking.
         $nuiteeClient = app(NuiteeClient::class);
         $nuiteeIntegration = DB::table('supplier_integrations')->where('provider', 'nuitee')->first();
         if ($nuiteeIntegration && (bool) $nuiteeIntegration->enabled) {
-            if ((string) $nuiteeIntegration->environment !== 'sandbox') {
-                $warnings[] = 'Nuitee is activated in Production, but this public search currently displays sandbox test results only. Production customer search is not enabled yet.';
-            } elseif ($nuiteeClient->sandboxConfigured()) {
+            $nuiteeEnvironment = (string) ($nuiteeIntegration->environment ?? 'sandbox');
+            $isNuiteeProduction = $nuiteeEnvironment === 'production';
+            $nuiteeConfigured = $isNuiteeProduction
+                ? $nuiteeClient->productionConfigured()
+                : $nuiteeClient->sandboxConfigured();
+
+            if ($nuiteeConfigured) {
                 $searched++;
                 try {
                     $response = app(NuiteeFlightSupplier::class)->search([
@@ -157,7 +161,7 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                         'cabin_class' => $criteria['cabin'],
                         'currency' => 'USD',
                         'country' => 'TZ',
-                        'test_mode' => true,
+                        'test_mode' => ! $isNuiteeProduction,
                     ]);
                     $nuiteeOffers = collect($response['data'] ?? [])->flatMap(function (array $batch): array {
                         return collect($batch['journeys'] ?? [])->flatMap(function (array $journey): array {
@@ -170,10 +174,14 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                     $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
                 } catch (Throwable $exception) {
                     report($exception);
-                    $warnings[] = 'Nuitee sandbox search was unavailable; check its sandbox API key and Flights access in Admin > Suppliers.';
+                    $warnings[] = $isNuiteeProduction
+                        ? 'Nuitee Production search failed. Check Production Flights access, API key status and account permissions in Admin > Suppliers.'
+                        : 'Nuitee Sandbox search was unavailable; check its Sandbox API key and Flights access in Admin > Suppliers.';
                 }
             } else {
-                $warnings[] = 'Nuitee is activated, but a Sandbox API key is not selected. Choose Sandbox and save its key to display test results.';
+                $warnings[] = $isNuiteeProduction
+                    ? 'Nuitee is activated in Production, but its Production API key is missing. Save the Production key in Admin > Suppliers.'
+                    : 'Nuitee is activated, but its Sandbox API key is missing. Select Sandbox and save its key in Admin > Suppliers.';
             }
         }
 
