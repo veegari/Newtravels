@@ -7,7 +7,7 @@
         <h1 class="page-title mb-1">Supplier integrations</h1>
         <p class="muted mb-0">Configure external inventory providers. API secrets are encrypted before being stored and are never displayed after saving.</p>
     </div>
-    <div class="alert alert-info">Supplier activation is intentionally locked until each provider's search, pricing, booking and failure-handling adapter has passed integration tests. Saving credentials does not activate the supplier or affect existing managed inventory.</div>
+    <div class="alert alert-info">Use each supplier’s activation switch to control whether the platform may use it. A supplier can only be activated after all required credentials are saved. Test connection, search, pricing, booking and failure handling before using it for customer bookings.</div>
 
 
     @if (session('flightota_test_search'))
@@ -204,9 +204,15 @@
                             <label class="form-label" for="{{ $key }}-{{ $field }}">{{ $label }}</label>
                             <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
                         @endforeach
+                        <div class="form-check form-switch my-3">
+                            <input type="hidden" name="enabled" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}-enabled" name="enabled" value="1" @checked($integration['enabled']) @disabled(! $integration['has_credentials'])>
+                            <label class="form-check-label fw-semibold" for="{{ $key }}-enabled">Activate {{ $definition['name'] }}</label>
+                            <div class="small muted">When enabled, this supplier can be selected by the platform where its adapter is supported. Turn it off to stop using it.</div>
+                        </div>
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="small muted">{{ $integration['has_credentials'] ? 'Credentials saved' : 'Credentials not yet complete' }}</span>
-                            <button class="btn btn-primary px-4" type="submit">Save credentials</button>
+                            <button class="btn btn-primary px-4" type="submit">Save settings</button>
                         </div>
                     </form>
 
