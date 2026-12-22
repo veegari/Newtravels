@@ -65,7 +65,7 @@ class NuiteeClient
     public function sandboxConfigured(): bool
     {
         $row = DB::table('supplier_integrations')->where('provider', self::PROVIDER)->first();
-        if (! $row || (string) ($row->environment ?? '') !== 'sandbox' || ! $row->credentials) {
+        if (! $row || ! (bool) $row->enabled || (string) ($row->environment ?? '') !== 'sandbox' || ! $row->credentials) {
             return false;
         }
         $credentials = json_decode(Crypt::decryptString($row->credentials), true) ?: [];
