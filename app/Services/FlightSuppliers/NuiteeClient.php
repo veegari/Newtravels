@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\FlightSuppliers;
+namespace App\Services\FlightSuppliers;
 
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class NuiteeClient
