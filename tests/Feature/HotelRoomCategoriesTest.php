@@ -383,7 +383,7 @@ class HotelRoomCategoriesTest extends TestCase
             $this->assertStringContainsString('<span class="hrp-room-name">'.e($room->name).'</span>', $html);
         }
         // Each link says what the cheapest rate of that room is today.
-        $this->assertMatchesRegularExpression('/<span class="hrp-room-sub" data-hrp-sub data-from="from \d+ USD"\s*>from \d+ USD<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span class="hrp-room-sub" data-hrp-sub\s+data-from="from \d+ USD"\s*>from \d+ USD<\/span>/', $html);
         $this->assertStringContainsString('from 368 USD', $html);
     }
 
