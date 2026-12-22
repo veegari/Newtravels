@@ -116,24 +116,24 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         else $credentials = $credentialSet;
 
         $complete = collect($definition['fields'])->keys()->every(fn ($field) => filled($credentialSet[$field] ?? null));
-        if ($request->boolean('enabled')) {
-            return back()->withErrors(['enabled' => 'This supplier is not yet certified for live search and booking. Save credentials first; activation remains locked until integration tests pass.']);
+        if ($request->boolean('enabled') && ! $complete) {
+            return back()->withErrors(['enabled' => 'Save all required credentials before activating this supplier.']);
         }
 
         DB::table('supplier_integrations')->updateOrInsert(
             ['provider' => $provider],
             [
-                'enabled' => false,
+                'enabled' => $request->boolean('enabled'),
                 'environment' => $data['environment'],
                 'credentials' => $credentials ? Crypt::encryptString(json_encode($credentials, JSON_THROW_ON_ERROR)) : null,
-                'connection_status' => $complete ? 'credentials_saved' : 'not_configured',
+                'connection_status' => $complete ? (($existing && in_array($existing->connection_status, ['connected', 'search_tested'], true)) ? $existing->connection_status : 'credentials_saved') : 'not_configured',
                 'last_error' => null,
                 'updated_at' => now(),
                 'created_at' => $existing->created_at ?? now(),
             ]
         );
 
-        return back()->with('status', $definition['name'].' credentials saved securely. Supplier remains disabled until its adapter passes integration tests.');
+        return back()->with('status', $definition['name'].' settings saved securely. '.($request->boolean('enabled') ? 'Supplier activation is ON.' : 'Supplier activation is OFF.')');
     }
 
     public function testConnection(string $provider): RedirectResponse
