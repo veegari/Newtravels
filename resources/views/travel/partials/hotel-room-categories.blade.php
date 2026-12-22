@@ -31,6 +31,12 @@
 <section class="hrc" id="rooms" aria-labelledby="hrc-title" data-hrc data-currency="{{ $currency }}">
     <h2 id="hrc-title">Rooms and rates</h2>
     <p class="hrc-lead">Rates in {{ $currency }}, per room per night. Choose a room, a meal plan and how many rooms, then continue to send your booking request.</p>
+    @if ($categories->isEmpty())
+        <div class="results-notice hrc-not-configured">
+            <strong>Room details are being prepared</strong>
+            <p class="mb-0">This hotel is listed on Umepata. Its room categories, photos and rates will appear here once the property details have been configured. Contact our team if you would like help with your booking.</p>
+        </div>
+    @endif
     @if ($opens)<p class="hrc-closed">The hotel is closed until {{ $opens }}. These are the rates from that day.</p>@endif
 
     {{-- On phones the stay planner is moved here (the sidebar would sit below every room). --}}
