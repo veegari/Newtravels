@@ -139,34 +139,41 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         // Nuitee sandbox search is read-only in this phase. Production search and
         // customer checkout stay disabled until payment and ticketing are certified.
         $nuiteeClient = app(NuiteeClient::class);
-        if ($nuiteeClient->sandboxConfigured()) {
-            $searched++;
-            try {
-                $response = app(NuiteeFlightSupplier::class)->search([
-                    'origin' => strtoupper($criteria['origin']),
-                    'destination' => strtoupper($criteria['destination']),
-                    'departure_date' => $criteria['departure_date'],
-                    'return_date' => $criteria['return_date'] ?? null,
-                    'adults' => $criteria['travellers'],
-                    'children' => 0,
-                    'infants' => 0,
-                    'cabin_class' => $criteria['cabin'],
-                    'currency' => 'USD',
-                    'country' => 'TZ',
-                    'test_mode' => true,
-                ]);
-                $nuiteeOffers = collect($response['data'] ?? [])->flatMap(function (array $batch): array {
-                    return collect($batch['journeys'] ?? [])->flatMap(function (array $journey): array {
-                        return collect($journey['offers'] ?? [])->map(function (array $offer) use ($journey): array {
-                            $offer['_journey'] = $journey;
-                            return $offer;
+        $nuiteeIntegration = DB::table('supplier_integrations')->where('provider', 'nuitee')->first();
+        if ($nuiteeIntegration && (bool) $nuiteeIntegration->enabled) {
+            if ((string) $nuiteeIntegration->environment !== 'sandbox') {
+                $warnings[] = 'Nuitee is activated in Production, but this public search currently displays sandbox test results only. Production customer search is not enabled yet.';
+            } elseif ($nuiteeClient->sandboxConfigured()) {
+                $searched++;
+                try {
+                    $response = app(NuiteeFlightSupplier::class)->search([
+                        'origin' => strtoupper($criteria['origin']),
+                        'destination' => strtoupper($criteria['destination']),
+                        'departure_date' => $criteria['departure_date'],
+                        'return_date' => $criteria['return_date'] ?? null,
+                        'adults' => $criteria['travellers'],
+                        'children' => 0,
+                        'infants' => 0,
+                        'cabin_class' => $criteria['cabin'],
+                        'currency' => 'USD',
+                        'country' => 'TZ',
+                        'test_mode' => true,
+                    ]);
+                    $nuiteeOffers = collect($response['data'] ?? [])->flatMap(function (array $batch): array {
+                        return collect($batch['journeys'] ?? [])->flatMap(function (array $journey): array {
+                            return collect($journey['offers'] ?? [])->map(function (array $offer) use ($journey): array {
+                                $offer['_journey'] = $journey;
+                                return $offer;
+                            })->all();
                         })->all();
                     })->all();
-                })->all();
-                $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
-            } catch (Throwable $exception) {
-                report($exception);
-                $warnings[] = 'Nuitee sandbox search was unavailable; check its sandbox API key and Flights access in Admin > Suppliers.';
+                    $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
+                } catch (Throwable $exception) {
+                    report($exception);
+                    $warnings[] = 'Nuitee sandbox search was unavailable; check its sandbox API key and Flights access in Admin > Suppliers.';
+                }
+            } else {
+                $warnings[] = 'Nuitee is activated, but a Sandbox API key is not selected. Choose Sandbox and save its key to display test results.';
             }
         }
 
