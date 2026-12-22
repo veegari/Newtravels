@@ -195,14 +195,14 @@
                     <form method="POST" action="{{ route('admin.suppliers.update', $key) }}">
                         @csrf @method('PUT')
                         <label class="form-label" for="{{ $key }}-environment">Environment</label>
-                        <select class="form-select mb-3" id="{{ $key }}-environment" name="environment">
+                        <select class="form-select mb-3" id="{{ $key }}-environment" name="environment" @if (in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true)) data-env-select="{{ $key }}" @endif>
                             @foreach ($definition['environment'] as $environment)
                                 <option value="{{ $environment }}" @selected($integration['environment'] === $environment)>{{ ucfirst($environment) }}</option>
                             @endforeach
                         </select>
                         @foreach ($definition['fields'] as $field => $label)
                             <label class="form-label" for="{{ $key }}-{{ $field }}">{{ $label }}</label>
-                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
+                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" @if (in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true)) data-env-input="{{ $key }}" data-env-field="{{ $field }}" @endif type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
                         @endforeach
                         <div class="form-check form-switch my-3">
                             <input type="hidden" name="enabled" value="0">
@@ -320,4 +320,18 @@
         @endforeach
     </div>
 </div>
+@push('scripts')
+<script>
+document.querySelectorAll('[data-env-select]').forEach(function (select) {
+    function syncCredentialFieldNames() {
+        document.querySelectorAll('[data-env-input="' + select.dataset.envSelect + '"]').forEach(function (input) {
+            input.name = 'credentials[' + select.value + '][' + input.dataset.envField + ']';
+        });
+    }
+    select.addEventListener('change', syncCredentialFieldNames);
+    syncCredentialFieldNames();
+});
+</script>
+@endpush
+
 @endsection
