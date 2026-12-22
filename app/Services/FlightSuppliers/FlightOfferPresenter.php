@@ -373,6 +373,9 @@ class FlightOfferPresenter
     /** Reads an ISO 8601 duration such as P1DT2H30M as minutes. */
     private function minutes(mixed $value): ?int
     {
+        if (is_numeric($value)) {
+            return max(0, (int) round((float) $value));
+        }
         if (! is_string($value) || $value === '') {
             return null;
         }
