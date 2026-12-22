@@ -257,7 +257,7 @@
                         <form method="POST" action="{{ route('admin.suppliers.nuitee.test-search') }}" class="mt-3 border rounded-3 p-3">
                             @csrf
                             <div class="fw-semibold mb-2">Test Nuitee Flights search</div>
-                            <p class="small muted">Runs a read-only search using the selected Nuitee key. Sandbox data can be limited; Nuitee recommends its Nuitee Air test provider. No prebook, payment or airline reservation is created.</p>
+                            <p class="small muted">Runs a Sandbox search for one adult. Sandbox data can be limited; Nuitee recommends its Nuitee Air test provider. No prebook, payment or airline reservation is created.</p>
                             <div class="row g-2">
                                 <div class="col-6"><label class="form-label" for="nuitee-origin">From (IATA)</label><input class="form-control" id="nuitee-origin" name="origin" value="{{ old('origin', 'DAR') }}" maxlength="3" required></div>
                                 <div class="col-6"><label class="form-label" for="nuitee-destination">To (IATA)</label><input class="form-control" id="nuitee-destination" name="destination" value="{{ old('destination', 'JRO') }}" maxlength="3" required></div>
