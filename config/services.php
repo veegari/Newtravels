@@ -38,7 +38,6 @@ return [
     ],
 
     'whatsapp' => [
-        // Meta WhatsApp Cloud API webhook verification and request-signing secrets.
         'verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
         'app_secret' => env('WHATSAPP_APP_SECRET'),
         'graph_api_version' => env('WHATSAPP_GRAPH_API_VERSION', 'v23.0'),
@@ -46,6 +45,10 @@ return [
 
     'welltravel' => [
         'base_url' => env('WELLTRAVEL_API_BASE_URL', 'https://api.welltravel.com'),
+    ],
+
+    'nuitee' => [
+        'base_url' => env('NUITEE_API_BASE_URL', 'https://api.liteapi.travel/v3.0'),
     ],
 
     'travel_terminus' => [
