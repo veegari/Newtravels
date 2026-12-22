@@ -56,6 +56,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus|flightota')->middleware('throttle:10,1')->name('suppliers.update');
     Route::post('/suppliers/{provider}/test-connection', [SupplierIntegrationController::class, 'testConnection'])->where('provider', 'duffel|flightota')->middleware('throttle:5,1')->name('suppliers.test-connection');
     Route::post('/suppliers/flightota/test-search', [SupplierIntegrationController::class, 'testFlightOtaSearch'])->middleware('throttle:3,1')->name('admin.suppliers.flightota.test-search');
+    Route::post('/suppliers/welltravel/test-search', [SupplierIntegrationController::class, 'testWelltravelSearch'])->middleware('throttle:3,1')->name('admin.suppliers.welltravel.test-search');
+    Route::post('/suppliers/welltravel/test-select', [SupplierIntegrationController::class, 'testWelltravelSelect'])->middleware('throttle:5,1')->name('admin.suppliers.welltravel.test-select');
     Route::post('/suppliers/duffel/test-search', [SupplierIntegrationController::class, 'testDuffelSearch'])->middleware('throttle:5,1')->name('suppliers.duffel.test-search');
     Route::post('/suppliers/duffel/test-fare', [SupplierIntegrationController::class, 'testDuffelFare'])->middleware('throttle:5,1')->name('suppliers.duffel.test-fare');
     Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
