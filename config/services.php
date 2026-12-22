@@ -44,6 +44,10 @@ return [
         'graph_api_version' => env('WHATSAPP_GRAPH_API_VERSION', 'v23.0'),
     ],
 
+    'welltravel' => [
+        'base_url' => env('WELLTRAVEL_API_BASE_URL', 'https://api.welltravel.com'),
+    ],
+
     'travel_terminus' => [
         'base_urls' => [
             'stage' => env('TRAVEL_TERMINUS_STAGE_URL'),
