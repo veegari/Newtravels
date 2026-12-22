@@ -513,9 +513,16 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 })->all();
             })->take(30)->values()->all();
 
+            if (count($offers) === 0) {
+                throw new \\RuntimeException('Nuitee returned no offers. Try a route/date supported by the Sandbox or the Nuitee Air test provider.');
+            }
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
-                'connection_status' => 'search_tested', 'last_tested_at' => now(),
+                'connection_status' => 'sandbox_search_tested', 'last_tested_at' => now(),
                 'last_error' => null, 'updated_at' => now(),
+            ]);
+            session()->put('nuitee_certification.search', [
+                'session_id' => $result['session_id'] ?? null,
+                'offer_ids' => collect($offers)->pluck('offer_id')->filter()->values()->all(),
             ]);
 
             return back()->with('nuitee_test_search', [
@@ -551,16 +558,156 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 ->verify($data['offer_id'], $data['session_id'] ?? null, false);
             $journey = data_get($response, 'data.0.journey', data_get($response, 'data.0', []));
             $price = data_get($journey, 'pricing.display.total', data_get($journey, 'pricing.total', []));
+            if (! is_array($journey) || empty($journey)) {
+                throw new \\RuntimeException('Nuitee did not return a verified journey for this offer.');
+            }
+            session()->put('nuitee_certification.verified_offer_id', $data['offer_id']);
+            session()->put('nuitee_certification.session_id', $data['session_id'] ?? null);
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'sandbox_verify_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
             return back()->with('nuitee_verify', [
                 'offer_id' => $data['offer_id'],
                 'amount' => data_get($price, 'amount', is_numeric($price) ? $price : null),
                 'currency' => data_get($price, 'currency', ''),
                 'changes' => data_get($response, 'data.0.changes'),
                 'response' => $response,
-            ])->with('status', 'Nuitee offer verification completed. This is a read-only price and availability check; no prebook was created.');
+            ])->with('status', 'Nuitee Sandbox verification passed. You can now run the prebook test.');
         } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['nuitee_verify' => 'Nuitee offer verification failed: '.$exception->getMessage()]);
+        }
+    }
+
+    public function testNuiteePrebook(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        if (DB::table('supplier_integrations')->where('provider', 'nuitee')->value('environment') !== 'sandbox') {
+            return back()->withErrors(['nuitee_prebook' => 'Nuitee prebook certification is restricted to Sandbox.']);
+        }
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:80'],
+            'last_name' => ['required', 'string', 'max:80'],
+            'email' => ['required', 'email', 'max:150'],
+            'phone_country_code' => ['required', 'string', 'regex:/^\\d{1,4}$/'],
+            'phone_number' => ['required', 'string', 'regex:/^\\d{6,15}$/'],
+            'birthday' => ['required', 'date_format:Y-m-d', 'before:today'],
+            'gender' => ['required', 'in:M,F'],
+            'nationality' => ['required', 'string', 'size:2'],
+            'document_number' => ['required', 'string', 'max:40'],
+            'document_expiry' => ['required', 'date_format:Y-m-d', 'after:today'],
+            'document_issue_country' => ['required', 'string', 'size:2'],
+        ]);
+
+        $offerId = (string) session('nuitee_certification.verified_offer_id', '');
+        if ($offerId === '') {
+            return back()->withErrors(['nuitee_prebook' => 'Verify a Sandbox offer successfully before testing prebook.']);
+        }
+
+        try {
+            $payload = [
+                'offerId' => $offerId,
+                'usePaymentSdk' => true,
+                'contact' => [
+                    'firstName' => $data['first_name'],
+                    'lastName' => $data['last_name'],
+                    'email' => $data['email'],
+                    'phoneCountryCode' => $data['phone_country_code'],
+                    'phoneNumber' => $data['phone_number'],
+                ],
+                'passengers' => [[
+                    'passengerType' => 0,
+                    'firstName' => $data['first_name'],
+                    'lastName' => $data['last_name'],
+                    'birthday' => $data['birthday'],
+                    'gender' => $data['gender'],
+                    'nationality' => strtoupper($data['nationality']),
+                    'documentType' => 'passport',
+                    'documentNumber' => $data['document_number'],
+                    'documentExpiry' => $data['document_expiry'],
+                    'documentIssueCountry' => strtoupper($data['document_issue_country']),
+                ]],
+            ];
+            $sessionId = session('nuitee_certification.session_id');
+            if ($sessionId) $payload['sessionId'] = $sessionId;
+
+            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->prebook($payload, false);
+            $prebookId = (string) data_get($response, 'data.0.prebookId', data_get($response, 'prebookId', ''));
+            if ($prebookId === '') {
+                throw new \\RuntimeException('Nuitee did not return a prebookId.');
+            }
+
+            session()->put('nuitee_certification.prebook_id', $prebookId);
+            session()->put('nuitee_certification.booking_reference', 'UMEPATA-NUITEE-SANDBOX-'.now()->format('YmdHis'));
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'sandbox_prebook_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
+
+            return back()->with('nuitee_prebook', [
+                'prebook_id' => $prebookId,
+                'price' => data_get($response, 'data.0.price'),
+                'currency' => data_get($response, 'data.0.currency'),
+                'payment_intent_created' => filled(data_get($response, 'data.0.transactionId')),
+            ])->with('status', 'Nuitee Sandbox prebook passed. No payment has been captured. You can now run the sandbox booking test.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'sandbox_prebook_failed', 'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000), 'updated_at' => now(),
+            ]);
+            return back()->withErrors(['nuitee_prebook' => 'Nuitee Sandbox prebook failed: '.$exception->getMessage()]);
+        }
+    }
+
+    public function testNuiteeBooking(): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        if (DB::table('supplier_integrations')->where('provider', 'nuitee')->value('environment') !== 'sandbox') {
+            return back()->withErrors(['nuitee_booking' => 'Nuitee booking certification is restricted to Sandbox.']);
+        }
+        $prebookId = (string) session('nuitee_certification.prebook_id', '');
+        if ($prebookId === '') {
+            return back()->withErrors(['nuitee_booking' => 'Complete a successful Sandbox prebook before testing booking.']);
+        }
+
+        try {
+            $clientReference = (string) session('nuitee_certification.booking_reference');
+            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->book([
+                'prebookId' => $prebookId,
+                'payment' => ['method' => 'ACC_CREDIT_CARD'],
+                'clientReference' => $clientReference,
+            ], false);
+
+            $data = data_get($response, 'data.0', data_get($response, 'data', $response));
+            $bookingId = (string) data_get($data, 'bookingId', data_get($data, 'id', ''));
+            if ($bookingId === '') {
+                throw new \\RuntimeException('Nuitee did not return a bookingId. Review the supplier response before retrying.');
+            }
+
+            $booking = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->getBooking($bookingId, false);
+            $bookingData = data_get($booking, 'data.0', data_get($booking, 'data', $booking));
+            $status = strtoupper((string) data_get($bookingData, 'status', data_get($data, 'status', 'UNKNOWN')));
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'sandbox_booking_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
+            session()->forget('nuitee_certification');
+
+            return back()->with('nuitee_booking', [
+                'booking_id' => $bookingId,
+                'booking_ref' => data_get($data, 'bookingRef', data_get($bookingData, 'bookingRef')),
+                'status' => $status,
+                'pnr' => data_get($bookingData, 'airlineLocators.0.airlinePnr', data_get($data, 'airlineLocators.0.airlinePnr')),
+            ])->with('status', 'Nuitee Sandbox booking API test passed. Booking status: '.$status.'.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'sandbox_booking_failed', 'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000), 'updated_at' => now(),
+            ]);
+            return back()->withErrors(['nuitee_booking' => 'Nuitee Sandbox booking test failed: '.$exception->getMessage()]);
         }
     }
 
