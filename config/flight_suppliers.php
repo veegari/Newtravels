@@ -16,5 +16,9 @@ return [
             'enabled' => false,
             'adapter' => App\Services\FlightSuppliers\DuffelFlightSupplier::class,
         ],
+        'welltravel' => [
+            'enabled' => false,
+            'adapter' => App\\Services\\FlightSuppliers\\WelltravelFlightSupplier::class,
+        ],
     ],
 ];
