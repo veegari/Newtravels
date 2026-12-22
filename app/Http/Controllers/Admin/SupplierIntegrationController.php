@@ -145,7 +145,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             if ($provider === 'duffel') {
                 app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
             } elseif ($provider === 'nuitee') {
-                app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->testConnection();
+                app(\App\Services\FlightSuppliers\NuiteeClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                     'connection_status' => 'connected', 'last_tested_at' => now(),
                     'last_error' => null, 'updated_at' => now(),
@@ -474,7 +474,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $result = app(\\App\\Services\\FlightSuppliers\\NuiteeFlightSupplier::class)->search([
+            $result = app(\App\Services\FlightSuppliers\NuiteeFlightSupplier::class)->search([
                 'origin' => $criteria['origin'],
                 'destination' => $criteria['destination'],
                 'departure_date' => $criteria['departure_date'],
@@ -522,7 +522,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'offer_count' => count($offers),
                 'offers' => $offers,
             ])->with('status', 'Nuitee sandbox flight search completed. '.count($offers).' offer(s) returned. No prebook or reservation was created.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                 'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
@@ -541,7 +541,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)
+            $response = app(\App\Services\FlightSuppliers\NuiteeClient::class)
                 ->verify($data['offer_id'], $data['session_id'] ?? null, false);
             $journey = data_get($response, 'data.0.journey', data_get($response, 'data.0', []));
             $price = data_get($journey, 'pricing.display.total', data_get($journey, 'pricing.total', []));
@@ -552,7 +552,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'changes' => data_get($response, 'data.0.changes'),
                 'response' => $response,
             ])->with('status', 'Nuitee offer verification completed. This is a read-only price and availability check; no prebook was created.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['nuitee_verify' => 'Nuitee offer verification failed: '.$exception->getMessage()]);
         }
