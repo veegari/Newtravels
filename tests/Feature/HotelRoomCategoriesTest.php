@@ -634,22 +634,27 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertDontSee('photo of Garden View Rooms');
     }
 
-    public function test_an_ordinary_hotel_page_is_unchanged(): void
+    public function test_an_ordinary_hotel_uses_the_standard_room_layout_before_room_setup(): void
     {
         $this->installPongwe();
 
         $this->get('/details/hotels/1')->assertOk()
             ->assertSee('Serengeti Plain Lodge')
-            ->assertSee('Check room rates')
-            ->assertDontSee('Rooms and rates')
-            ->assertDontSee('Plan your stay')
-            ->assertDontSee('Apply changes')
-            ->assertDontSee('Ask about this hotel');
+            ->assertSee('Rooms and rates')
+            ->assertSee('Room details are being prepared')
+            ->assertSee('Plan your stay')
+            ->assertSee('Apply changes')
+            ->assertSee('Ask about this hotel')
+            ->assertDontSee('Check room rates')
+            ->assertDontSee('Check rate and availability');
     }
 
-    public function test_pages_keep_working_before_the_tables_exist(): void
+    public function test_pages_keep_working_before_the_room_tables_exist(): void
     {
-        $this->get('/details/hotels/1')->assertOk()->assertSee('Check room rates');
+        $this->get('/details/hotels/1')->assertOk()
+            ->assertSee('Rooms and rates')
+            ->assertSee('Room details are being prepared')
+            ->assertSee('Plan your stay');
         $this->get('/hotels')->assertOk();
     }
 
