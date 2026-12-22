@@ -152,7 +152,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             } elseif ($provider === 'nuitee') {
                 app(\App\Services\FlightSuppliers\NuiteeClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
-                    'connection_status' => DB::table('supplier_integrations')->where('provider', 'nuitee')->value('connection_status') === 'sandbox_booking_tested' ? 'sandbox_booking_tested' : 'connected',
+                    'connection_status' => str_starts_with((string) DB::table('supplier_integrations')->where('provider', 'nuitee')->value('connection_status'), 'sandbox_') ? DB::table('supplier_integrations')->where('provider', 'nuitee')->value('connection_status') : 'connected',
                     'last_tested_at' => now(), 'last_error' => null, 'updated_at' => now(),
                 ]);
                 return back()->with('status', 'Nuitee API key authenticated successfully. Flights remain disabled until sandbox search, verify, prebook and booking tests pass.');
@@ -557,6 +557,10 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'offer_id' => ['required', 'string', 'max:5000'],
             'session_id' => ['nullable', 'string', 'max:64'],
         ]);
+        $searchedOfferIds = session('nuitee_certification.search.offer_ids', []);
+        if (! in_array($data['offer_id'], $searchedOfferIds, true)) {
+            return back()->withErrors(['nuitee_verify' => 'Choose an offer returned by the latest Nuitee Sandbox search.']);
+        }
 
         try {
             $response = app(\App\Services\FlightSuppliers\NuiteeClient::class)
