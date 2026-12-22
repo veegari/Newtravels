@@ -69,7 +69,7 @@ class NuiteeFlightSupplier implements FlightSupplier
         if (! empty($criteria['session_id'])) $payload['sessionId'] = (string) $criteria['session_id'];
         if (isset($criteria['filters']) && is_array($criteria['filters'])) $payload['filters'] = $criteria['filters'];
 
-        $response = $this->client->search($payload, true);
+        $response = $this->client->search($payload, ! (bool) ($criteria['test_mode'] ?? false));
 
         return [
             'provider' => 'nuitee',
