@@ -42,34 +42,37 @@ class WelltravelClient
 
         if ($refresh) {
             Cache::forget($cacheKey);
+        } else {
+            $cached = Cache::get($cacheKey);
+            if (is_string($cached) && $cached !== '') {
+                return $cached;
+            }
         }
 
-        return Cache::remember($cacheKey, now()->addMinutes(110), function () use ($credentials): string {
-            $response = Http::baseUrl($this->baseUrl())
-                ->acceptJson()
-                ->asJson()
-                ->connectTimeout(10)
-                ->timeout(30)
-                ->post('/oauth/token', [
-                    'client_id' => $credentials['clientId'],
-                    'client_secret' => $credentials['clientSecret'],
-                    'grant_type' => 'client_credentials',
-                ]);
+        $response = Http::baseUrl($this->baseUrl())
+            ->acceptJson()
+            ->asJson()
+            ->connectTimeout(10)
+            ->timeout(30)
+            ->post('/oauth/token', [
+                'client_id' => $credentials['clientId'],
+                'client_secret' => $credentials['clientSecret'],
+                'grant_type' => 'client_credentials',
+            ]);
 
-            if (! $response->successful()) {
-                throw new RuntimeException('Welltravel OAuth failed (HTTP '.$response->status().'): '.(string) data_get($response->json(), 'error_description', data_get($response->json(), 'message', 'Unable to obtain an access token.')));
-            }
+        if (! $response->successful()) {
+            throw new RuntimeException('Welltravel OAuth failed (HTTP '.$response->status().'): '.(string) data_get($response->json(), 'error_description', data_get($response->json(), 'message', 'Unable to obtain an access token.')));
+        }
 
-            $token = trim((string) $response->json('access_token', ''));
-            if ($token === '') {
-                throw new RuntimeException('Welltravel OAuth response did not include an access token.');
-            }
+        $token = trim((string) $response->json('access_token', ''));
+        if ($token === '') {
+            throw new RuntimeException('Welltravel OAuth response did not include an access token.');
+        }
 
-            $expiresIn = max(120, (int) $response->json('expires_in', 7200) - 120);
-            Cache::put('welltravel.oauth.'.hash('sha256', $credentials['clientId']), $token, now()->addSeconds($expiresIn));
+        $expiresIn = max(120, (int) $response->json('expires_in', 7200) - 120);
+        Cache::put($cacheKey, $token, now()->addSeconds($expiresIn));
 
-            return $token;
-        });
+        return $token;
     }
 
     public function request(string $method, string $path, array $payload = [], array $query = []): array
