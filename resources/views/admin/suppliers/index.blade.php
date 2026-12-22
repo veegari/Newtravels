@@ -216,6 +216,7 @@
                             <button class="btn btn-outline-primary px-4" type="submit">Test Nuitee API key</button>
                             <span class="small muted ms-2">Read-only currencies lookup; no booking is created.</span>
                         </form>
+                        @if ($integration['environment'] === 'sandbox')
                         <form method="POST" action="{{ route('admin.suppliers.nuitee.test-search') }}" class="mt-3 border rounded-3 p-3">
                             @csrf
                             <div class="fw-semibold mb-2">Test Nuitee Flights search</div>
@@ -233,6 +234,9 @@
                             </div>
                             <button class="btn btn-outline-primary mt-3" type="submit">Run Nuitee sandbox search</button>
                         </form>
+                        @else
+                            <p class="small muted mt-3 mb-0">Switch to Sandbox to run read-only certification searches. Production credentials will not be used by the test form.</p>
+                        @endif
                     @endif
                     @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
                         <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
