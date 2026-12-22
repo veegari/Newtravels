@@ -125,7 +125,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
     public function testConnection(string $provider): RedirectResponse
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($provider, ['duffel', 'flightota'], true), 404);
+        abort_unless(in_array($provider, ['duffel', 'flightota', 'welltravel'], true), 404);
 
         try {
             if ($provider === 'duffel') {
@@ -242,6 +242,93 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'updated_at' => now(),
             ]);
             return back()->withErrors(['flightota_search' => 'FlightOTA Sandbox search failed: '.$exception->getMessage()]);
+        }
+    }
+
+
+    public function testWelltravelSearch(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $criteria = $request->validate([
+            'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+            'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
+            'currency' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+        ]);
+
+        try {
+            $result = app(\\App\\Services\\FlightSuppliers\\WelltravelFlightSupplier::class)->search([
+                'origin' => $criteria['origin'],
+                'destination' => $criteria['destination'],
+                'departure_date' => $criteria['departure_date'],
+                'return_date' => $criteria['return_date'] ?? null,
+                'adults' => (int) $criteria['adults'],
+                'children' => (int) ($criteria['children'] ?? 0),
+                'infants' => (int) ($criteria['infants'] ?? 0),
+                'cabin_class' => $criteria['cabin_class'],
+                'currency' => strtoupper($criteria['currency']),
+            ]);
+
+            $offers = collect($result['offers'] ?? [])->take(30)->map(function (array $offer): array {
+                $price = data_get($offer, 'pricing.total_price.recommended_selling_price', []);
+                $trips = collect($offer['trips'] ?? [])->map(fn (array $trip): array => [
+                    'origin' => $trip['origin_code'] ?? '',
+                    'destination' => $trip['destination_code'] ?? '',
+                    'departure' => $trip['departure_localtime'] ?? null,
+                    'arrival' => $trip['arrival_localtime'] ?? null,
+                    'stops' => (int) ($trip['stopover_count'] ?? 0),
+                ])->values()->all();
+
+                return [
+                    'id' => $offer['id'] ?? '',
+                    'airline' => data_get($offer, 'trips.0.ticket_selling_carrier_code', 'Airline'),
+                    'amount' => $price['amount'] ?? null,
+                    'currency' => $price['currency'] ?? '',
+                    'trips' => $trips,
+                ];
+            })->values()->all();
+
+            DB::table('supplier_integrations')->where('provider', 'welltravel')->update([
+                'connection_status' => 'search_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
+
+            return back()->with('welltravel_test_search', [
+                'search_id' => $result['search_id'] ?? null,
+                'offer_count' => count($result['offers'] ?? []),
+                'offers' => $offers,
+            ])->with('status', 'Welltravel search completed. '.count($result['offers'] ?? []).' result(s) returned. No reservation was created.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'welltravel')->update([
+                'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000), 'updated_at' => now(),
+            ]);
+            return back()->withErrors(['welltravel_search' => 'Welltravel search failed: '.$exception->getMessage()]);
+        }
+    }
+
+    public function testWelltravelSelect(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $data = $request->validate(['result_id' => ['required', 'string', 'max:100']]);
+
+        try {
+            $selected = app(\\App\\Services\\FlightSuppliers\\WelltravelClient::class)->selectResult($data['result_id']);
+            return back()->with('welltravel_select', [
+                'result_id' => $data['result_id'],
+                'available' => $selected['available'] ?? null,
+                'ancillary_count' => count($selected['services'] ?? data_get($selected, 'ancillaries', [])),
+                'response' => $selected,
+            ])->with('status', 'Welltravel result selection/revalidation completed. No reservation was created.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['welltravel_select' => 'Welltravel selection failed: '.$exception->getMessage()]);
         }
     }
 
