@@ -99,42 +99,10 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         $searched = 0;
         $warnings = [];
 
-        $duffelIntegration = DB::table('supplier_integrations')->where('provider', 'duffel')->first();
-        if ($duffelIntegration && (bool) $duffelIntegration->enabled && (string) $duffelIntegration->environment === 'test') {
-            $searched++;
-            try {
-                $response = app(DuffelClient::class)->testSearch([
-                    'slices' => $slices,
-                    'passengers' => array_fill(0, $criteria['travellers'], ['type' => 'adult']),
-                    'cabin_class' => $criteria['cabin'],
-                ]);
-                $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'duffel'));
-            } catch (Throwable $exception) {
-                report($exception);
-                $warnings[] = 'Duffel sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
-            }
-        }
-
-        // FlightOTA sandbox search is a second read-only source. It is never used for
-        // customer booking or ticket issuance in this phase.
-        $flightOta = app(FlightOtaClient::class);
-        if ($flightOta->sandboxConfigured()) {
-            $searched++;
-            try {
-                $response = $flightOta->testSearch([
-                    'slices' => $slices,
-                    'passengers' => ['adults' => $criteria['travellers'], 'children' => 0, 'infants' => 0],
-                    'cabin' => $criteria['cabin'],
-                    'fares' => 'standard',
-                    'filters' => ['max_offers' => 50],
-                ]);
-                $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'flightota'));
-            } catch (Throwable $exception) {
-                report($exception);
-                $warnings[] = 'FlightOTA sandbox search was unavailable; check its credentials and server IP allowlist in Admin > Suppliers.';
-            }
-        }
-
+        // Public customer results must never mix sandbox/test inventory.
+        // Duffel and FlightOTA sandbox searches remain available only in Admin
+        // supplier certification; Nuitee public search below uses its selected
+        // environment and the matching encrypted API key.
 
         // Nuitee uses the environment selected in Admin > Suppliers. Public
         // search remains read-only: this enables live Production offers, not booking.
