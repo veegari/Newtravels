@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\FlightSuppliers;
+namespace App\Services\FlightSuppliers;
 
-use App\\Contracts\\FlightSupplier;
+use App\Contracts\FlightSupplier;
 use InvalidArgumentException;
 use Throwable;
 
@@ -137,7 +137,7 @@ class NuiteeFlightSupplier implements FlightSupplier
 
     private function validDate(string $date): bool
     {
-        $parsed = \\DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 }
