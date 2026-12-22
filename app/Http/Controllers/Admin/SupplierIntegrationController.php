@@ -49,6 +49,13 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'fields' => ['client_id' => 'OAuth Client ID', 'client_secret' => 'OAuth Client Secret'],
             'description' => 'Welltravel flight inventory and booking API. Uses Welltravel supplier inventory directly; no GDS account identifier is required. OAuth credentials are encrypted.',
         ],
+        'nuitee' => [
+            'name' => 'Nuitee Connect',
+            'module' => 'Flights',
+            'environment' => ['sandbox', 'production'],
+            'fields' => ['api_key' => 'Nuitee API Key'],
+            'description' => 'Nuitee Connect Flights API: aggregated GDS, NDC and low-cost-carrier inventory with live search, verify, prebook and booking. Sandbox and production keys are stored separately.',
+        ],
     ];
 
     public function index(): View
@@ -62,7 +69,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             $credentials = $row && $row->credentials ? Crypt::decryptString($row->credentials) : '{}';
             $decoded = json_decode($credentials, true) ?: [];
             $selectedEnvironment = $row->environment ?? $definition['environment'][0];
-            $environmentScoped = in_array($key, ['travel_terminus', 'duffel', 'flightota'], true);
+            $environmentScoped = in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true);
             $selectedCredentials = $environmentScoped ? ($decoded[$selectedEnvironment] ?? []) : $decoded;
             $integrations[$key] = [
                 'definition' => $definition,
@@ -82,7 +89,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         $this->authorizeAdmin();
         abort_unless(isset(self::PROVIDERS[$provider]), 404);
         $definition = self::PROVIDERS[$provider];
-        $environmentScoped = in_array($provider, ['travel_terminus', 'duffel', 'flightota'], true);
+        $environmentScoped = in_array($provider, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true);
         $rules = [
             'environment' => ['required', 'in:'.implode(',', $definition['environment'])],
             'enabled' => ['nullable', 'boolean'],
@@ -132,11 +139,18 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
     public function testConnection(string $provider): RedirectResponse
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($provider, ['duffel', 'flightota', 'welltravel'], true), 404);
+        abort_unless(in_array($provider, ['duffel', 'flightota', 'welltravel', 'nuitee'], true), 404);
 
         try {
             if ($provider === 'duffel') {
                 app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
+            } elseif ($provider === 'nuitee') {
+                app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->testConnection();
+                DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                    'connection_status' => 'connected', 'last_tested_at' => now(),
+                    'last_error' => null, 'updated_at' => now(),
+                ]);
+                return back()->with('status', 'Nuitee API key authenticated successfully. Flights remain disabled until sandbox search, verify, prebook and booking tests pass.');
             } elseif ($provider === 'welltravel') {
                 app(\App\Services\FlightSuppliers\WelltravelClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'welltravel')->update([
@@ -440,6 +454,107 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['duffel_fare' => 'Duffel fare refresh failed: '.$exception->getMessage()]);
+        }
+    }
+
+
+    public function testNuiteeSearch(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $criteria = $request->validate([
+            'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+            'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
+            'currency' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
+        ]);
+
+        try {
+            $result = app(\\App\\Services\\FlightSuppliers\\NuiteeFlightSupplier::class)->search([
+                'origin' => $criteria['origin'],
+                'destination' => $criteria['destination'],
+                'departure_date' => $criteria['departure_date'],
+                'return_date' => $criteria['return_date'] ?? null,
+                'adults' => (int) $criteria['adults'],
+                'children' => (int) ($criteria['children'] ?? 0),
+                'infants' => (int) ($criteria['infants'] ?? 0),
+                'cabin_class' => $criteria['cabin_class'],
+                'currency' => strtoupper($criteria['currency']),
+                'country' => 'TZ',
+                'test_mode' => true,
+            ]);
+
+            $journeys = collect($result['data'] ?? [])->flatMap(fn (array $batch) => $batch['journeys'] ?? []);
+            $offers = $journeys->flatMap(function (array $journey): array {
+                return collect($journey['offers'] ?? [])->map(function (array $offer) use ($journey): array {
+                    $price = data_get($offer, 'pricing.display.total', data_get($offer, 'pricing.total', []));
+                    return [
+                        'offer_id' => $offer['offerId'] ?? '',
+                        'journey_key' => $journey['journeyKey'] ?? '',
+                        'amount' => data_get($price, 'amount', is_numeric($price) ? $price : null),
+                        'currency' => data_get($price, 'currency', ''),
+                        'expires_at' => $offer['expiration'] ?? null,
+                        'cheapest' => (bool) ($journey['isCheapest'] ?? false),
+                        'airline' => data_get($journey, 'segments.0.marketingCarrier.name', data_get($journey, 'segments.0.airline.name', 'Flight offer')),
+                        'segments' => collect($journey['segments'] ?? [])->map(fn (array $segment): array => [
+                            'origin' => data_get($segment, 'origin.iataCode', data_get($segment, 'origin.code', '')),
+                            'destination' => data_get($segment, 'destination.iataCode', data_get($segment, 'destination.code', '')),
+                            'departure' => $segment['departureTime'] ?? null,
+                            'arrival' => $segment['arrivalTime'] ?? null,
+                        ])->values()->all(),
+                    ];
+                })->all();
+            })->take(30)->values()->all();
+
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'search_tested', 'last_tested_at' => now(),
+                'last_error' => null, 'updated_at' => now(),
+            ]);
+
+            return back()->with('nuitee_test_search', [
+                'search_id' => $result['search_id'] ?? null,
+                'session_id' => $result['session_id'] ?? null,
+                'journey_count' => $journeys->count(),
+                'offer_count' => count($offers),
+                'offers' => $offers,
+            ])->with('status', 'Nuitee sandbox flight search completed. '.count($offers).' offer(s) returned. No prebook or reservation was created.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
+                'last_error' => mb_substr($exception->getMessage(), 0, 2000), 'updated_at' => now(),
+            ]);
+            return back()->withErrors(['nuitee_search' => 'Nuitee flight search failed: '.$exception->getMessage()]);
+        }
+    }
+
+    public function testNuiteeVerify(Request $request): RedirectResponse
+    {
+        $this->authorizeAdmin();
+        $data = $request->validate([
+            'offer_id' => ['required', 'string', 'max:5000'],
+            'session_id' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        try {
+            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)
+                ->verify($data['offer_id'], $data['session_id'] ?? null, false);
+            $journey = data_get($response, 'data.0.journey', data_get($response, 'data.0', []));
+            $price = data_get($journey, 'pricing.display.total', data_get($journey, 'pricing.total', []));
+            return back()->with('nuitee_verify', [
+                'offer_id' => $data['offer_id'],
+                'amount' => data_get($price, 'amount', is_numeric($price) ? $price : null),
+                'currency' => data_get($price, 'currency', ''),
+                'changes' => data_get($response, 'data.0.changes'),
+                'response' => $response,
+            ])->with('status', 'Nuitee offer verification completed. This is a read-only price and availability check; no prebook was created.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['nuitee_verify' => 'Nuitee offer verification failed: '.$exception->getMessage()]);
         }
     }
 
