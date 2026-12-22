@@ -461,6 +461,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
     public function testNuiteeSearch(Request $request): RedirectResponse
     {
         $this->authorizeAdmin();
+        if (DB::table('supplier_integrations')->where('provider', 'nuitee')->value('environment') !== 'sandbox') {
+            return back()->withErrors(['nuitee_search' => 'Nuitee certification searches are restricted to the Sandbox environment.']);
+        }
         $criteria = $request->validate([
             'origin' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
             'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
@@ -535,6 +538,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
     public function testNuiteeVerify(Request $request): RedirectResponse
     {
         $this->authorizeAdmin();
+        if (DB::table('supplier_integrations')->where('provider', 'nuitee')->value('environment') !== 'sandbox') {
+            return back()->withErrors(['nuitee_verify' => 'Nuitee offer verification tests are restricted to the Sandbox environment.']);
+        }
         $data = $request->validate([
             'offer_id' => ['required', 'string', 'max:5000'],
             'session_id' => ['nullable', 'string', 'max:64'],
