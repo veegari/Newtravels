@@ -131,7 +131,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'enabled' => $request->boolean('enabled'),
                 'environment' => $data['environment'],
                 'credentials' => $credentials ? Crypt::encryptString(json_encode($credentials, JSON_THROW_ON_ERROR)) : null,
-                'connection_status' => $complete ? (($provider === 'nuitee' && $existing && $existing->connection_status === 'sandbox_booking_tested') ? 'sandbox_booking_tested' : (($existing && in_array($existing->connection_status, ['connected', 'search_tested'], true)) ? $existing->connection_status : 'credentials_saved')) : 'not_configured',
+                'connection_status' => ($provider === 'nuitee' && $existing && $existing->connection_status === 'sandbox_booking_tested') ? 'sandbox_booking_tested' : ($complete ? (($existing && in_array($existing->connection_status, ['connected', 'search_tested'], true)) ? $existing->connection_status : 'credentials_saved') : 'not_configured'),
                 'last_error' => null,
                 'updated_at' => now(),
                 'created_at' => $existing->created_at ?? now(),
