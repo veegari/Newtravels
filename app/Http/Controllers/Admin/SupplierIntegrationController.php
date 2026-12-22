@@ -519,7 +519,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             })->take(30)->values()->all();
 
             if (count($offers) === 0) {
-                throw new \\RuntimeException('Nuitee returned no offers. Try a route/date supported by the Sandbox or the Nuitee Air test provider.');
+                throw new \RuntimeException('Nuitee returned no offers. Try a route/date supported by the Sandbox or the Nuitee Air test provider.');
             }
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                 'connection_status' => 'sandbox_search_tested', 'last_tested_at' => now(),
@@ -568,7 +568,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             $journey = data_get($response, 'data.0.journey', data_get($response, 'data.0', []));
             $price = data_get($journey, 'pricing.display.total', data_get($journey, 'pricing.total', []));
             if (! is_array($journey) || empty($journey)) {
-                throw new \\RuntimeException('Nuitee did not return a verified journey for this offer.');
+                throw new \RuntimeException('Nuitee did not return a verified journey for this offer.');
             }
             session()->put('nuitee_certification.verified_offer_id', $data['offer_id']);
             session()->put('nuitee_certification.session_id', $data['session_id'] ?? null);
@@ -641,10 +641,10 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             $sessionId = session('nuitee_certification.session_id');
             if ($sessionId) $payload['sessionId'] = $sessionId;
 
-            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->prebook($payload, false);
+            $response = app(\App\Services\FlightSuppliers\NuiteeClient::class)->prebook($payload, false);
             $prebookId = (string) data_get($response, 'data.0.prebookId', data_get($response, 'prebookId', ''));
             if ($prebookId === '') {
-                throw new \\RuntimeException('Nuitee did not return a prebookId.');
+                throw new \RuntimeException('Nuitee did not return a prebookId.');
             }
 
             session()->put('nuitee_certification.prebook_id', $prebookId);
@@ -660,7 +660,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'currency' => data_get($response, 'data.0.currency'),
                 'payment_intent_created' => filled(data_get($response, 'data.0.transactionId')),
             ])->with('status', 'Nuitee Sandbox prebook passed. No payment has been captured. You can now run the sandbox booking test.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                 'connection_status' => 'sandbox_prebook_failed', 'last_tested_at' => now(),
@@ -683,7 +683,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
 
         try {
             $clientReference = (string) session('nuitee_certification.booking_reference');
-            $response = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->book([
+            $response = app(\App\Services\FlightSuppliers\NuiteeClient::class)->book([
                 'prebookId' => $prebookId,
                 'payment' => ['method' => 'ACC_CREDIT_CARD'],
                 'clientReference' => $clientReference,
@@ -692,10 +692,10 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             $data = data_get($response, 'data.0', data_get($response, 'data', $response));
             $bookingId = (string) data_get($data, 'bookingId', data_get($data, 'id', ''));
             if ($bookingId === '') {
-                throw new \\RuntimeException('Nuitee did not return a bookingId. Review the supplier response before retrying.');
+                throw new \RuntimeException('Nuitee did not return a bookingId. Review the supplier response before retrying.');
             }
 
-            $booking = app(\\App\\Services\\FlightSuppliers\\NuiteeClient::class)->getBooking($bookingId, false);
+            $booking = app(\App\Services\FlightSuppliers\NuiteeClient::class)->getBooking($bookingId, false);
             $bookingData = data_get($booking, 'data.0', data_get($booking, 'data', $booking));
             $status = strtoupper((string) data_get($bookingData, 'status', data_get($data, 'status', 'UNKNOWN')));
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
@@ -710,7 +710,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'status' => $status,
                 'pnr' => data_get($bookingData, 'airlineLocators.0.airlinePnr', data_get($data, 'airlineLocators.0.airlinePnr')),
             ])->with('status', 'Nuitee Sandbox booking API test passed. Booking status: '.$status.'.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                 'connection_status' => 'sandbox_booking_failed', 'last_tested_at' => now(),
