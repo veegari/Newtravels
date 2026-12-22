@@ -133,7 +133,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             ]
         );
 
-        return back()->with('status', $definition['name'].' settings saved securely. '.($request->boolean('enabled') ? 'Supplier activation is ON.' : 'Supplier activation is OFF.')');
+        return back()->with('status', $definition['name'].' settings saved securely. '.($request->boolean('enabled') ? 'Supplier activation is ON.' : 'Supplier activation is OFF.'));
     }
 
     public function testConnection(string $provider): RedirectResponse
