@@ -130,6 +130,13 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         try {
             if ($provider === 'duffel') {
                 app(\App\Services\FlightSuppliers\DuffelClient::class)->testConnection();
+            } elseif ($provider === 'welltravel') {
+                app(\App\Services\FlightSuppliers\WelltravelClient::class)->testConnection();
+                DB::table('supplier_integrations')->where('provider', 'welltravel')->update([
+                    'connection_status' => 'connected', 'last_tested_at' => now(),
+                    'last_error' => null, 'updated_at' => now(),
+                ]);
+                return back()->with('status', 'Welltravel OAuth authentication successful. Supplier remains disabled pending search, select and reservation certification.');
             } else {
                 $result = app(\App\Services\FlightSuppliers\FlightOtaClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'flightota')->update([
@@ -262,7 +269,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            $result = app(\\App\\Services\\FlightSuppliers\\WelltravelFlightSupplier::class)->search([
+            $result = app(\App\Services\FlightSuppliers\WelltravelFlightSupplier::class)->search([
                 'origin' => $criteria['origin'],
                 'destination' => $criteria['destination'],
                 'departure_date' => $criteria['departure_date'],
@@ -303,7 +310,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'offer_count' => count($result['offers'] ?? []),
                 'offers' => $offers,
             ])->with('status', 'Welltravel search completed. '.count($result['offers'] ?? []).' result(s) returned. No reservation was created.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             DB::table('supplier_integrations')->where('provider', 'welltravel')->update([
                 'connection_status' => 'search_test_failed', 'last_tested_at' => now(),
@@ -319,14 +326,14 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         $data = $request->validate(['result_id' => ['required', 'string', 'max:100']]);
 
         try {
-            $selected = app(\\App\\Services\\FlightSuppliers\\WelltravelClient::class)->selectResult($data['result_id']);
+            $selected = app(\App\Services\FlightSuppliers\WelltravelClient::class)->selectResult($data['result_id']);
             return back()->with('welltravel_select', [
                 'result_id' => $data['result_id'],
                 'available' => $selected['available'] ?? null,
                 'ancillary_count' => count($selected['services'] ?? data_get($selected, 'ancillaries', [])),
                 'response' => $selected,
             ])->with('status', 'Welltravel result selection/revalidation completed. No reservation was created.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['welltravel_select' => 'Welltravel selection failed: '.$exception->getMessage()]);
         }
