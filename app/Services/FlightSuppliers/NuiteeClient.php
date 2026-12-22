@@ -72,6 +72,16 @@ class NuiteeClient
         return filled($credentials['sandbox']['api_key'] ?? null);
     }
 
+    public function productionConfigured(): bool
+    {
+        $row = DB::table('supplier_integrations')->where('provider', self::PROVIDER)->first();
+        if (! $row || ! (bool) $row->enabled || (string) ($row->environment ?? '') !== 'production' || ! $row->credentials) {
+            return false;
+        }
+        $credentials = json_decode(Crypt::decryptString($row->credentials), true) ?: [];
+        return filled($credentials['production']['api_key'] ?? null);
+    }
+
     public function testConnection(): array
     {
         // A low-cost read-only lookup confirms both the API key and API access.
