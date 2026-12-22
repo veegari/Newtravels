@@ -176,6 +176,34 @@
         </section>
     @endif
 
+    @if (session('nuitee_prebook'))
+        @php($nuiteePrebook = session('nuitee_prebook'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Nuitee sandbox prebook</div>
+            <h2 class="h5 fw-bold mb-2">Checkout session created</h2>
+            <p class="small mb-1">Prebook ID: <code>{{ $nuiteePrebook['prebook_id'] }}</code></p>
+            <p class="small muted mb-3">Payment intent created: {{ $nuiteePrebook['payment_intent_created'] ? 'Yes — not captured' : 'No' }}. This is a Sandbox-only test.</p>
+            <form method="POST" action="{{ route('admin.suppliers.nuitee.test-booking') }}">
+                @csrf
+                <button class="btn btn-outline-primary" type="submit">Complete sandbox booking test</button>
+                <span class="small muted ms-2">Uses Nuitee's sandbox ACC_CREDIT_CARD simulation; no real card charge.</span>
+            </form>
+        </section>
+    @endif
+
+    @if (session('nuitee_booking'))
+        @php($nuiteeBooking = session('nuitee_booking'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Nuitee sandbox booking</div>
+            <h2 class="h5 fw-bold mb-2">Booking endpoint completed</h2>
+            <p class="small mb-1">Booking ID: <code>{{ $nuiteeBooking['booking_id'] }}</code></p>
+            <p class="small mb-1">Booking reference: {{ $nuiteeBooking['booking_ref'] ?: 'Not supplied' }}</p>
+            <p class="small mb-1">Status: <strong>{{ $nuiteeBooking['status'] }}</strong></p>
+            <p class="small mb-0">Airline PNR: {{ $nuiteeBooking['pnr'] ?: 'Not yet supplied' }}</p>
+            <p class="small muted mt-2 mb-0">Certification records that Nuitee accepted the sandbox booking and returned a booking ID. Ticket confirmation may be asynchronous.</p>
+        </section>
+    @endif
+
     <div class="row g-4">
         @foreach ($integrations as $key => $integration)
             @php($definition = $integration['definition'])
@@ -206,9 +234,12 @@
                         @endforeach
                         <div class="form-check form-switch my-3">
                             <input type="hidden" name="enabled" value="0">
-                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}-enabled" name="enabled" value="1" @checked($integration['enabled']) @disabled(! $integration['has_credentials'])>
+                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}-enabled" name="enabled" value="1" @checked($integration['enabled']) @disabled(! $integration['has_credentials'] || ! $integration['can_activate'])>
                             <label class="form-check-label fw-semibold" for="{{ $key }}-enabled">Activate {{ $definition['name'] }}</label>
                             <div class="small muted">When enabled, this supplier can be selected by the platform where its adapter is supported. Turn it off to stop using it.</div>
+                            @if ($key === 'nuitee' && ! $integration['can_activate'])
+                                <div class="small text-warning mt-1">Production activation is locked until Sandbox search, verify, prebook and booking tests pass. After certification, select Production and save the Production key.</div>
+                            @endif
                         </div>
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="small muted">{{ $integration['has_credentials'] ? 'Credentials saved' : 'Credentials not yet complete' }}</span>
@@ -242,6 +273,27 @@
                         </form>
                         @else
                             <p class="small muted mt-3 mb-0">Switch to Sandbox to run read-only certification searches. Production credentials will not be used by the test form.</p>
+                        @endif
+                        @if (session('nuitee_verify'))
+                            <form method="POST" action="{{ route('admin.suppliers.nuitee.test-prebook') }}" class="mt-3 border rounded-3 p-3">
+                                @csrf
+                                <div class="fw-semibold mb-2">Test Nuitee Sandbox prebook</div>
+                                <p class="small muted">Use one adult test traveller. Do not enter a real customer's passport details. Nuitee requires identity and contact fields to create a prebook.</p>
+                                <div class="row g-2">
+                                    <div class="col-md-6"><label class="form-label">First name</label><input class="form-control" name="first_name" value="{{ old('first_name', 'Test') }}" required></div>
+                                    <div class="col-md-6"><label class="form-label">Last name</label><input class="form-control" name="last_name" value="{{ old('last_name', 'Traveller') }}" required></div>
+                                    <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ old('email', 'sandbox-test@example.com') }}" required></div>
+                                    <div class="col-md-3"><label class="form-label">Phone country code</label><input class="form-control" name="phone_country_code" value="{{ old('phone_country_code', '255') }}" required></div>
+                                    <div class="col-md-3"><label class="form-label">Phone number</label><input class="form-control" name="phone_number" value="{{ old('phone_number', '700000000') }}" required></div>
+                                    <div class="col-md-4"><label class="form-label">Date of birth</label><input class="form-control" type="date" name="birthday" value="{{ old('birthday', '1990-01-01') }}" required></div>
+                                    <div class="col-md-2"><label class="form-label">Gender</label><select class="form-select" name="gender"><option value="M">M</option><option value="F">F</option></select></div>
+                                    <div class="col-md-3"><label class="form-label">Nationality (ISO)</label><input class="form-control" name="nationality" value="{{ old('nationality', 'TZ') }}" maxlength="2" required></div>
+                                    <div class="col-md-3"><label class="form-label">Document number</label><input class="form-control" name="document_number" value="{{ old('document_number', 'TEST123456') }}" required></div>
+                                    <div class="col-md-6"><label class="form-label">Document expiry</label><input class="form-control" type="date" name="document_expiry" value="{{ old('document_expiry', now()->addYears(3)->toDateString()) }}" required></div>
+                                    <div class="col-md-6"><label class="form-label">Document issue country (ISO)</label><input class="form-control" name="document_issue_country" value="{{ old('document_issue_country', 'TZ') }}" maxlength="2" required></div>
+                                </div>
+                                <button class="btn btn-outline-primary mt-3" type="submit">Run Nuitee sandbox prebook</button>
+                            </form>
                         @endif
                     @endif
                     @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
