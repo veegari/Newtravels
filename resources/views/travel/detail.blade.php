@@ -74,15 +74,13 @@
                             <h3>Property amenities</h3>
                             <ul class="detail-facts-list">@foreach($item->amenity_names as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
                         @endif
-                        @if($item->room_categories->isNotEmpty())
-                            @include('travel.partials.hotel-room-categories', ['categories' => $item->room_categories])
-                        @endif
+                        @include('travel.partials.hotel-room-categories', ['categories' => $item->room_categories])
                     @endif
                 </div>
             </article>
 
-            {{-- A hotel with room categories gets the stay planner (room links, dates, guests) instead of the old quote form. --}}
-            @php $hasRoomPlanner = ! in_array($module, ['tours', 'cars'], true) && $item->room_categories->isNotEmpty(); @endphp
+            {{-- Every hotel uses the same stay planner. Room choices become bookable when staff configure categories and rates. --}}
+            @php $hasRoomPlanner = $module === 'hotels'; @endphp
             <aside class="detail-sidebar{{ $hasRoomPlanner ? ' detail-sidebar-plan' : '' }}">
                 @if($module === 'tours')
                     <h2>Get your tour quote</h2>
