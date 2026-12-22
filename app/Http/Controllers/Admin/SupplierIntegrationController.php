@@ -77,6 +77,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'environment' => $row->environment ?? $definition['environment'][0],
                 'connection_status' => $row->connection_status ?? 'not_configured',
                 'last_tested_at' => $row->last_tested_at ?? null,
+                'last_error' => $row->last_error ?? null,
                 'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($selectedCredentials[$field] ?? null)),
                 'can_activate' => $key !== 'nuitee' || (($row->environment ?? 'sandbox') === 'production' && ($row->connection_status ?? '') === 'sandbox_booking_tested'),
             ];
