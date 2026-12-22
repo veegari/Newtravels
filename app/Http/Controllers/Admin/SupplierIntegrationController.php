@@ -42,6 +42,13 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'fields' => ['api_key' => 'API key', 'api_secret' => 'API secret'],
             'description' => 'Flight search, price confirmation, fare rules, booking, ticketing and after-sales through FlightOTA. Sandbox certification is required before production activation.',
         ],
+        'welltravel' => [
+            'name' => 'Welltravel',
+            'module' => 'Flights',
+            'environment' => ['production'],
+            'fields' => ['client_id' => 'OAuth Client ID', 'client_secret' => 'OAuth Client Secret'],
+            'description' => 'Welltravel flight inventory and booking API. Uses Welltravel supplier inventory directly; no GDS account identifier is required. OAuth credentials are encrypted.',
+        ],
     ];
 
     public function index(): View
