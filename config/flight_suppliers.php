@@ -18,7 +18,7 @@ return [
         ],
         'welltravel' => [
             'enabled' => false,
-            'adapter' => App\\Services\\FlightSuppliers\\WelltravelFlightSupplier::class,
+            'adapter' => App\Services\FlightSuppliers\WelltravelFlightSupplier::class,
         ],
     ],
 ];
