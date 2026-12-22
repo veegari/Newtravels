@@ -60,6 +60,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/suppliers/welltravel/test-select', [SupplierIntegrationController::class, 'testWelltravelSelect'])->middleware('throttle:5,1')->name('suppliers.welltravel.test-select');
     Route::post('/suppliers/nuitee/test-search', [SupplierIntegrationController::class, 'testNuiteeSearch'])->middleware('throttle:3,1')->name('suppliers.nuitee.test-search');
     Route::post('/suppliers/nuitee/test-verify', [SupplierIntegrationController::class, 'testNuiteeVerify'])->middleware('throttle:5,1')->name('suppliers.nuitee.test-verify');
+    Route::post('/suppliers/nuitee/test-prebook', [SupplierIntegrationController::class, 'testNuiteePrebook'])->middleware('throttle:3,1')->name('suppliers.nuitee.test-prebook');
+    Route::post('/suppliers/nuitee/test-booking', [SupplierIntegrationController::class, 'testNuiteeBooking'])->middleware('throttle:2,1')->name('suppliers.nuitee.test-booking');
     Route::post('/suppliers/duffel/test-search', [SupplierIntegrationController::class, 'testDuffelSearch'])->middleware('throttle:5,1')->name('suppliers.duffel.test-search');
     Route::post('/suppliers/duffel/test-fare', [SupplierIntegrationController::class, 'testDuffelFare'])->middleware('throttle:5,1')->name('suppliers.duffel.test-fare');
     Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
