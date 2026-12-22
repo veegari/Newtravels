@@ -142,9 +142,16 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                     $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
                 } catch (Throwable $exception) {
                     report($exception);
+                    // Keep the exact supplier failure available to staff in Admin > Suppliers.
+                    // Do not expose raw supplier responses to public customers.
+                    DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                        'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                        'last_tested_at' => now(),
+                        'updated_at' => now(),
+                    ]);
                     $warnings[] = $isNuiteeProduction
-                        ? 'Nuitee Production search failed. Check Production Flights access, API key status and account permissions in Admin > Suppliers.'
-                        : 'Nuitee Sandbox search was unavailable; check its Sandbox API key and Flights access in Admin > Suppliers.';
+                        ? 'Nuitee Production search failed. Check the recorded supplier error in Admin > Suppliers.'
+                        : 'Nuitee Sandbox search failed. Check the recorded supplier error in Admin > Suppliers.';
                 }
             } else {
                 $warnings[] = $isNuiteeProduction
