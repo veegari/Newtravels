@@ -14,11 +14,15 @@ return [
     'providers' => [
         'duffel' => [
             'enabled' => false,
-            'adapter' => App\Services\FlightSuppliers\DuffelFlightSupplier::class,
+            'adapter' => App\\Services\\FlightSuppliers\\DuffelFlightSupplier::class,
         ],
         'welltravel' => [
             'enabled' => false,
-            'adapter' => App\Services\FlightSuppliers\WelltravelFlightSupplier::class,
+            'adapter' => App\\Services\\FlightSuppliers\\WelltravelFlightSupplier::class,
+        ],
+        'nuitee' => [
+            'enabled' => false,
+            'adapter' => App\\Services\\FlightSuppliers\\NuiteeFlightSupplier::class,
         ],
     ],
 ];
