@@ -337,7 +337,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             return back()->with('welltravel_select', [
                 'result_id' => $data['result_id'],
                 'available' => $selected['available'] ?? null,
-                'ancillary_count' => count($selected['services'] ?? data_get($selected, 'ancillaries', [])),
+                'ancillary_count' => count(is_array($selected['services'] ?? data_get($selected, 'ancillaries', [])) ? ($selected['services'] ?? data_get($selected, 'ancillaries', [])) : []),
                 'response' => $selected,
             ])->with('status', 'Welltravel result selection/revalidation completed. No reservation was created.');
         } catch (\Throwable $exception) {
