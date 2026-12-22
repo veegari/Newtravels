@@ -129,6 +129,53 @@
         </section>
     @endif
 
+
+    @if (session('nuitee_test_search'))
+        @php($nuiteeSearch = session('nuitee_test_search'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Nuitee sandbox certification</div>
+            <h2 class="h5 fw-bold mb-1">Flight search response</h2>
+            <p class="small muted mb-3">Search ID: {{ $nuiteeSearch['search_id'] ?: 'Not supplied' }} · {{ $nuiteeSearch['journey_count'] }} journey(s) · {{ $nuiteeSearch['offer_count'] }} offer(s). No booking was created.</p>
+            @forelse ($nuiteeSearch['offers'] as $offer)
+                <article class="border rounded-3 p-3 mt-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>{{ $offer['airline'] ?: 'Flight offer' }}</strong>
+                        <strong>{{ $offer['currency'] }} {{ is_numeric($offer['amount']) ? number_format((float) $offer['amount'], 2) : 'Price unavailable' }}</strong>
+                    </div>
+                    @foreach ($offer['segments'] as $segment)
+                        <div class="small mt-2">{{ $segment['origin'] }} → {{ $segment['destination'] }} · {{ $segment['departure'] ?: 'Departure unavailable' }} to {{ $segment['arrival'] ?: 'Arrival unavailable' }}</div>
+                    @endforeach
+                    <div class="small muted mt-2">Offer ID: {{ $offer['offer_id'] }} · Expires: {{ $offer['expires_at'] ?: 'Not supplied' }}</div>
+                    @if ($offer['offer_id'])
+                        <form method="POST" action="{{ route('admin.suppliers.nuitee.test-verify') }}" class="mt-2">
+                            @csrf
+                            <input type="hidden" name="offer_id" value="{{ $offer['offer_id'] }}">
+                            <input type="hidden" name="session_id" value="{{ $nuiteeSearch['session_id'] }}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Verify live price and availability</button>
+                        </form>
+                    @endif
+                </article>
+            @empty
+                <p class="muted mb-0">Nuitee accepted the request but returned no journeys. Sandbox inventory can be limited; try another route or use the Nuitee Air test provider.</p>
+            @endforelse
+        </section>
+    @endif
+
+    @if (session('nuitee_verify'))
+        @php($nuiteeVerify = session('nuitee_verify'))
+        <section class="card-panel p-4 mt-4">
+            <div class="eyebrow">Nuitee offer verification</div>
+            <h2 class="h5 fw-bold mb-2">Latest price and availability</h2>
+            <p class="mb-2">Offer ID: {{ $nuiteeVerify['offer_id'] }}</p>
+            <strong>{{ $nuiteeVerify['currency'] }} {{ is_numeric($nuiteeVerify['amount']) ? number_format((float) $nuiteeVerify['amount'], 2) : 'Price not returned' }}</strong>
+            @if ($nuiteeVerify['changes'])
+                <p class="small text-warning mt-2 mb-0">Nuitee reported changes since the search result. Review the verified response before proceeding.</p>
+            @else
+                <p class="small muted mt-2 mb-0">No price or fare change block was reported. This is verification only; no seat was held and no payment or booking was created.</p>
+            @endif
+        </section>
+    @endif
+
     <div class="row g-4">
         @foreach ($integrations as $key => $integration)
             @php($definition = $integration['definition'])
@@ -155,13 +202,38 @@
                         </select>
                         @foreach ($definition['fields'] as $field => $label)
                             <label class="form-label" for="{{ $key }}-{{ $field }}">{{ $label }}</label>
-                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
+                            <input class="form-control mb-3" id="{{ $key }}-{{ $field }}" name="{{ in_array($key, ['travel_terminus', 'duffel', 'flightota', 'nuitee'], true) ? 'credentials['.$integration['environment'].']['.$field.']' : 'credentials['.$field.']' }}" type="password" autocomplete="new-password" placeholder="{{ $integration['has_credentials'] ? 'Saved securely — leave blank to keep current value' : 'Enter '.$label }}">
                         @endforeach
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="small muted">{{ $integration['has_credentials'] ? 'Credentials saved' : 'Credentials not yet complete' }}</span>
                             <button class="btn btn-primary px-4" type="submit">Save credentials</button>
                         </div>
                     </form>
+
+                    @if ($key === 'nuitee' && $integration['has_credentials'])
+                        <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
+                            @csrf
+                            <button class="btn btn-outline-primary px-4" type="submit">Test Nuitee API key</button>
+                            <span class="small muted ms-2">Read-only currencies lookup; no booking is created.</span>
+                        </form>
+                        <form method="POST" action="{{ route('admin.suppliers.nuitee.test-search') }}" class="mt-3 border rounded-3 p-3">
+                            @csrf
+                            <div class="fw-semibold mb-2">Test Nuitee Flights search</div>
+                            <p class="small muted">Runs a read-only search using the selected Nuitee key. Sandbox data can be limited; Nuitee recommends its Nuitee Air test provider. No prebook, payment or airline reservation is created.</p>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label" for="nuitee-origin">From (IATA)</label><input class="form-control" id="nuitee-origin" name="origin" value="{{ old('origin', 'DAR') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="nuitee-destination">To (IATA)</label><input class="form-control" id="nuitee-destination" name="destination" value="{{ old('destination', 'JRO') }}" maxlength="3" required></div>
+                                <div class="col-6"><label class="form-label" for="nuitee-departure">Departure</label><input class="form-control" id="nuitee-departure" type="date" name="departure_date" min="{{ now()->toDateString() }}" value="{{ old('departure_date', now()->addDays(45)->toDateString()) }}" required></div>
+                                <div class="col-6"><label class="form-label" for="nuitee-return">Return (optional)</label><input class="form-control" id="nuitee-return" type="date" name="return_date" min="{{ now()->addDays(1)->toDateString() }}" value="{{ old('return_date') }}"></div>
+                                <div class="col-4"><label class="form-label" for="nuitee-adults">Adults</label><input class="form-control" id="nuitee-adults" type="number" name="adults" min="1" max="9" value="{{ old('adults', 1) }}" required></div>
+                                <div class="col-4"><label class="form-label" for="nuitee-children">Children</label><input class="form-control" id="nuitee-children" type="number" name="children" min="0" max="8" value="{{ old('children', 0) }}"></div>
+                                <div class="col-4"><label class="form-label" for="nuitee-infants">Infants</label><input class="form-control" id="nuitee-infants" type="number" name="infants" min="0" max="8" value="{{ old('infants', 0) }}"></div>
+                                <div class="col-6"><label class="form-label" for="nuitee-cabin">Cabin</label><select class="form-select" id="nuitee-cabin" name="cabin_class"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></div>
+                                <div class="col-6"><label class="form-label" for="nuitee-currency">Currency</label><input class="form-control" id="nuitee-currency" name="currency" value="{{ old('currency', 'USD') }}" maxlength="3" required></div>
+                            </div>
+                            <button class="btn btn-outline-primary mt-3" type="submit">Run Nuitee sandbox search</button>
+                        </form>
+                    @endif
                     @if ($key === 'duffel' && $integration['has_credentials'] && $integration['environment'] === 'test')
                         <form method="POST" action="{{ route('admin.suppliers.test-connection', $key) }}" class="mt-3">
                             @csrf
