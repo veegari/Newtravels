@@ -38,8 +38,16 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         if ($rentalsReady) {
             $rentalRates = DB::table('vacation_rental_details')->whereIn('hotel_id', $rows->pluck('id'))->pluck('nightly_rate', 'hotel_id');
         }
+        $roomCounts = collect();
+        if ($module === 'hotels' && HotelRoomCategories::ready()) {
+            $roomCounts = DB::table('hotel_room_categories')
+                ->whereIn('hotel_id', $rows->pluck('id'))
+                ->selectRaw('hotel_id, COUNT(*) as total')
+                ->groupBy('hotel_id')
+                ->pluck('total', 'hotel_id');
+        }
 
-        return view('admin.inventory.index', compact('module', 'rows', 'type', 'rentalRates', 'rentalsReady'));
+        return view('admin.inventory.index', compact('module', 'rows', 'type', 'rentalRates', 'rentalsReady', 'roomCounts'));
     }
 
     public function edit(string $module, int $id): View
