@@ -234,9 +234,9 @@
                         @endforeach
                         <div class="form-check form-switch my-3">
                             <input type="hidden" name="enabled" value="0">
-                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}-enabled" name="enabled" value="1" @checked($integration['enabled']) @disabled(! $integration['has_credentials'] || ! $integration['can_activate'])>
+                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}-enabled" name="enabled" value="1" @checked($integration['enabled'])>
                             <label class="form-check-label fw-semibold" for="{{ $key }}-enabled">Activate {{ $definition['name'] }}</label>
-                            <div class="small muted">When enabled, this supplier can be selected by the platform where its adapter is supported. Turn it off to stop using it.</div>
+                            <div class="small muted">This switch remains available so you can always turn the supplier off. Saving an activation request is validated by the server against the required credentials and certification.</div>
                             @if ($key === 'nuitee' && ! $integration['can_activate'])
                                 <div class="small text-warning mt-1">Production activation is locked until Sandbox search, verify, prebook and booking tests pass. After certification, select Production and save the Production key.</div>
                             @endif
