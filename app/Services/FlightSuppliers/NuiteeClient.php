@@ -61,6 +61,17 @@ class NuiteeClient
         return $data;
     }
 
+
+    public function sandboxConfigured(): bool
+    {
+        $row = DB::table('supplier_integrations')->where('provider', self::PROVIDER)->first();
+        if (! $row || (string) ($row->environment ?? '') !== 'sandbox' || ! $row->credentials) {
+            return false;
+        }
+        $credentials = json_decode(Crypt::decryptString($row->credentials), true) ?: [];
+        return filled($credentials['sandbox']['api_key'] ?? null);
+    }
+
     public function testConnection(): array
     {
         // A low-cost read-only lookup confirms both the API key and API access.
