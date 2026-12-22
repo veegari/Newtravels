@@ -217,9 +217,14 @@
                     @if ($key === 'travel_terminus')
                         <p class="small muted">Configure the exact provider-issued Stage and Production base URLs in Laravel Cloud as <code>TRAVEL_TERMINUS_STAGE_URL</code> and <code>TRAVEL_TERMINUS_PRODUCTION_URL</code>. Credentials are stored separately for each environment.</p>
                     @endif
-                    <div class="small mb-3">Status: <strong>{{ str_replace('_', ' ', ucfirst($integration['connection_status'])) }}</strong>
-                        @if ($integration['last_tested_at']) <span class="muted">· Tested {{ $integration['last_tested_at'] }}</span> @endif
+                    <div class="small mb-2">Status: <strong>{{ str_replace('_', ' ', ucfirst($integration['connection_status'])) }}</strong>
+                        @if ($integration['last_tested_at']) <span class="muted">· Last tested {{ $integration['last_tested_at'] }}</span> @endif
                     </div>
+                    @if ($key === 'nuitee' && $integration['last_error'])
+                        <div class="alert alert-warning small mb-3">
+                            <strong>Last Nuitee error:</strong> {{ $integration['last_error'] }}
+                        </div>
+                    @endif
                     <form method="POST" action="{{ route('admin.suppliers.update', $key) }}">
                         @csrf @method('PUT')
                         <label class="form-label" for="{{ $key }}-environment">Environment</label>
