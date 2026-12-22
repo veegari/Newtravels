@@ -78,6 +78,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'connection_status' => $row->connection_status ?? 'not_configured',
                 'last_tested_at' => $row->last_tested_at ?? null,
                 'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($selectedCredentials[$field] ?? null)),
+                'can_activate' => $key !== 'nuitee' || (($row->environment ?? 'sandbox') === 'production' && ($row->connection_status ?? '') === 'sandbox_booking_tested'),
             ];
         }
 
@@ -119,6 +120,10 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
         if ($request->boolean('enabled') && ! $complete) {
             return back()->withErrors(['enabled' => 'Save all required credentials before activating this supplier.']);
         }
+        if ($provider === 'nuitee' && $request->boolean('enabled')
+            && ($data['environment'] !== 'production' || ! $existing || $existing->connection_status !== 'sandbox_booking_tested')) {
+            return back()->withErrors(['enabled' => 'Nuitee can only be activated in Production after Sandbox search, verify, prebook and booking certification all pass.']);
+        }
 
         DB::table('supplier_integrations')->updateOrInsert(
             ['provider' => $provider],
@@ -126,7 +131,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'enabled' => $request->boolean('enabled'),
                 'environment' => $data['environment'],
                 'credentials' => $credentials ? Crypt::encryptString(json_encode($credentials, JSON_THROW_ON_ERROR)) : null,
-                'connection_status' => $complete ? (($existing && in_array($existing->connection_status, ['connected', 'search_tested'], true)) ? $existing->connection_status : 'credentials_saved') : 'not_configured',
+                'connection_status' => $complete ? (($provider === 'nuitee' && $existing && $existing->connection_status === 'sandbox_booking_tested') ? 'sandbox_booking_tested' : (($existing && in_array($existing->connection_status, ['connected', 'search_tested'], true)) ? $existing->connection_status : 'credentials_saved')) : 'not_configured',
                 'last_error' => null,
                 'updated_at' => now(),
                 'created_at' => $existing->created_at ?? now(),
@@ -147,8 +152,8 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             } elseif ($provider === 'nuitee') {
                 app(\App\Services\FlightSuppliers\NuiteeClient::class)->testConnection();
                 DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
-                    'connection_status' => 'connected', 'last_tested_at' => now(),
-                    'last_error' => null, 'updated_at' => now(),
+                    'connection_status' => DB::table('supplier_integrations')->where('provider', 'nuitee')->value('connection_status') === 'sandbox_booking_tested' ? 'sandbox_booking_tested' : 'connected',
+                    'last_tested_at' => now(), 'last_error' => null, 'updated_at' => now(),
                 ]);
                 return back()->with('status', 'Nuitee API key authenticated successfully. Flights remain disabled until sandbox search, verify, prebook and booking tests pass.');
             } elseif ($provider === 'welltravel') {
