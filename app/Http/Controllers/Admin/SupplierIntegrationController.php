@@ -199,9 +199,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
-            'adults' => ['required', 'integer', 'in:1'],
-            'children' => ['nullable', 'integer', 'in:0'],
-            'infants' => ['nullable', 'integer', 'in:0'],
+            'adults' => ['required', 'integer', 'min:1', 'max:9'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
             'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
         ]);
 
@@ -474,9 +474,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             'destination' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/', 'different:origin'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'return_date' => ['nullable', 'date_format:Y-m-d', 'after:departure_date'],
-            'adults' => ['required', 'integer', 'min:1', 'max:9'],
-            'children' => ['nullable', 'integer', 'min:0', 'max:8'],
-            'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'adults' => ['required', 'integer', 'in:1'],
+            'children' => ['nullable', 'integer', 'in:0'],
+            'infants' => ['nullable', 'integer', 'in:0'],
             'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
             'currency' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
         ]);
