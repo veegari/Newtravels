@@ -29,7 +29,13 @@
                         @else {{ $row->currency }} @endif
                     </td>
                     @if($module === 'hotels')
-                        <td><span class="pill {{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? 'pill-success' : 'pill-warning' }}">{{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? ($roomCounts[$row->id].' room types') : 'Add room details' }}</span></td>
+                        <td>
+                            @if(isset($rentalRates[$row->id]))
+                                <span class="pill">Vacation rental</span>
+                            @else
+                                <span class="pill {{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? 'pill-success' : 'pill-warning' }}">{{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? ($roomCounts[$row->id].' room types') : 'Add room details' }}</span>
+                            @endif
+                        </td>
                     @endif
                     <td><span class="pill {{ (string) $row->status === '1' ? 'pill-success' : 'pill-warning' }}">{{ (string) $row->status === '1' ? 'Published' : 'Hidden' }}</span></td>
                     <td class="text-end"><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.inventory.edit', [$module, $row->id]) }}">Manage</a></td>
