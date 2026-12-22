@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/flight-places', [TravelSearchController::class, 'placeSuggestions'])->middleware('throttle:30,1')->name('travel.flight-places');
 Route::get('/{module}', ModulePageController::class)->where('module', 'houses|hotels|vacation-rentals|flights|tours')->name('travel.module');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:5,1')->name('travel.search');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:15,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
     ->where(['module' => 'hotels|vacation-rentals|houses|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
