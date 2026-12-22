@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\FlightSuppliers\DuffelClient;
 use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
+use App\Services\FlightSuppliers\NuiteeClient;
+use App\Services\FlightSuppliers\NuiteeFlightSupplier;
 use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Carbon\CarbonImmutable;
