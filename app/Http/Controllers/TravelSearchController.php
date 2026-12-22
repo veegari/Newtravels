@@ -99,17 +99,20 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         $searched = 0;
         $warnings = [];
 
-        $searched++;
-        try {
-            $response = app(DuffelClient::class)->testSearch([
-                'slices' => $slices,
-                'passengers' => array_fill(0, $criteria['travellers'], ['type' => 'adult']),
-                'cabin_class' => $criteria['cabin'],
-            ]);
-            $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'duffel'));
-        } catch (Throwable $exception) {
-            report($exception);
-            $warnings[] = 'Duffel sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
+        $duffelIntegration = DB::table('supplier_integrations')->where('provider', 'duffel')->first();
+        if ($duffelIntegration && (bool) $duffelIntegration->enabled && (string) $duffelIntegration->environment === 'test') {
+            $searched++;
+            try {
+                $response = app(DuffelClient::class)->testSearch([
+                    'slices' => $slices,
+                    'passengers' => array_fill(0, $criteria['travellers'], ['type' => 'adult']),
+                    'cabin_class' => $criteria['cabin'],
+                ]);
+                $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'duffel'));
+            } catch (Throwable $exception) {
+                report($exception);
+                $warnings[] = 'Duffel sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
+            }
         }
 
         // FlightOTA sandbox search is a second read-only source. It is never used for
