@@ -177,54 +177,44 @@ class FlightOfferPresenter
         $journey = is_array($offer['_journey'] ?? null) ? $offer['_journey'] : [];
         $segments = [];
         foreach (array_values($journey['segments'] ?? []) as $segment) {
-            $from = (string) data_get($segment, 'origin.iataCode',
-                data_get($segment, 'origin.iata_code', data_get($segment, 'originCode', data_get($segment, 'origin', ''))));
-            $to = (string) data_get($segment, 'destination.iataCode',
-                data_get($segment, 'destination.iata_code', data_get($segment, 'destinationCode', data_get($segment, 'destination', ''))));
-            $carrier = (string) data_get($segment, 'marketingCarrier.name',
-                data_get($segment, 'airline.name', data_get($segment, 'carrier.name', 'Airline')));
+            $from = (string) data_get($segment, 'originCode', data_get($segment, 'origin.iataCode', data_get($segment, 'origin.iata_code', data_get($segment, 'origin', ''))));
+            $to = (string) data_get($segment, 'destinationCode', data_get($segment, 'destination.iataCode', data_get($segment, 'destination.iata_code', data_get($segment, 'destination', ''))));
+            $carrier = (string) data_get($segment, 'carrier.name', data_get($segment, 'marketingCarrier.name', data_get($segment, 'airline.name', 'Airline')));
+            $flightNumber = (string) data_get($segment, 'flight.number', data_get($segment, 'flightNumber', ''));
+            $durationValue = data_get($segment, 'duration.minutes', data_get($segment, 'duration'));
             $segments[] = [
-                'from' => $from,
-                'from_name' => (string) data_get($segment, 'origin.name', $from),
-                'from_terminal' => data_get($segment, 'originTerminal'),
-                'to' => $to,
-                'to_name' => (string) data_get($segment, 'destination.name', $to),
+                'from' => $from, 'from_name' => (string) data_get($segment, 'originName', data_get($segment, 'origin.name', $from)),
+                'from_terminal' => data_get($segment, 'originTerminal'), 'to' => $to,
+                'to_name' => (string) data_get($segment, 'destinationName', data_get($segment, 'destination.name', $to)),
                 'to_terminal' => data_get($segment, 'destinationTerminal'),
                 'departure' => $this->time(data_get($segment, 'departureTime', data_get($segment, 'departure'))),
                 'arrival' => $this->time(data_get($segment, 'arrivalTime', data_get($segment, 'arrival'))),
-                'duration' => $this->minutes(data_get($segment, 'duration')),
-                'carrier' => $carrier,
-                'flight' => trim($carrier.' '.(string) data_get($segment, 'flightNumber', '')),
-                'operated_by' => null,
-                'aircraft' => data_get($segment, 'aircraftType'),
-                'layover' => null,
+                'duration' => $this->minutes($durationValue), 'carrier' => $carrier,
+                'flight' => trim((string) data_get($segment, 'carrier.iataCode', '').' '.$flightNumber),
+                'operated_by' => null, 'aircraft' => data_get($segment, 'aircraftType'), 'layover' => null,
             ];
         }
-
         $slices = [];
         if ($segments !== []) {
-            $slices[] = $this->sliceFromSegments($segments, 0, $this->minutes(data_get($journey, 'totalDuration')), null, null, null);
+            $duration = data_get($journey, 'totalDuration.minutes', data_get($journey, 'totalDuration'));
+            $slices[] = $this->sliceFromSegments($segments, 0, $this->minutes($duration), null, null, null);
         }
-        $price = data_get($offer, 'pricing.display.total', data_get($offer, 'pricing.total', []));
-        $rawAmount = data_get($price, 'amount');
+        // Current Nuitee Flights schema returns pricing.display.total as a number.
+        $price = data_get($offer, 'pricing.display', data_get($offer, 'pricing', []));
+        $rawAmount = data_get($price, 'total.amount', data_get($price, 'total', data_get($offer, 'total.amount')));
         $amount = is_numeric($rawAmount) ? (float) $rawAmount : null;
-
+        $currency = (string) data_get($price, 'currency', data_get($offer, 'currency', ''));
         return [
             'id' => (string) ($offer['offerId'] ?? ''),
-            'airline' => (string) data_get($journey, 'segments.0.marketingCarrier.name', data_get($journey, 'segments.0.airline.name', 'Airline')),
-            'airline_code' => (string) data_get($journey, 'segments.0.marketingCarrier.iataCode', ''),
-            'logo' => null,
-            'amount' => $amount,
-            'currency' => (string) data_get($price, 'currency', ''),
+            'airline' => (string) data_get($journey, 'segments.0.carrier.name', data_get($journey, 'segments.0.marketingCarrier.name', 'Airline')),
+            'airline_code' => (string) data_get($journey, 'segments.0.carrier.iataCode', data_get($journey, 'segments.0.marketingCarrier.iataCode', '')),
+            'logo' => null, 'amount' => $amount, 'currency' => $currency,
             'expires_at' => $this->time($offer['expiration'] ?? null),
             'slices' => array_values(array_filter($slices)),
             'duration' => $slices !== [] ? $slices[0]['duration'] : null,
-            'stops' => $segments !== [] ? count($segments) - 1 : 0,
-            'cabin' => data_get($offer, 'fare.cabin'),
-            'carry_on' => null,
-            'checked' => null,
-            'refund' => null,
-            'change' => null,
+            'stops' => $segments !== [] ? max(0, count($segments) - 1) : 0,
+            'cabin' => data_get($offer, 'fare.cabin'), 'carry_on' => null, 'checked' => null,
+            'refund' => null, 'change' => null,
         ];
     }
 
