@@ -81,7 +81,9 @@
                 </div>
             </article>
 
-            <aside class="detail-sidebar">
+            {{-- A hotel with room categories gets the stay planner (room links, dates, guests) instead of the old quote form. --}}
+            @php $hasRoomPlanner = ! in_array($module, ['tours', 'cars'], true) && $item->room_categories->isNotEmpty(); @endphp
+            <aside class="detail-sidebar{{ $hasRoomPlanner ? ' detail-sidebar-plan' : '' }}">
                 @if($module === 'tours')
                     <h2>Get your tour quote</h2>
                     <p>Choose your date and party. The final price is calculated on the server using the current catalogue rate and markup.</p>
@@ -155,8 +157,8 @@
                             <label class="detail-notes-label">Additional notes (optional)<textarea name="booking_details[notes]" maxlength="1000" rows="3"></textarea></label>
                             <button type="submit" class="results-primary">Review booking</button>
                         </form>
-                @elseif($item->room_categories->isNotEmpty() && $item->managed_rooms->isEmpty())
-                    @include('travel.partials.hotel-enquiry')
+                @elseif($hasRoomPlanner)
+                    @include('travel.partials.hotel-stay-planner')
                 @else
                     <h2>Check room rates</h2>
                     <p>Choose your dates, room category and guest count. The final rack-rate quote and room reservation are checked on the server.</p>

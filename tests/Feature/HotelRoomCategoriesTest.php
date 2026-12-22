@@ -328,6 +328,95 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertDontSee('Sign in to get a quote');
     }
 
+    public function test_the_sidebar_is_a_stay_planner_with_room_links_dates_guests_and_apply_changes(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $html = $page->getContent();
+
+        $page->assertSee('Plan your stay')
+            ->assertSee('Jump to a room')
+            ->assertSee('Apply changes')
+            ->assertSee('Show all rooms')
+            ->assertSee('Guests in one room')
+            ->assertSee('name="checkin"', false)
+            ->assertSee('name="checkout"', false)
+            ->assertSee('name="adults"', false)
+            ->assertSee('name="children"', false)
+            // The old quote form and its room-count and currency fields are gone.
+            ->assertDontSee('Check room rates')
+            ->assertDontSee('Choose your dates, room category and guest count')
+            ->assertDontSee('Check rate and availability')
+            ->assertDontSee('name="room_id"', false)
+            ->assertDontSee('name="rooms"', false)
+            // The contact card stays under the planner.
+            ->assertSee('Ask about this hotel');
+        $this->assertSame(1, substr_count($html, '<form class="hrp-form"'));
+        // Check-in and the earliest day come from the calendar day in Tanzania.
+        $page->assertSee('data-today="2026-12-20"', false);
+        $this->assertMatchesRegularExpression('/data-hrp-checkin[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/name="checkin" min="2026-12-20" data-hrp-checkin/', $html);
+        $this->assertMatchesRegularExpression('/name="checkout" min="2026-12-21" data-hrp-checkout/', $html);
+        // The guest limits come from the rate tables.
+        $this->assertMatchesRegularExpression('/data-hrp-step="adults" data-min="1" data-max="[1-9]\d*"/', $html);
+        $this->assertMatchesRegularExpression('/data-hrp-step="children" data-min="0" data-max="\d+"/', $html);
+        // The filter result, the empty message and the phone slot are there for the script.
+        $page->assertSee('data-hrc-filter', false)
+            ->assertSee('data-hrc-empty', false)
+            ->assertSee('data-hrp-slot', false)
+            ->assertSee("document.querySelector('[data-hrp]')", false);
+    }
+
+    public function test_every_room_has_a_link_in_the_planner_that_points_at_its_card(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+
+        $html = $this->get('/details/hotels/'.$id)->assertOk()->getContent();
+        $rooms = DB::table('hotel_room_categories')->where('hotel_id', $id)->orderBy('sort_order')->get(['id', 'name']);
+        $this->assertCount(6, $rooms);
+        foreach ($rooms as $room) {
+            $this->assertStringContainsString('<a class="hrp-room" href="#room-category-'.$room->id.'" data-hrp-room="'.$room->id.'">', $html);
+            $this->assertStringContainsString('<article class="hrc-room" id="room-category-'.$room->id.'">', $html);
+            $this->assertStringContainsString('<span class="hrp-room-name">'.e($room->name).'</span>', $html);
+        }
+        // Each link says what the cheapest rate of that room is today.
+        $this->assertMatchesRegularExpression('/<span class="hrp-room-sub" data-hrp-sub data-from="from \d+ USD"\s*>from \d+ USD<\/span>/', $html);
+        $this->assertStringContainsString('from 368 USD', $html);
+    }
+
+    public function test_the_planner_start_day_follows_the_calendar_day_in_tanzania(): void
+    {
+        $id = $this->installPongwe();
+        // 23:30 UTC on 20 December is already 21 December in Tanzania.
+        $this->travelTo(Carbon::parse('2026-12-20 23:30', 'UTC'));
+
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertSee('data-today="2026-12-21"', false)
+            ->assertSee('name="checkin" min="2026-12-21" data-hrp-checkin', false)
+            ->assertSee('name="checkout" min="2026-12-22" data-hrp-checkout', false);
+    }
+
+    public function test_a_hotel_with_room_categories_and_an_old_managed_room_shows_the_planner_not_the_old_form(): void
+    {
+        $id = $this->installPongwe();
+        $this->inPeakSeason();
+        DB::table('hotels_rooms')->insert([
+            'hotel_id' => $id, 'room_type_id' => 3, 'room_quantity' => 1, 'status' => '1',
+            'room_desc' => 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.',
+        ]);
+
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertSee('Plan your stay')
+            ->assertSee('Apply changes')
+            ->assertDontSee('Check room rates')
+            ->assertDontSee('Check rate and availability')
+            ->assertDontSee('name="room_id"', false)
+            ->assertDontSee('Double (1 listed)');
+    }
+
     public function test_the_hotel_page_does_not_show_seasons_room_counts_or_the_rack_rate_note(): void
     {
         $id = $this->installPongwe();
@@ -553,6 +642,8 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertSee('Serengeti Plain Lodge')
             ->assertSee('Check room rates')
             ->assertDontSee('Rooms and rates')
+            ->assertDontSee('Plan your stay')
+            ->assertDontSee('Apply changes')
             ->assertDontSee('Ask about this hotel');
     }
 

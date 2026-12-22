@@ -33,6 +33,19 @@
     <p class="hrc-lead">Rates in {{ $currency }}, per room per night. Choose a room, a meal plan and how many rooms, then continue to send your booking request.</p>
     @if ($opens)<p class="hrc-closed">The hotel is closed until {{ $opens }}. These are the rates from that day.</p>@endif
 
+    {{-- On phones the stay planner is moved here (the sidebar would sit below every room). --}}
+    <div class="hrc-plan-slot" data-hrp-slot></div>
+
+    {{-- Shown after "Apply changes" in the stay planner. --}}
+    <div class="hrc-filter" data-hrc-filter hidden role="status" aria-live="polite">
+        <div class="hrc-filter-text">
+            <p class="hrc-filter-main" data-hrc-filter-main></p>
+            <p class="hrc-filter-sub" data-hrc-filter-sub></p>
+            <p class="hrc-filter-note" data-hrc-filter-note hidden>Prices below are today&rsquo;s rates. The total for these dates is worked out when you send your booking request.</p>
+        </div>
+        <button type="button" class="hrc-filter-clear" data-hrc-clear>Show all rooms</button>
+    </div>
+
     <div class="hrc-list">
         @foreach ($categories as $category)
             @php
@@ -128,6 +141,11 @@
                 </div>
             </article>
         @endforeach
+    </div>
+    <div class="hrc-empty" data-hrc-empty hidden>
+        <strong>No room has a rate for that many guests.</strong>
+        <p>Our rates are per room. Try a different guest count, or call or email us and we will help you plan the rooms.</p>
+        <button type="button" class="hrc-filter-clear" data-hrc-clear>Show all rooms</button>
     </div>
     @if (!empty($policy))
         <h3 class="hrc-subtitle">Good to know</h3><ul class="hrc-notes">@foreach($policy as $line)<li>@if($line['label'])<strong>{{ $line['label'] }}</strong> @endif{{ $line['text'] }}</li>@endforeach</ul>
@@ -329,11 +347,15 @@
 
     const checkin = form.querySelector('[name="checkin"]');
     const checkoutDate = form.querySelector('[name="checkout"]');
+    // The day after an ISO date (yyyy-mm-dd), worked out in UTC so the time zone of the visitor cannot shift it.
+    const dayAfter = (isoDate) => {
+        const next = new Date(isoDate + 'T00:00:00Z');
+        next.setUTCDate(next.getUTCDate() + 1);
+        return next.toISOString().slice(0, 10);
+    };
     checkin.addEventListener('change', () => {
         if (!checkin.value) return;
-        const next = new Date(checkin.value + 'T00:00:00');
-        next.setDate(next.getDate() + 1);
-        const iso = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-' + String(next.getDate()).padStart(2, '0');
+        const iso = dayAfter(checkin.value);
         checkoutDate.min = iso;
         if (checkoutDate.value && checkoutDate.value < iso) checkoutDate.value = '';
     });
@@ -379,6 +401,224 @@
         if (event.key === 'ArrowLeft') lightbox.querySelector('[data-lb-prev]').click();
         if (event.key === 'ArrowRight') lightbox.querySelector('[data-lb-next]').click();
     });
+
+    // ----- stay planner (sidebar card): room links, dates, guests and "Apply changes" -----
+    const planner = document.querySelector('[data-hrp]');
+    if (planner) {
+        const stack = planner.parentElement;
+        const slot = root.querySelector('[data-hrp-slot]');
+        const planForm = planner.querySelector('[data-hrp-form]');
+        const planIn = planner.querySelector('[data-hrp-checkin]');
+        const planOut = planner.querySelector('[data-hrp-checkout]');
+        const planNights = planner.querySelector('[data-hrp-nights]');
+        const planError = planner.querySelector('[data-hrp-error]');
+        const planClear = planner.querySelector('[data-hrc-clear]');
+        const today = planner.dataset.today || '';
+        const tomorrow = planOut.min;
+        const dialogTomorrow = checkoutDate.min;
+        const cards = Array.from(root.querySelectorAll('.hrc-room'));
+        const filterBox = root.querySelector('[data-hrc-filter]');
+        const emptyBox = root.querySelector('[data-hrc-empty]');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const linkFor = {};
+        planner.querySelectorAll('[data-hrp-room]').forEach((link) => { linkFor[link.dataset.hrpRoom] = link; });
+        let datesPushed = false;
+
+        const goTo = (element) => element.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block: 'start'});
+        const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
+        const nightsBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
+        const niceDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+
+        // Adults and children steppers. The limits come from the largest guest counts in the rate tables.
+        const steppers = {};
+        planner.querySelectorAll('[data-hrp-step]').forEach((box) => {
+            const input = box.querySelector('input[type="hidden"]');
+            const output = box.querySelector('[data-val]');
+            const less = box.querySelector('[data-dec]');
+            const more = box.querySelector('[data-inc]');
+            const min = Number(box.dataset.min);
+            const max = Number(box.dataset.max);
+            const stepper = {
+                get value() { return Number(input.value); },
+                put(value) {
+                    const next = Math.max(min, Math.min(max, Math.round(Number(value)) || 0));
+                    input.value = String(next);
+                    output.textContent = String(next);
+                    less.disabled = next <= min;
+                    more.disabled = next >= max;
+                },
+            };
+            steppers[box.dataset.hrpStep] = stepper;
+            less.addEventListener('click', () => stepper.put(stepper.value - 1));
+            more.addEventListener('click', () => stepper.put(stepper.value + 1));
+            stepper.put(input.value);
+        });
+
+        // Dates: the check-out cannot be on or before the check-in; show the number of nights.
+        const showNights = () => {
+            const ok = planIn.value && planOut.value && planOut.value > planIn.value;
+            planNights.hidden = !ok;
+            if (ok) planNights.textContent = plural(nightsBetween(planIn.value, planOut.value), 'night', 'nights');
+        };
+        planIn.addEventListener('change', () => {
+            const next = planIn.value ? dayAfter(planIn.value) : tomorrow;
+            planOut.min = next;
+            if (planOut.value && planOut.value < next) planOut.value = '';
+            showNights();
+        });
+        planOut.addEventListener('change', showNights);
+
+        // Phones: the card sits at the top of the room list; wider screens keep it in the sidebar.
+        const narrow = window.matchMedia('(max-width: 850px)');
+        const place = () => { if (narrow.matches) slot.append(planner); else stack.prepend(planner); };
+        place();
+        if (narrow.addEventListener) narrow.addEventListener('change', place);
+
+        // Rate boxes whose guest count matches are shown; a room card with no match is hidden.
+        const fits = (box, wanted) => {
+            const adults = Number(box.dataset.adults || 0);
+            const children = Number(box.dataset.children || 0);
+            // A label the page could not read stays visible instead of silently disappearing.
+            return (adults === 0 && children === 0) || (adults === wanted.adults && children === wanted.children);
+        };
+        cards.forEach((card) => {
+            const pill = card.querySelector('.hrc-pill-tl');
+            if (pill) card.dataset.pill = pill.textContent;
+        });
+        const render = (wanted) => {
+            let shownCards = 0;
+            cards.forEach((card) => {
+                let shown = 0;
+                card.querySelectorAll('[data-rate]').forEach((box) => {
+                    const show = !wanted || fits(box, wanted);
+                    box.hidden = !show;
+                    if (show) shown++;
+                });
+                card.hidden = !!wanted && shown === 0;
+                if (!card.hidden) shownCards++;
+                const pill = card.querySelector('.hrc-pill-tl');
+                if (pill) pill.textContent = wanted ? plural(shown, 'option', 'options') : (card.dataset.pill || pill.textContent);
+                const link = linkFor[card.id.replace('room-category-', '')];
+                if (link) {
+                    const sub = link.querySelector('[data-hrp-sub]');
+                    const dim = !!wanted && shown === 0;
+                    link.classList.toggle('is-dim', dim);
+                    link.setAttribute('aria-disabled', dim ? 'true' : 'false');
+                    sub.textContent = !wanted ? (sub.dataset.from || '') : (dim ? 'No match for these guests' : plural(shown, 'option fits', 'options fit'));
+                }
+            });
+            // A selected room that has just been filtered out is cleared, so the bar never shows a hidden room.
+            if (current && current.hidden) choose(current, 0);
+            filterBox.hidden = !wanted;
+            emptyBox.hidden = !wanted || shownCards > 0;
+            planClear.hidden = !wanted;
+            if (!wanted) return;
+            const guests = plural(wanted.adults, 'adult', 'adults') + (wanted.children > 0 ? ' and ' + plural(wanted.children, 'child', 'children') : ', no children');
+            const hasDates = !!wanted.checkin;
+            filterBox.querySelector('[data-hrc-filter-main]').textContent = 'Rooms for ' + guests;
+            filterBox.querySelector('[data-hrc-filter-sub]').textContent = shownCards + ' of ' + cards.length + ' room types match'
+                + (hasDates ? ' \u00b7 ' + niceDate(wanted.checkin) + ' to ' + niceDate(wanted.checkout) + ' \u00b7 ' + plural(nightsBetween(wanted.checkin, wanted.checkout), 'night', 'nights') : '');
+            filterBox.querySelector('[data-hrc-filter-note]').hidden = !hasDates;
+        };
+
+        // The dates chosen here also fill the booking request form.
+        const carryDates = (wanted) => {
+            if (wanted.checkin) {
+                checkin.value = wanted.checkin;
+                checkoutDate.min = dayAfter(wanted.checkin);
+                checkoutDate.value = wanted.checkout;
+                datesPushed = true;
+            } else if (datesPushed) {
+                checkin.value = '';
+                checkoutDate.value = '';
+                checkoutDate.min = dialogTomorrow;
+                datesPushed = false;
+            }
+        };
+
+        // The choice is kept in the address, so the page can be shared or reloaded with the same rooms showing.
+        const writeUrl = (wanted) => {
+            try {
+                const url = new URL(window.location.href);
+                ['checkin', 'checkout', 'adults', 'children'].forEach((key) => url.searchParams.delete(key));
+                if (wanted) {
+                    url.searchParams.set('adults', String(wanted.adults));
+                    url.searchParams.set('children', String(wanted.children));
+                    if (wanted.checkin) {
+                        url.searchParams.set('checkin', wanted.checkin);
+                        url.searchParams.set('checkout', wanted.checkout);
+                    }
+                }
+                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+            } catch (error) { /* the rooms are still filtered when the address cannot be updated */ }
+        };
+
+        const readForm = () => {
+            const wanted = {adults: steppers.adults.value, children: steppers.children.value, checkin: planIn.value, checkout: planOut.value};
+            let message = '';
+            if (!wanted.checkin !== !wanted.checkout) message = 'Choose both a check-in and a check-out date, or leave both empty.';
+            else if (wanted.checkin && today && wanted.checkin < today) message = 'The check-in date cannot be in the past.';
+            else if (wanted.checkin && wanted.checkout <= wanted.checkin) message = 'The check-out date must be after the check-in date.';
+            return {wanted, message};
+        };
+        const apply = (wanted, scroll) => {
+            render(wanted);
+            carryDates(wanted);
+            writeUrl(wanted);
+            if (scroll) goTo(filterBox);
+        };
+
+        planForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const {wanted, message} = readForm();
+            planError.hidden = !message;
+            planError.textContent = message;
+            if (!message) apply(wanted, true);
+        });
+        document.querySelectorAll('[data-hrc-clear]').forEach((button) => button.addEventListener('click', () => {
+            planError.hidden = true;
+            render(null);
+            writeUrl(null);
+            if (button !== planClear) goTo(root);
+        }));
+
+        // Room links scroll to the room card and flash it briefly.
+        Object.keys(linkFor).forEach((id) => linkFor[id].addEventListener('click', (event) => {
+            event.preventDefault();
+            const card = document.getElementById('room-category-' + id);
+            if (!card || card.hidden) return;
+            goTo(card);
+            card.setAttribute('tabindex', '-1');
+            card.focus({preventScroll: true});
+            card.classList.remove('is-flash');
+            void card.offsetWidth;
+            card.classList.add('is-flash');
+            window.setTimeout(() => card.classList.remove('is-flash'), 2000);
+        }));
+
+        // Opening the page with a saved choice in the address shows the same rooms again.
+        const saved = new URLSearchParams(window.location.search);
+        if (saved.has('adults')) {
+            steppers.adults.put(saved.get('adults'));
+            steppers.children.put(saved.get('children') || 0);
+            const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+            if (isoDate.test(saved.get('checkin') || '') && isoDate.test(saved.get('checkout') || '')) {
+                planIn.value = saved.get('checkin');
+                planOut.min = dayAfter(planIn.value);
+                planOut.value = saved.get('checkout');
+                showNights();
+            }
+            let result = readForm();
+            if (result.message) {
+                planIn.value = '';
+                planOut.value = '';
+                planOut.min = tomorrow;
+                showNights();
+                result = readForm();
+            }
+            apply(result.wanted, false);
+        }
+    }
     sync();
 })();
 </script>
