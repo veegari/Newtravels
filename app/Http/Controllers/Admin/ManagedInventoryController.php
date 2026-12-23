@@ -182,7 +182,14 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'tours' => ['name','location','desc','policy','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
             'cars' => ['name','desc','policy','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
         };
-        DB::table($module)->where('id', $id)->update(collect($validated)->only($fields)->all());
+        $updateData = collect($validated)->only($fields)->all();
+        // The legacy hotels.cancellation column is NOT NULL. Laravel converts an empty
+        // optional textarea to null, so preserve the current value (or use an empty string)
+        // instead of sending NULL when the admin leaves the cancellation policy blank.
+        if ($module === 'hotels' && ($updateData['cancellation'] ?? null) === null) {
+            $updateData['cancellation'] = $item->cancellation ?? '';
+        }
+        DB::table($module)->where('id', $id)->update($updateData);
         if ($request->hasFile('image')) {
             $newImage = $request->file('image')->store('inventory/'.$module, 'public');
             DB::table($module)->where('id', $id)->update(['img' => $newImage]);
