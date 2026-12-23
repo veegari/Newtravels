@@ -1,24 +1,26 @@
 @extends('layouts.storefront')
 
-@section('title', 'Payment options | Umepata')
+@section('title', 'Final flight total | Umepata')
 
 @section('content')
 <main class="container" style="max-width:900px;margin:40px auto;padding:0 18px">
-    <h1>Review your flight</h1>
-    <p>Your passenger details have been entered. This is the payment-choice stage; no reservation or payment has been created.</p>
+    <h1>Final flight review</h1>
+    <p>Your flight prebook and any selected extras have been prepared. Review the total below.</p>
     <section style="padding:20px;border:1px solid #ddd;border-radius:12px;margin:20px 0">
         <h2>{{ $quote['flight']['airline'] }}</h2>
         @foreach($quote['flight']['slices'] as $slice)
             <p><strong>{{ $slice['label'] }}:</strong> {{ $slice['from'] }} → {{ $slice['to'] }}</p>
         @endforeach
-        <p><strong>Total airline fare:</strong> {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</p>
+        <p><strong>Fare family:</strong> {{ $quote['fare']['family'] ?? 'Not specified' }}</p>
         <p><strong>Travellers:</strong> {{ $passengerCount }}</p>
-        <p><strong>Contact:</strong> {{ $contact['first_name'] }} {{ $contact['last_name'] }} · {{ $contact['email'] }}</p>
+        <p><strong>Extras selected:</strong> {{ count($selectedServices) }}</p>
+        <p style="font-size:1.2rem"><strong>Current total:</strong> {{ $currency }} {{ number_format($total, 2) }}</p>
     </section>
     <section style="padding:20px;border:1px solid #ddd;border-radius:12px">
-        <h2>Choose how to pay</h2>
-        <p>Payment methods have not yet been connected to this Nuitee booking flow. No payment method is currently available to select.</p>
-        <p>We have stopped here as requested. No Nuitee prebook, Stripe PaymentIntent, payment request, or airline booking has been created.</p>
+        <h2>Payment choice</h2>
+        <p>This is the stopping point for the current implementation. Payment methods have not been connected.</p>
+        <p><strong>No payment has been confirmed and no flight booking or ticket has been issued.</strong></p>
+        <p>The Nuitee prebook may have created a Stripe PaymentIntent as part of its checkout setup. It has not been confirmed or charged by Umepata.</p>
         <a href="{{ route('travel.module', 'flights') }}">Return to flight search</a>
     </section>
 </main>
