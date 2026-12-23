@@ -205,6 +205,8 @@ class SupplierBookingReconciliationService
 
     private function result(string $module, LegacyBooking $booking, string $status): array
     {
+        $data = $this->bookingData($booking);
+
         return [
             'module' => $module,
             'booking_reference' => (string) $booking->booking_ref_no,
@@ -215,8 +217,6 @@ class SupplierBookingReconciliationService
             'supplier_booking_id' => $data['supplier_booking_id'] ?? null,
             'supplier_booking_ref' => $data['supplier_booking_ref'] ?? null,
             'ticket_issued' => ! empty($data['supplier_ticket_issued_at']),
-            'supplier_booking_id' => $data['supplier_booking_id'] ?? null,
-            'ticket_issued' => ! empty($data['supplier_ticket_issued_at']),
         ];
     }
-}
+}}
