@@ -36,11 +36,11 @@
                 <article class="result-card">
                     <div class="result-image">
                         @if($module === 'hotels')
-                            <img src="{{ \\App\\Services\\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
+                            <img src="{{ \App\Services\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
                         @elseif($module === 'tours')
-                            <img src="{{ \\App\\Services\\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
+                            <img src="{{ \App\Services\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
                         @else
-                            <img src="{{ \\App\\Services\\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
+                            <img src="{{ \App\Services\VacationRentalCatalogue::imageUrl($item->img) ?? asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}" loading="lazy">
                         @endif
                     </div>
                     <div class="result-main">
