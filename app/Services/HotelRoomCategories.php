@@ -195,7 +195,7 @@ class HotelRoomCategories
                 $id = (int) $line->hotel_id;
                 $amount = (float) $line->amount;
                 if (($line->pricing_basis ?? 'per_room') === 'per_person') {
-                    $occupancy = \\App\\Support\\RoomOccupancy::parse((string) $line->occupancy);
+                    $occupancy = \App\Support\RoomOccupancy::parse((string) $line->occupancy);
                     $amount *= max(1, (int) $occupancy['adults'] + (int) $occupancy['children']);
                 }
                 if (! isset($prices[$id]) || $amount < $prices[$id]['amount']) {
