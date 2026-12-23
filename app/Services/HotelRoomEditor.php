@@ -309,6 +309,7 @@ class HotelRoomEditor
         $photos = DB::table('hotel_room_category_images')->where('category_id', $categoryId)->pluck('img');
         DB::transaction(function () use ($categoryId): void {
             DB::table('hotel_room_category_images')->where('category_id', $categoryId)->delete();
+            DB::table('hotel_room_category_amenities')->where('category_id', $categoryId)->delete();
             DB::table('hotel_room_rates')->where('category_id', $categoryId)->delete();
             DB::table('hotel_room_categories')->where('id', $categoryId)->delete();
         });
