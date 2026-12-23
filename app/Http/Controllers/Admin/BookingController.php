@@ -31,7 +31,7 @@ class BookingController extends \Illuminate\Routing\Controller
             'module' => ['nullable', 'in:flights,hotels,tours,cars'],
             'booking_status' => ['nullable', 'in:pending,confirmed,cancelled,failed'],
             'payment_status' => ['nullable', 'in:paid,unpaid,refunded,failed,disputed'],
-            'supplier_booking_status' => ['nullable', 'in:not_recorded,not_required,awaiting_payment,processing,confirmed,pending,failed,unknown'],
+            'supplier_booking_status' => ['nullable', 'in:not_recorded,not_required,awaiting_payment,processing,confirmed,pending,cancelled,failed,unknown'],
             'cancellation_status' => ['nullable', 'in:not_requested,requested,pending_supplier,confirmed,rejected,unknown'],
             'refund_status' => ['nullable', 'in:not_requested,eligible,processing,succeeded,failed,unknown,not_required'],
             'supplier' => ['nullable', 'string', 'max:100'],
