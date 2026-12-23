@@ -41,6 +41,7 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         $this->authorizeHotels('edit');
         $this->category($hotelId, $categoryId);
         $data = $request->validate([
+            'main_room_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
             'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
@@ -127,16 +128,18 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
     private function saveRoomImages(Request $request, int $hotelId, int $categoryId, array $images, $mainImage = null): void
     {
         $existing = DB::table('hotel_room_category_images')->where('category_id', $categoryId);
-        $next = $existing->exists() ? ((int) $existing->max('sort_order')) + 1 : 1;
 
         if ($mainImage) {
-            DB::table('hotel_room_category_images')->where('category_id', $categoryId)->increment('sort_order');
+            $existing->increment('sort_order');
             $path = $mainImage->store('inventory/hotels/'.$hotelId.'/rooms/'.$categoryId, 'public');
             DB::table('hotel_room_category_images')->insert([
                 'category_id' => $categoryId,
                 'img' => $path,
                 'sort_order' => 0,
             ]);
+            $next = ((int) DB::table('hotel_room_category_images')->where('category_id', $categoryId)->max('sort_order')) + 1;
+        } else {
+            $next = $existing->exists() ? ((int) $existing->max('sort_order')) + 1 : 0;
         }
 
         foreach ($images as $image) {
