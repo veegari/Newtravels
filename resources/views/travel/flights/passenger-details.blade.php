@@ -1,0 +1,50 @@
+@extends('layouts.storefront')
+
+@section('title', 'Passenger details | Umepata')
+
+@section('content')
+<main class="container" style="max-width:900px;margin:40px auto;padding:0 18px">
+    <a href="{{ url()->previous() }}">← Back to flight results</a>
+    <h1>Passenger details</h1>
+    <p>We verified this fare with the airline. Complete the traveller and contact details to review payment options.</p>
+    <section style="padding:18px;border:1px solid #ddd;border-radius:12px;margin:20px 0">
+        <h2>{{ $quote['flight']['airline'] }} · {{ $quote['flight']['slices'][0]['from'] }} to {{ end($quote['flight']['slices'])['to'] }}</h2>
+        <p><strong>{{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</strong> total for {{ $quote['travellers'] }} traveller(s)</p>
+        @if($quote['price_changed'])
+            <p role="alert">The airline updated the fare from {{ $quote['original_currency'] }} {{ number_format($quote['original_amount'], 2) }} to {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}. You must accept the new fare before continuing.</p>
+        @endif
+    </section>
+    <form method="POST" action="{{ route('customer.flights.nuitee.passengers') }}">
+        @csrf
+        <input type="hidden" name="verified_token" value="{{ $quoteToken }}">
+        <h2>Contact person</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+            <label>First name<input required name="contact[first_name]" autocomplete="given-name" style="display:block;width:100%"></label>
+            <label>Last name<input required name="contact[last_name]" autocomplete="family-name" style="display:block;width:100%"></label>
+            <label>Email<input required type="email" name="contact[email]" autocomplete="email" style="display:block;width:100%"></label>
+            <label>Phone country code<input required name="contact[phone_country_code]" placeholder="255" inputmode="numeric" style="display:block;width:100%"></label>
+            <label>Phone number<input required name="contact[phone_number]" inputmode="numeric" style="display:block;width:100%"></label>
+        </div>
+        @for($i = 0; $i < (int) $quote['travellers']; $i++)
+            <section style="border-top:1px solid #ddd;margin-top:24px;padding-top:16px">
+                <h2>Traveller {{ $i + 1 }}</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                    <label>First name (as on passport)<input required name="passengers[{{ $i }}][first_name]" style="display:block;width:100%"></label>
+                    <label>Last name (as on passport)<input required name="passengers[{{ $i }}][last_name]" style="display:block;width:100%"></label>
+                    <label>Date of birth<input required type="date" name="passengers[{{ $i }}][birthday]" max="{{ now()->subDay()->format('Y-m-d') }}" style="display:block;width:100%"></label>
+                    <label>Gender<select required name="passengers[{{ $i }}][gender]" style="display:block;width:100%"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select></label>
+                    <label>Nationality (2-letter country code)<input required name="passengers[{{ $i }}][nationality]" maxlength="2" placeholder="TZ" style="display:block;width:100%"></label>
+                    <label>Passport number<input required name="passengers[{{ $i }}][document_number]" autocomplete="off" style="display:block;width:100%"></label>
+                    <label>Passport expiry date<input required type="date" name="passengers[{{ $i }}][document_expiry]" min="{{ now()->addDay()->format('Y-m-d') }}" style="display:block;width:100%"></label>
+                    <label>Passport issuing country<input required name="passengers[{{ $i }}][document_issue_country]" maxlength="2" placeholder="TZ" style="display:block;width:100%"></label>
+                </div>
+            </section>
+        @endfor
+        @if($quote['price_changed'])
+            <p style="margin-top:20px"><label><input type="checkbox" name="accept_price_change" value="1" required> I accept the updated fare shown above.</label></p>
+        @endif
+        <p style="margin-top:24px"><button type="submit" class="fr-button">Continue to payment options</button></p>
+        <p><small>Passport details are not saved or sent to the airline at this stage.</small></p>
+    </form>
+</main>
+@endsection
