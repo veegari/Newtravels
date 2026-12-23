@@ -94,6 +94,9 @@ class HotelRoomCategories
                 'units' => $category->units !== null ? (int) $category->units : null,
                 'summary' => $category->summary,
                 'guest_note' => $category->guest_note,
+                'main_photo' => ($photos->get($category->id, collect())->first())
+                    ? self::imageUrl($photos->get($category->id, collect())->first()->img)
+                    : null,
                 'photos' => $photos->get($category->id, collect())->map(fn (object $photo): string => self::imageUrl($photo->img))->all(),
                 'amenities' => $amenities->get($category->id, collect())->pluck('name')->values(),
                 'currency' => (string) ($lines->first()->currency ?? 'USD'),
