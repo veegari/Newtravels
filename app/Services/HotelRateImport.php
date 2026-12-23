@@ -125,11 +125,19 @@ class HotelRateImport
             foreach ($plan['rooms'] as $room) {
                 if ($plan['type'] === self::RACK) {
                     if ($room['category_id'] === null) {
-                        HotelRoomEditor::create($hotelId, $room['parsed']);
+                        $categoryId = HotelRoomEditor::create($hotelId, $room['parsed']);
                         $created++;
                     } else {
-                        HotelRoomEditor::update((int) $room['category_id'], $room['parsed']);
+                        $categoryId = (int) $room['category_id'];
+                        HotelRoomEditor::update($categoryId, $room['parsed']);
                         $updated++;
+                    }
+
+                    // Rack-rate imports create/update the same room records used by manual room entry.
+                    // Keep a source flag only for the admin meal-plan indicators; public room cards are identical.
+                    if (Schema::hasColumn('hotel_room_categories', 'imported_from_rack_rates')) {
+                        DB::table('hotel_room_categories')->where('id', $categoryId)
+                            ->update(['imported_from_rack_rates' => true]);
                     }
 
                     continue;
