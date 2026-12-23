@@ -7,6 +7,9 @@
         <div class="eyebrow mt-3 mb-2">Managed inventory</div>
         <h1 class="page-title mb-1">Create {{ rtrim($module, 's') }}</h1>
         <p class="muted mb-0">New listings are assigned to your staff account using the legacy ownership fields. Existing catalogue records are not changed.</p>
+        @if($module === 'hotels')
+            <p class="small muted mt-2 mb-0">After creating a hotel, open its management page to add room types, guest categories, seasonal prices, meal plans and room photos. Every hotel uses the same room setup and guest-facing layout.</p>
+        @endif
     </div>
     <form method="POST" enctype="multipart/form-data" action="{{ route('admin.inventory.store', $module) }}" class="card-panel p-3 p-lg-4">
         @csrf

@@ -69,8 +69,12 @@ class FeaturedListings
                 self::country())
             ->orderBy('hotels.hotel_order')->orderBy('hotels.id')->limit(200)->get();
 
-        return self::group($rows, 'location', function (object $hotel): object {
+        // Hotels with a published rate sheet show their lowest Bed & Breakfast price of the current season as a "from" price.
+        $fromPrices = HotelRoomCategories::fromPrices($rows->pluck('id')->map(fn ($id): int => (int) $id)->all());
+
+        return self::group($rows, 'location', function (object $hotel) use ($fromPrices): object {
             $stars = min(5, max(0, (int) $hotel->stars));
+            $from = $fromPrices[(int) $hotel->id] ?? null;
 
             return self::card([
                 'url' => route('travel.detail', ['hotels', $hotel->id]),
@@ -79,6 +83,8 @@ class FeaturedListings
                 'title' => $hotel->name,
                 'place' => implode(', ', array_filter([$hotel->location, $hotel->country_name])),
                 'rating' => $stars,
+                'price' => $from ? 'From '.HotelRoomCategories::money($from['amount'], $from['currency']) : null,
+                'price_note' => $from ? 'per room, per night' : null,
                 'link_label' => 'View rooms',
             ]);
         });

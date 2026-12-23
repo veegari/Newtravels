@@ -1,0 +1,56 @@
+{{-- One room of a hotel: its name, details, guest-count categories and their prices. The meal plans, seasons and the
+     price table are built by the script in room-editor.blade.php from data-state. Needs $formId ("new" or the room id),
+     $action, $method, $state, $room (or null), $button, $currencies and $item. --}}
+@php
+    $isOld = (string) old('_room_form') === (string) $formId;
+    $value = fn (string $field, $fallback = '') => $isOld ? old($field, $fallback) : $fallback;
+    $currentCurrency = $isOld ? old('currency') : ($room->currency ?? null);
+    $currentCurrency = $currentCurrency ?: ($item->currency ?: 'USD');
+@endphp
+<form method="POST" action="{{ $action }}" class="hre" data-hre data-state='@json($state)' autocomplete="off">
+    @csrf
+    @if($method !== 'POST') @method($method) @endif
+    <input type="hidden" name="_room_form" value="{{ $formId }}">
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="hre-name-{{ $formId }}">Room name</label>
+            <input class="form-control" id="hre-name-{{ $formId }}" name="name" maxlength="150" placeholder="e.g. Garden View Rooms" value="{{ $value('name', $room->name ?? '') }}" required>
+            <div class="form-text">The name guests see on the room's card, for example Beachfront Rooms or Sea View Suites with Private Pool.</div>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label fw-semibold" for="hre-units-{{ $formId }}">Rooms of this kind</label>
+            <input class="form-control" id="hre-units-{{ $formId }}" type="number" min="1" max="999" name="units" value="{{ $value('units', $room->units ?? '') }}">
+            <div class="form-text">Limits how many a guest can ask for.</div>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label fw-semibold" for="hre-currency-{{ $formId }}">Currency</label>
+            <select class="form-select" id="hre-currency-{{ $formId }}" name="currency">
+                @foreach(collect($currencies)->push($currentCurrency)->unique() as $currencyOption)
+                    <option value="{{ $currencyOption }}" @selected($currencyOption === $currentCurrency)>{{ $currencyOption }}</option>
+                @endforeach
+            </select>
+        </div>
+        @if($room)
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-semibold" for="hre-order-{{ $formId }}">Order on page</label>
+                <input class="form-control" id="hre-order-{{ $formId }}" type="number" min="0" max="999" name="sort_order" value="{{ $value('sort_order', $room->sort_order ?? 0) }}">
+                <div class="form-text">Smallest number first.</div>
+            </div>
+        @endif
+        <div class="col-12">
+            <label class="form-label fw-semibold" for="hre-summary-{{ $formId }}">Description</label>
+            <textarea class="form-control" id="hre-summary-{{ $formId }}" rows="3" maxlength="2000" name="summary">{{ $value('summary', $room->summary ?? '') }}</textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label fw-semibold" for="hre-note-{{ $formId }}">Guest note <span class="muted fw-normal">(optional)</span></label>
+            <input class="form-control" id="hre-note-{{ $formId }}" name="guest_note" maxlength="255" placeholder="e.g. Maximum 3 adults or 2 adults and 2 children" value="{{ $value('guest_note', $room->guest_note ?? '') }}">
+        </div>
+    </div>
+
+    <div class="hre-builder" data-hre-builder></div>
+    <noscript><p class="alert alert-warning small">JavaScript is needed to edit the categories and prices of a room.</p></noscript>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+        <button class="btn btn-primary px-4" type="submit">{{ $button }}</button>
+    </div>
+</form>

@@ -32,9 +32,11 @@ class FlightOfferPresenter
      */
     public function normalise(array $offers, string $supplier = 'duffel'): array
     {
-        $read = $supplier === 'flightota'
-            ? fn (array $offer): array => $this->flightOtaOffer($offer)
-            : fn (array $offer): array => $this->offer($offer);
+        $read = match ($supplier) {
+            'flightota' => fn (array $offer): array => $this->flightOtaOffer($offer),
+            'nuitee' => fn (array $offer): array => $this->nuiteeOffer($offer),
+            default => fn (array $offer): array => $this->offer($offer),
+        };
 
         return array_values(array_filter(
             array_map(fn (array $offer): array => ['supplier' => $supplier] + $read($offer), array_filter($offers, 'is_array')),
@@ -168,6 +170,85 @@ class FlightOfferPresenter
         ];
     }
 
+
+    /** Nuitee Connect flattened journey offer, preserving unknown fields as null. */
+    private function nuiteeOffer(array $offer): array
+    {
+        $journey = is_array($offer['_journey'] ?? null) ? $offer['_journey'] : [];
+        $byDirection = [];
+        foreach (array_values($journey['segments'] ?? []) as $segment) {
+            $direction = strtoupper((string) ($segment['direction'] ?? 'OUTBOUND'));
+            $from = (string) data_get($segment, 'originCode', data_get($segment, 'origin.iataCode', data_get($segment, 'origin.iata_code', data_get($segment, 'origin', ''))));
+            $to = (string) data_get($segment, 'destinationCode', data_get($segment, 'destination.iataCode', data_get($segment, 'destination.iata_code', data_get($segment, 'destination', ''))));
+            $carrier = (string) data_get($segment, 'carrier.marketingName', data_get($segment, 'carrier.name', data_get($segment, 'marketingCarrier.name', data_get($segment, 'airline.name', 'Airline'))));
+            $carrierCode = (string) data_get($segment, 'carrier.marketingCode', data_get($segment, 'carrier.iataCode', ''));
+            $flightNumber = (string) data_get($segment, 'flight.marketingNumber', data_get($segment, 'flight.number', data_get($segment, 'flightNumber', '')));
+            $byDirection[$direction][] = [
+                'from' => $from,
+                'from_name' => (string) data_get($segment, 'originName', data_get($segment, 'origin.name', $from)),
+                'from_terminal' => data_get($segment, 'originTerminal'),
+                'to' => $to,
+                'to_name' => (string) data_get($segment, 'destinationName', data_get($segment, 'destination.name', $to)),
+                'to_terminal' => data_get($segment, 'destinationTerminal'),
+                'departure' => $this->time(data_get($segment, 'departureTime', data_get($segment, 'departure'))),
+                'arrival' => $this->time(data_get($segment, 'arrivalTime', data_get($segment, 'arrival'))),
+                'duration' => $this->minutes(data_get($segment, 'duration.minutes', data_get($segment, 'duration'))),
+                'carrier' => $carrier,
+                'flight' => trim($carrierCode.' '.$flightNumber),
+                'operated_by' => data_get($segment, 'carrier.operatingName'),
+                'aircraft' => data_get($segment, 'aircraftType'),
+                'layover' => null,
+                'stops' => (int) ($segment['stopCount'] ?? 0),
+            ];
+        }
+
+        $slices = [];
+        $index = 0;
+        foreach ($byDirection as $direction => $segments) {
+            $duration = null;
+            if (count($byDirection) === 1) {
+                $duration = data_get($journey, 'totalDuration.minutes', data_get($journey, 'totalDuration'));
+            } else {
+                $duration = array_reduce($segments, fn ($total, $segment) => $total + ($segment['duration'] ?? 0), 0);
+            }
+            $slice = $this->sliceFromSegments($segments, $index++, $this->minutes($duration), null, null, null);
+            if ($slice !== null) {
+                $slice['label'] = $direction === 'INBOUND' ? 'Return' : 'Outbound';
+                $slices[] = $slice;
+            }
+        }
+
+        // Nuitee's current Flights schema returns pricing.display.total as a number.
+        $price = data_get($offer, 'pricing.display', data_get($offer, 'pricing', []));
+        $rawAmount = data_get($price, 'total.amount', data_get($price, 'total', data_get($offer, 'total.amount')));
+        $amount = is_numeric($rawAmount) ? (float) $rawAmount : null;
+        $currency = (string) data_get($price, 'currency', data_get($offer, 'currency', ''));
+        $firstSegment = data_get($journey, 'segments.0', []);
+        $totalStops = array_sum(array_map(
+            fn (array $segment): int => (int) ($segment['stops'] ?? 0),
+            array_merge(...array_values($byDirection ?: [[]]))
+        ));
+
+        return [
+            'id' => (string) ($offer['offerId'] ?? ''),
+            'airline' => (string) data_get($firstSegment, 'carrier.marketingName', data_get($firstSegment, 'carrier.name', 'Airline')),
+            'airline_code' => (string) data_get($firstSegment, 'carrier.marketingCode', ''),
+            'logo' => null,
+            'amount' => $amount,
+            'currency' => $currency,
+            'expires_at' => $this->time($offer['expiration'] ?? null),
+            'slices' => $slices,
+            'duration' => $slices !== [] && ! in_array(null, array_column($slices, 'duration'), true)
+                ? array_sum(array_column($slices, 'duration')) : null,
+            'stops' => $totalStops,
+            'cabin' => data_get($offer, 'fare.cabin', data_get($journey, 'cabinClass')),
+            'carry_on' => null,
+            'checked' => null,
+            'refund' => null,
+            'change' => null,
+        ];
+    }
+
     private function slice(array $slice, int $index): ?array
     {
         $segments = [];
@@ -292,6 +373,9 @@ class FlightOfferPresenter
     /** Reads an ISO 8601 duration such as P1DT2H30M as minutes. */
     private function minutes(mixed $value): ?int
     {
+        if (is_numeric($value)) {
+            return max(0, (int) round((float) $value));
+        }
         if (! is_string($value) || $value === '') {
             return null;
         }

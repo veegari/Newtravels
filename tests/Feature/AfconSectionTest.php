@@ -101,12 +101,12 @@ class AfconSectionTest extends TestCase
             ->assertSee('YOUR AFCON TRAVEL PACK');
     }
 
-    public function test_it_sits_between_the_search_and_the_featured_sections(): void
+    public function test_it_sits_at_the_bottom_of_the_homepage_after_the_featured_sections(): void
     {
         $this->at('2027-06-09 15:00');
 
         $this->get('/')->assertOk()
-            ->assertSeeInOrder(['id="search"', 'id="afcon-2027"', 'id="featured"'], false);
+            ->assertSeeInOrder(['id="search"', 'id="featured"', 'id="afcon-2027"'], false);
     }
 
     public function test_it_names_only_what_is_confirmed_and_does_not_pretend_to_sell_tickets(): void

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\FlightSuppliers\DuffelClient;
 use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
+use App\Services\FlightSuppliers\NuiteeClient;
+use App\Services\FlightSuppliers\NuiteeFlightSupplier;
 use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Carbon\CarbonImmutable;
@@ -97,36 +99,64 @@ class TravelSearchController extends \Illuminate\Routing\Controller
         $searched = 0;
         $warnings = [];
 
-        $searched++;
-        try {
-            $response = app(DuffelClient::class)->testSearch([
-                'slices' => $slices,
-                'passengers' => array_fill(0, $criteria['travellers'], ['type' => 'adult']),
-                'cabin_class' => $criteria['cabin'],
-            ]);
-            $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'duffel'));
-        } catch (Throwable $exception) {
-            report($exception);
-            $warnings[] = 'Duffel sandbox search was unavailable; check its Test credentials in Admin > Suppliers.';
-        }
+        // Public customer results must never mix sandbox/test inventory.
+        // Duffel and FlightOTA sandbox searches remain available only in Admin
+        // supplier certification; Nuitee public search below uses its selected
+        // environment and the matching encrypted API key.
 
-        // FlightOTA sandbox search is a second read-only source. It is never used for
-        // customer booking or ticket issuance in this phase.
-        $flightOta = app(FlightOtaClient::class);
-        if ($flightOta->sandboxConfigured()) {
-            $searched++;
-            try {
-                $response = $flightOta->testSearch([
-                    'slices' => $slices,
-                    'passengers' => ['adults' => $criteria['travellers'], 'children' => 0, 'infants' => 0],
-                    'cabin' => $criteria['cabin'],
-                    'fares' => 'standard',
-                    'filters' => ['max_offers' => 50],
-                ]);
-                $flights = array_merge($flights, $presenter->normalise($response['offers'] ?? [], 'flightota'));
-            } catch (Throwable $exception) {
-                report($exception);
-                $warnings[] = 'FlightOTA sandbox search was unavailable; check its credentials and server IP allowlist in Admin > Suppliers.';
+        // Nuitee uses the environment selected in Admin > Suppliers. Public
+        // search remains read-only: this enables live Production offers, not booking.
+        $nuiteeClient = app(NuiteeClient::class);
+        $nuiteeIntegration = DB::table('supplier_integrations')->where('provider', 'nuitee')->first();
+        if ($nuiteeIntegration && (bool) $nuiteeIntegration->enabled) {
+            $nuiteeEnvironment = (string) ($nuiteeIntegration->environment ?? 'sandbox');
+            $isNuiteeProduction = $nuiteeEnvironment === 'production';
+            $nuiteeConfigured = $isNuiteeProduction
+                ? $nuiteeClient->productionConfigured()
+                : $nuiteeClient->sandboxConfigured();
+
+            if ($nuiteeConfigured) {
+                $searched++;
+                try {
+                    $response = app(NuiteeFlightSupplier::class)->search([
+                        'origin' => strtoupper($criteria['origin']),
+                        'destination' => strtoupper($criteria['destination']),
+                        'departure_date' => $criteria['departure_date'],
+                        'return_date' => $criteria['return_date'] ?? null,
+                        'adults' => $criteria['travellers'],
+                        'children' => 0,
+                        'infants' => 0,
+                        'cabin_class' => $criteria['cabin'],
+                        'currency' => 'USD',
+                        'country' => 'TZ',
+                        'test_mode' => ! $isNuiteeProduction,
+                    ]);
+                    $nuiteeOffers = collect($response['data'] ?? [])->flatMap(function (array $batch): array {
+                        return collect($batch['journeys'] ?? [])->flatMap(function (array $journey): array {
+                            return collect($journey['offers'] ?? [])->map(function (array $offer) use ($journey): array {
+                                $offer['_journey'] = $journey;
+                                return $offer;
+                            })->all();
+                        })->all();
+                    })->all();
+                    $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
+                } catch (Throwable $exception) {
+                    report($exception);
+                    // Keep the exact supplier failure available to staff in Admin > Suppliers.
+                    // Do not expose raw supplier responses to public customers.
+                    DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
+                        'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                        'last_tested_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $warnings[] = $isNuiteeProduction
+                        ? 'Nuitee Production search failed. Check the recorded supplier error in Admin > Suppliers.'
+                        : 'Nuitee Sandbox search failed. Check the recorded supplier error in Admin > Suppliers.';
+                }
+            } else {
+                $warnings[] = $isNuiteeProduction
+                    ? 'Nuitee is activated in Production, but its Production API key is missing. Save the Production key in Admin > Suppliers.'
+                    : 'Nuitee is activated, but its Sandbox API key is missing. Select Sandbox and save its key in Admin > Suppliers.';
             }
         }
 

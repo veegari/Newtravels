@@ -15,7 +15,7 @@
     @endif
     <section class="card-panel p-2 p-lg-3">
         <div class="table-responsive"><table class="table align-middle mb-0">
-            <thead><tr><th>ID</th><th>Name</th><th>Location / details</th><th>Price / currency</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Name</th><th>Location / details</th><th>Price / currency</th>@if($module === 'hotels')<th>Room setup</th>@endif<th>Status</th><th></th></tr></thead>
             <tbody>
             @forelse($rows as $row)
                 <tr>
@@ -28,11 +28,20 @@
                         @elseif(isset($rentalRates[$row->id])) {{ $row->currency }} {{ rtrim(rtrim(number_format((float) $rentalRates[$row->id], 2, '.', ''), '0'), '.') }} / night
                         @else {{ $row->currency }} @endif
                     </td>
+                    @if($module === 'hotels')
+                        <td>
+                            @if(isset($rentalRates[$row->id]))
+                                <span class="pill">Vacation rental</span>
+                            @else
+                                <span class="pill {{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? 'pill-success' : 'pill-warning' }}">{{ (int) ($roomCounts[$row->id] ?? 0) > 0 ? ($roomCounts[$row->id].' room types') : 'Add room details' }}</span>
+                            @endif
+                        </td>
+                    @endif
                     <td><span class="pill {{ (string) $row->status === '1' ? 'pill-success' : 'pill-warning' }}">{{ (string) $row->status === '1' ? 'Published' : 'Hidden' }}</span></td>
                     <td class="text-end"><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.inventory.edit', [$module, $row->id]) }}">Manage</a></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="text-center py-5 muted">No inventory records found.</td></tr>
+                <tr><td colspan="{{ $module === 'hotels' ? 7 : 6 }}" class="text-center py-5 muted">No inventory records found.</td></tr>
             @endforelse
             </tbody>
         </table></div>

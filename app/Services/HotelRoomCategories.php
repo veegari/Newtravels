@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Room categories of hotels that publish a rate sheet: each category has photos and rack rates by
+ * season, board plan and number of guests (tables hotel_room_categories, hotel_room_rates and
+ * hotel_room_category_images). The hotel page shows only the prices of the season that applies today
+ * (Tanzania time); the rates are shown for information and are not used to book.
+ */
+class HotelRoomCategories
+{
+    private const READY_KEY = 'umepata.hotel-room-categories.ready';
+
+    private const TIMEZONE = 'Africa/Dar_es_Salaam';
+
+    /**
+     * Whether the three tables exist. Pages must keep working on a database that does not have them yet.
+     * The answer is kept in the application container, so it lasts for one request (or one test) only.
+     */
+    public static function ready(): bool
+    {
+        $app = app();
+        if (! $app->bound(self::READY_KEY)) {
+            $app->instance(self::READY_KEY, Schema::hasTable('hotel_room_categories')
+                && Schema::hasTable('hotel_room_rates')
+                && Schema::hasTable('hotel_room_category_images'));
+        }
+
+        return (bool) $app->make(self::READY_KEY);
+    }
+
+    /** Forget the remembered table check (used when the tables are created while the application runs). */
+    public static function forget(): void
+    {
+        app()->forgetInstance(self::READY_KEY);
+    }
+
+    /** Public address of a category photo. */
+    public static function imageUrl(string $path): string
+    {
+        return preg_match('#^https?://#i', $path) ? $path : Storage::disk('public')->url(ltrim($path, '/'));
+    }
+
+    /**
+     * The categories of one hotel, ready to show, with the prices of the season that applies on $day
+     * (today in Tanzania when not given).
+     *
+     * Each category has: id, name, units, summary, guest_note, photos (urls), currency, boards (the meal
+     * plans, in column order), rows (one per guest count: label, and one price per board, null where that
+     * meal plan is not offered for it) and opens (for example "1 June" when the hotel is closed on $day:
+     * the prices are then those of the season that starts on that date; null while it is open).
+     *
+     * @return Collection<int, object>
+     */
+    public static function forHotel(int $hotelId, ?Carbon $day = null): Collection
+    {
+        if (! self::ready()) {
+            return collect();
+        }
+
+        $categories = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
+        if ($categories->isEmpty()) {
+            return collect();
+        }
+
+        $day = self::day($day);
+        $ids = $categories->pluck('id');
+        $rates = DB::table('hotel_room_rates')->whereIn('category_id', $ids)->get()->groupBy('category_id');
+        $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $ids)->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
+
+        return $categories->map(function (object $category) use ($rates, $photos, $day): object {
+            $lines = $rates->get($category->id, collect());
+            $season = self::seasonOn($lines, $day);
+            $current = $lines->where('season', $season['name']);
+
+            return (object) [
+                'id' => (int) $category->id,
+                'name' => $category->name,
+                'units' => $category->units !== null ? (int) $category->units : null,
+                'summary' => $category->summary,
+                'guest_note' => $category->guest_note,
+                'photos' => $photos->get($category->id, collect())->map(fn (object $photo): string => self::imageUrl($photo->img))->all(),
+                'currency' => (string) ($lines->first()->currency ?? 'USD'),
+                'boards' => self::boardNames($current),
+                'rows' => self::rows($current),
+                'opens' => $season['opens']?->format('j F'),
+            ];
+        })->values();
+    }
+
+    /**
+     * The categories of one hotel with their photo records (id and stored path) and the currency of their rates,
+     * for the admin room editor and photo manager.
+     *
+     * @return Collection<int, object>
+     */
+    public static function forAdmin(int $hotelId): Collection
+    {
+        if (! self::ready()) {
+            return collect();
+        }
+
+        $categories = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
+        $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $categories->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
+        $currencies = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))->orderBy('id')->pluck('currency', 'category_id');
+
+        return $categories->map(function (object $category) use ($photos, $currencies): object {
+            $category->photos = $photos->get($category->id, collect());
+            $category->currency = $currencies->get($category->id);
+
+            return $category;
+        })->values();
+    }
+
+    /**
+     * The lowest Bed & Breakfast price of each hotel that has a rate sheet, for "from" prices: the
+     * cheapest room in the season that applies on $day (today in Tanzania when not given).
+     *
+     * @param  array<int, int>  $hotelIds
+     * @return array<int, array{amount: float, currency: string}> hotel id => cheapest price
+     */
+    public static function fromPrices(array $hotelIds, ?Carbon $day = null): array
+    {
+        if ($hotelIds === [] || ! self::ready()) {
+            return [];
+        }
+
+        $day = self::day($day);
+        $rows = DB::table('hotel_room_rates')
+            ->join('hotel_room_categories', 'hotel_room_categories.id', '=', 'hotel_room_rates.category_id')
+            ->whereIn('hotel_room_categories.hotel_id', $hotelIds)
+            ->where('hotel_room_rates.board', 'like', 'Bed & Breakfast%')
+            ->select(
+                'hotel_room_categories.hotel_id',
+                'hotel_room_rates.category_id',
+                'hotel_room_rates.season',
+                'hotel_room_rates.season_order',
+                'hotel_room_rates.season_ranges',
+                'hotel_room_rates.amount',
+                'hotel_room_rates.currency'
+            )
+            ->get();
+
+        $prices = [];
+        foreach ($rows->groupBy('category_id') as $lines) {
+            $season = self::seasonOn($lines, $day);
+            foreach ($lines->where('season', $season['name']) as $line) {
+                $id = (int) $line->hotel_id;
+                if (! isset($prices[$id]) || (float) $line->amount < $prices[$id]['amount']) {
+                    $prices[$id] = ['amount' => (float) $line->amount, 'currency' => (string) $line->currency];
+                }
+            }
+        }
+
+        return $prices;
+    }
+
+    /** The day prices are looked up for: the given day, or today in Tanzania. */
+    private static function day(?Carbon $day): Carbon
+    {
+        return ($day ?? Carbon::now(self::TIMEZONE))->copy()->startOfDay();
+    }
+
+    /**
+     * The season that applies on a day, from the rate lines of one category (season, season_order, season_ranges).
+     *
+     * "name" is the season whose dates include the day. When the hotel is closed that day, it is the season that
+     * starts next and "opens" is the date it starts. A season with no dates saved applies all year. "name" is null
+     * when there are no rates at all.
+     *
+     * @param  Collection<int, object>  $lines
+     * @return array{name: ?string, opens: ?Carbon}
+     */
+    private static function seasonOn(Collection $lines, Carbon $day): array
+    {
+        $seasons = $lines->sortBy('season_order')->unique('season');
+        $key = $day->month * 100 + $day->day;
+
+        foreach ($seasons as $line) {
+            $ranges = self::ranges($line->season_ranges ?? null);
+            if ($ranges === []) {
+                return ['name' => $line->season, 'opens' => null];
+            }
+            foreach ($ranges as [$from, $to]) {
+                if ($key >= $from && $key <= $to) {
+                    return ['name' => $line->season, 'opens' => null];
+                }
+            }
+        }
+
+        // Closed today: the season that starts next, this year or the next.
+        $opens = null;
+        $name = null;
+        foreach ($seasons as $line) {
+            foreach (self::ranges($line->season_ranges ?? null) as [$from]) {
+                $start = Carbon::create($day->year, intdiv($from, 100), $from % 100, 0, 0, 0, self::TIMEZONE);
+                if ($start->lt($day)) {
+                    $start = $start->addYear();
+                }
+                if ($opens === null || $start->lt($opens)) {
+                    [$opens, $name] = [$start, $line->season];
+                }
+            }
+        }
+
+        return ['name' => $name, 'opens' => $opens];
+    }
+
+    /**
+     * "01-01/02-29,07-01/08-31" as [[101, 229], [701, 831]]: month * 100 + day, so days compare as numbers.
+     *
+     * @return array<int, array{0: int, 1: int}>
+     */
+    private static function ranges(?string $text): array
+    {
+        $ranges = [];
+        foreach (explode(',', (string) $text) as $part) {
+            if (preg_match('#^\s*(\d{2})-(\d{2})/(\d{2})-(\d{2})\s*$#', $part, $m)) {
+                $ranges[] = [(int) $m[1] * 100 + (int) $m[2], (int) $m[3] * 100 + (int) $m[4]];
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * The meal plans of the lines of one season, Bed & Breakfast first and then Half Board, whatever
+     * order the rows were stored in.
+     *
+     * @param  Collection<int, object>  $lines
+     * @return array<int, string>
+     */
+    private static function boardNames(Collection $lines): array
+    {
+        $names = $lines->pluck('board')->unique()->map(fn ($name): string => (string) $name)->all();
+        sort($names, SORT_STRING);
+
+        return array_values($names);
+    }
+
+    /**
+     * One row per guest count (in the order of the rate sheet) with the price for each meal plan.
+     *
+     * @param  Collection<int, object>  $lines
+     * @return array<int, array{label: string, amounts: array<int, ?float>}>
+     */
+    private static function rows(Collection $lines): array
+    {
+        $boards = self::boardNames($lines);
+        $rows = [];
+        foreach ($lines->sortBy('occupancy_order')->groupBy('occupancy') as $occupancy => $occupancyLines) {
+            $amounts = [];
+            foreach ($boards as $board) {
+                $line = $occupancyLines->firstWhere('board', $board);
+                $amounts[] = $line ? (float) $line->amount : null;
+            }
+            $rows[] = ['label' => (string) $occupancy, 'amounts' => $amounts];
+        }
+
+        return $rows;
+    }
+
+    /** "USD 263" or "USD 263.50": whole amounts without decimals. */
+    public static function money(float $amount, string $currency): string
+    {
+        return HouseCatalogue::money($amount, $currency);
+    }
+}

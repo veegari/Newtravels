@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\HotelRoomCategories;
+use App\Services\HotelRoomEditor;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,8 +38,16 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         if ($rentalsReady) {
             $rentalRates = DB::table('vacation_rental_details')->whereIn('hotel_id', $rows->pluck('id'))->pluck('nightly_rate', 'hotel_id');
         }
+        $roomCounts = collect();
+        if ($module === 'hotels' && HotelRoomCategories::ready()) {
+            $roomCounts = DB::table('hotel_room_categories')
+                ->whereIn('hotel_id', $rows->pluck('id'))
+                ->selectRaw('hotel_id, COUNT(*) as total')
+                ->groupBy('hotel_id')
+                ->pluck('total', 'hotel_id');
+        }
 
-        return view('admin.inventory.index', compact('module', 'rows', 'type', 'rentalRates', 'rentalsReady'));
+        return view('admin.inventory.index', compact('module', 'rows', 'type', 'rentalRates', 'rentalsReady', 'roomCounts'));
     }
 
     public function edit(string $module, int $id): View
@@ -79,6 +89,17 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['rentalsReady'] = VacationRentalCatalogue::ready();
             $data['rental'] = VacationRentalCatalogue::details($id);
             $data['kinds'] = VacationRentalCatalogue::KINDS;
+            $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
+            // The room editor: ready when the room tables exist. A room whose form was sent back with messages keeps what was typed.
+            $data['roomEditorReady'] = HotelRoomCategories::ready();
+            $sent = request()->old();
+            $data['roomStates'] = [];
+            $data['newRoomState'] = ($sent['_room_form'] ?? null) === 'new' ? HotelRoomEditor::stateFromInput($sent) : HotelRoomEditor::blankState();
+            foreach ($data['roomCategories'] as $roomCategory) {
+                $data['roomStates'][$roomCategory->id] = (string) ($sent['_room_form'] ?? '') === (string) $roomCategory->id
+                    ? HotelRoomEditor::stateFromInput($sent)
+                    : HotelRoomEditor::stateFor((int) $roomCategory->id);
+            }
         } elseif ($module === 'tours') {
             $data['types'] = DB::table('tours_types')->orderBy('name')->get();
             $data['currencies'] = DB::table('currencies')->where('status', '1')->orderBy('name')->pluck('name');

@@ -5,6 +5,7 @@ namespace App\Services\ModuleSuppliers;
 use App\Contracts\ModuleBookingSupplier;
 use InvalidArgumentException;
 use LogicException;
+use Illuminate\Support\Facades\DB;
 
 class ModuleSupplierRegistry
 {
@@ -20,7 +21,12 @@ class ModuleSupplierRegistry
         $key = strtolower(trim($supplier));
         $configFile = $this->configFile($module);
         $definition = config($configFile.'.providers.'.$key);
-        if (! is_array($definition) || empty($definition['enabled'])) {
+        $savedEnabled = $module === 'flights'
+            ? DB::table('supplier_integrations')->where('provider', $key)->value('enabled')
+            : null;
+        $enabled = $savedEnabled === null ? (bool) ($definition['enabled'] ?? false) : (bool) $savedEnabled;
+
+        if (! is_array($definition) || ! $enabled) {
             throw new LogicException("The {$module} supplier [{$key}] is not configured or enabled.");
         }
 

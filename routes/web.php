@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HouseAdminController;
+use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
 use App\Http\Controllers\ModulePageController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
 use App\Http\Controllers\Payments\StripeModuleCheckoutController;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/flight-places', [TravelSearchController::class, 'placeSuggestions'])->middleware('throttle:30,1')->name('travel.flight-places');
 Route::get('/{module}', ModulePageController::class)->where('module', 'houses|hotels|vacation-rentals|flights|tours')->name('travel.module');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:5,1')->name('travel.search');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:15,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
     ->where(['module' => 'hotels|vacation-rentals|houses|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
@@ -52,9 +53,15 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/whatsapp', [WhatsAppSettingsController::class, 'index'])->name('whatsapp.index');
     Route::put('/whatsapp', [WhatsAppSettingsController::class, 'update'])->middleware('throttle:10,1')->name('whatsapp.update');
     Route::post('/whatsapp/test-connection', [WhatsAppSettingsController::class, 'testConnection'])->middleware('throttle:5,1')->name('whatsapp.test-connection');
-    Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus|flightota')->middleware('throttle:10,1')->name('suppliers.update');
-    Route::post('/suppliers/{provider}/test-connection', [SupplierIntegrationController::class, 'testConnection'])->where('provider', 'duffel|flightota')->middleware('throttle:5,1')->name('suppliers.test-connection');
-    Route::post('/suppliers/flightota/test-search', [SupplierIntegrationController::class, 'testFlightOtaSearch'])->middleware('throttle:3,1')->name('admin.suppliers.flightota.test-search');
+    Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus|flightota|welltravel|nuitee')->middleware('throttle:10,1')->name('suppliers.update');
+    Route::post('/suppliers/{provider}/test-connection', [SupplierIntegrationController::class, 'testConnection'])->where('provider', 'duffel|flightota|welltravel|nuitee')->middleware('throttle:5,1')->name('suppliers.test-connection');
+    Route::post('/suppliers/flightota/test-search', [SupplierIntegrationController::class, 'testFlightOtaSearch'])->middleware('throttle:3,1')->name('suppliers.flightota.test-search');
+    Route::post('/suppliers/welltravel/test-search', [SupplierIntegrationController::class, 'testWelltravelSearch'])->middleware('throttle:3,1')->name('suppliers.welltravel.test-search');
+    Route::post('/suppliers/welltravel/test-select', [SupplierIntegrationController::class, 'testWelltravelSelect'])->middleware('throttle:5,1')->name('suppliers.welltravel.test-select');
+    Route::post('/suppliers/nuitee/test-search', [SupplierIntegrationController::class, 'testNuiteeSearch'])->middleware('throttle:3,1')->name('suppliers.nuitee.test-search');
+    Route::post('/suppliers/nuitee/test-verify', [SupplierIntegrationController::class, 'testNuiteeVerify'])->middleware('throttle:5,1')->name('suppliers.nuitee.test-verify');
+    Route::post('/suppliers/nuitee/test-prebook', [SupplierIntegrationController::class, 'testNuiteePrebook'])->middleware('throttle:3,1')->name('suppliers.nuitee.test-prebook');
+    Route::post('/suppliers/nuitee/test-booking', [SupplierIntegrationController::class, 'testNuiteeBooking'])->middleware('throttle:2,1')->name('suppliers.nuitee.test-booking');
     Route::post('/suppliers/duffel/test-search', [SupplierIntegrationController::class, 'testDuffelSearch'])->middleware('throttle:5,1')->name('suppliers.duffel.test-search');
     Route::post('/suppliers/duffel/test-fare', [SupplierIntegrationController::class, 'testDuffelFare'])->middleware('throttle:5,1')->name('suppliers.duffel.test-fare');
     Route::get('/customers/{userId}', [AdminCustomerController::class, 'show'])->where('userId', '[A-Za-z0-9._-]{1,64}')->name('customers.show');
@@ -76,6 +83,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/tours/{tourId}/itinerary', [ManagedInventoryController::class, 'storeItinerary'])->whereNumber('tourId')->name('inventory.tours.itinerary.store');
     Route::post('/inventory/hotels/{hotelId}/rooms', [ManagedInventoryController::class, 'storeRoom'])->whereNumber('hotelId')->name('inventory.rooms.store');
     Route::put('/inventory/hotels/{hotelId}/rooms/{roomId}', [ManagedInventoryController::class, 'updateRoom'])->whereNumber('hotelId')->whereNumber('roomId')->name('inventory.rooms.update');
+    Route::post('/inventory/hotels/{hotelId}/room-categories', [HotelRoomCategoryAdminController::class, 'store'])->whereNumber('hotelId')->name('inventory.room-categories.store');
+    Route::put('/inventory/hotels/{hotelId}/room-categories/{categoryId}', [HotelRoomCategoryAdminController::class, 'update'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.update');
+    Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}', [HotelRoomCategoryAdminController::class, 'destroy'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.destroy');
+    Route::post('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images', [HotelRoomCategoryAdminController::class, 'storeImages'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.images.store');
+    Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images/{imageId}', [HotelRoomCategoryAdminController::class, 'destroyImage'])->whereNumber('hotelId')->whereNumber('categoryId')->whereNumber('imageId')->name('inventory.room-categories.images.destroy');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
@@ -110,6 +122,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
 });
 
 Route::middleware('throttle:10,1')->group(function (): void {
+    Route::post('/bookings/hotel-room-categories', [CustomerBookingController::class, 'storeRoomCategory'])->name('customer.bookings.room-categories.store');
     Route::post('/quotes/managed-hotels', [CustomerBookingController::class, 'quoteManagedHotel'])
 
         ->name('customer.quotes.managed-hotels');
