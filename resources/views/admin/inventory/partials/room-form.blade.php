@@ -48,6 +48,24 @@
     </div>
 
     <div class="mb-3">
+        <label class="form-label fw-semibold">Room amenities</label>
+        <div class="row g-2">
+            @foreach($roomAmenityOptions as $amenity)
+                <div class="col-6 col-md-4 col-lg-3">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}" @checked(in_array((int) $amenity->id, $room->amenity_ids ?? [], true))>
+                        <span class="form-check-label">{{ $amenity->name }}</span>
+                    </label>
+                </div>
+            @endforeach
+        </div>
+        <div class="row g-2 mt-2">
+            <div class="col-md-8"><input class="form-control form-control-sm" name="new_amenities[]" maxlength="100" placeholder="Add a new room amenity (e.g. Private pool, Sea view)"></div>
+            <div class="col-md-4 form-text align-self-center">New amenities are saved to the reusable room amenity list.</div>
+        </div>
+    </div>
+
+    <div class="mb-3">
         <label class="form-label fw-semibold" for="hre-photos-{{ $formId }}">Room photos</label>
         <input class="form-control" id="hre-photos-{{ $formId }}" type="file" name="room_images[]" accept="image/jpeg,image/png,image/webp" multiple>
         <div class="form-text">Upload up to 12 JPG, PNG or WebP photos (5 MB each). Photos are saved directly with this room.</div>
