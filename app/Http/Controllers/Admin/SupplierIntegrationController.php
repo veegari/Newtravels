@@ -690,15 +690,23 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'clientReference' => $clientReference,
             ], false);
 
+            // Flight booking responses wrap the actual booking under data[0].booking.
+            // Keep the wrapper as a fallback for idempotent replay and older response variants.
             $data = data_get($response, 'data.0', data_get($response, 'data', $response));
-            $bookingId = (string) data_get($data, 'bookingId', data_get($data, 'id', ''));
+            $bookingResult = data_get($data, 'booking', data_get($response, 'booking', $data));
+            $bookingId = (string) data_get($bookingResult, 'bookingId',
+                data_get($data, 'bookingId', data_get($bookingResult, 'id', data_get($data, 'id', ''))));
+
             if ($bookingId === '') {
-                throw new \RuntimeException('Nuitee did not return a bookingId. Review the supplier response before retrying.');
+                $responseKeys = is_array($response) ? implode(', ', array_keys($response)) : gettype($response);
+                $dataKeys = is_array($data) ? implode(', ', array_keys($data)) : gettype($data);
+                $bookingKeys = is_array($bookingResult) ? implode(', ', array_keys($bookingResult)) : gettype($bookingResult);
+                throw new \RuntimeException('Nuitee booking response did not contain a bookingId. Response keys: ['.$responseKeys.']; data keys: ['.$dataKeys.']; booking keys: ['.$bookingKeys.']. Check Nuitee request history before retrying.');
             }
 
             $booking = app(\App\Services\FlightSuppliers\NuiteeClient::class)->getBooking($bookingId, false);
-            $bookingData = data_get($booking, 'data.0', data_get($booking, 'data', $booking));
-            $status = strtoupper((string) data_get($bookingData, 'status', data_get($data, 'status', 'UNKNOWN')));
+            $bookingData = data_get($booking, 'data.0.booking', data_get($booking, 'data.0', data_get($booking, 'data.booking', data_get($booking, 'data', $booking))));
+            $status = strtoupper((string) data_get($bookingData, 'status', data_get($bookingResult, 'status', data_get($data, 'status', 'UNKNOWN'))));
             DB::table('supplier_integrations')->where('provider', 'nuitee')->update([
                 'connection_status' => 'sandbox_booking_tested', 'last_tested_at' => now(),
                 'last_error' => null, 'updated_at' => now(),
@@ -707,9 +715,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
 
             return back()->with('nuitee_booking', [
                 'booking_id' => $bookingId,
-                'booking_ref' => data_get($data, 'bookingRef', data_get($bookingData, 'bookingRef')),
+                'booking_ref' => data_get($bookingResult, 'bookingRef', data_get($bookingData, 'bookingRef', data_get($data, 'bookingRef'))),
                 'status' => $status,
-                'pnr' => data_get($bookingData, 'airlineLocators.0.airlinePnr', data_get($data, 'airlineLocators.0.airlinePnr')),
+                'pnr' => data_get($bookingData, 'airlineLocators.0.airlinePnr', data_get($bookingResult, 'airlineLocators.0.airlinePnr', data_get($data, 'airlineLocators.0.airlinePnr'))),
             ])->with('status', 'Nuitee Sandbox booking API test passed. Booking status: '.$status.'.');
         } catch (\Throwable $exception) {
             report($exception);
