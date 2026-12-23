@@ -24,7 +24,9 @@ class ModuleSupplierRegistry
         $savedEnabled = $module === 'flights'
             ? DB::table('supplier_integrations')->where('provider', $key)->value('enabled')
             : null;
-        $enabled = $savedEnabled === null ? (bool) ($definition['enabled'] ?? false) : (bool) $savedEnabled;
+        $enabled = $savedEnabled === null
+            ? (bool) (is_array($definition) ? ($definition['enabled'] ?? false) : false)
+            : (bool) $savedEnabled;
 
         if (! is_array($definition) || ! $enabled) {
             throw new LogicException("The {$module} supplier [{$key}] is not configured or enabled.");
