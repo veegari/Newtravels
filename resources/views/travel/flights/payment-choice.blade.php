@@ -12,7 +12,7 @@
             <p><strong>{{ $slice['label'] }}:</strong> {{ $slice['from'] }} → {{ $slice['to'] }}</p>
         @endforeach
         <p><strong>Total airline fare:</strong> {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</p>
-        <p><strong>Travellers:</strong> {{ count($passengers) }}</p>
+        <p><strong>Travellers:</strong> {{ $passengerCount }}</p>
         <p><strong>Contact:</strong> {{ $contact['first_name'] }} {{ $contact['last_name'] }} · {{ $contact['email'] }}</p>
     </section>
     <section style="padding:20px;border:1px solid #ddd;border-radius:12px">
