@@ -117,6 +117,8 @@
         normalise();
 
         var focusSelector = null;
+        var mainImages = {};
+        try { mainImages = JSON.parse(form.getAttribute('data-main-images') || '{}'); } catch (e) { mainImages = {}; }
 
         function removeButton(label, disabled, onClick) {
             var button = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'aria-label': label, title: label, text: '×' });
@@ -202,7 +204,17 @@
             state.categories.forEach(function (category, k) {
                 var label = el('input', { class: 'form-control form-control-sm', name: 'categories[' + k + '][label]', value: category.label, maxlength: 80, list: 'hre-guest-counts', placeholder: 'e.g. Triple (2 adults + 1 child 5-11 yrs)', 'aria-label': 'Category ' + (k + 1) });
                 label.addEventListener('input', function () { state.categories[k].label = label.value; });
-                var row = el('tr', {}, [el('td', {}, [label])]);
+                var photoInput = el('input', { class: 'form-control form-control-sm mt-2', type: 'file', name: 'occupancy_images[' + k + ']', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Main image for ' + (category.label || 'category ' + (k + 1)) });
+                var photoHelp = el('div', { class: 'form-text', text: 'Main image for this option. Opens the shared room gallery.' });
+                var existingPhoto = mainImages[category.label] ? el('img', { src: mainImages[category.label], alt: category.label + ' main image', style: 'display:block;width:76px;height:56px;object-fit:cover;border-radius:6px;margin-top:6px' }) : null;
+                label.addEventListener('input', function () {
+                    state.categories[k].label = label.value;
+                    photoInput.setAttribute('aria-label', 'Main image for ' + (label.value || 'category ' + (k + 1)));
+                    if (existingPhoto) existingPhoto.hidden = label.value !== category.label;
+                });
+                var categoryCell = el('td', {}, [label, photoInput, photoHelp]);
+                if (existingPhoto) categoryCell.appendChild(existingPhoto);
+                var row = el('tr', {}, [categoryCell]);
                 state.seasons.forEach(function (season, i) {
                     state.boards.forEach(function (board, j) {
                         var price = el('input', { class: 'form-control form-control-sm hre-price', type: 'text', inputmode: 'decimal', name: 'categories[' + k + '][prices][' + i + '][' + j + ']', value: category.prices[i][j], placeholder: '–', 'aria-label': (category.label || 'Category ' + (k + 1)) + ', ' + (season.name || 'season ' + (i + 1)) + ', ' + (board || 'meal plan ' + (j + 1)) });
