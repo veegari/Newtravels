@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Services\\FlightSuppliers\\NuiteeClient;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Validator;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Str;
-use Illuminate\\View\\View;
-use Illuminate\\Validation\\ValidationException;
+use App\Services\FlightSuppliers\NuiteeClient;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
-class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
+class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
 {
     /** Verify a public-search offer and show the verified fare, baggage and fare rules. */
     public function select(Request $request, NuiteeClient $client): View
@@ -87,8 +87,8 @@ class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
             'contact.first_name' => ['required', 'string', 'max:80'],
             'contact.last_name' => ['required', 'string', 'max:80'],
             'contact.email' => ['required', 'email', 'max:150'],
-            'contact.phone_country_code' => ['required', 'string', 'regex:/^\\d{1,4}$/'],
-            'contact.phone_number' => ['required', 'string', 'regex:/^\\d{6,15}$/'],
+            'contact.phone_country_code' => ['required', 'string', 'regex:/^\d{1,4}$/'],
+            'contact.phone_number' => ['required', 'string', 'regex:/^\d{6,15}$/'],
             'passengers' => ['required', 'array', 'min:1', 'max:9'],
             'passengers.*.first_name' => ['required', 'string', 'max:80'],
             'passengers.*.last_name' => ['required', 'string', 'max:80'],
@@ -109,11 +109,11 @@ class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
 
         if (count($data['passengers']) !== (int) $quote['travellers']) {
             return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \\Illuminate\\Support\\MessageBag(['passengers' => ['Enter details for each traveller in this booking.']])]);
+                'errors' => new \Illuminate\Support\MessageBag(['passengers' => ['Enter details for each traveller in this booking.']])]);
         }
         if (($quote['requires_acceptance'] ?? false) && !$request->boolean('accept_price_change')) {
             return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \\Illuminate\\Support\\MessageBag(['accept_price_change' => ['Please review and accept the airline changes before continuing.']])]);
+                'errors' => new \Illuminate\Support\MessageBag(['accept_price_change' => ['Please review and accept the airline changes before continuing.']])]);
         }
 
         $passengers = [];
@@ -155,11 +155,11 @@ class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
             $response = $client->prebook($payload, true);
             $prebook = data_get($response, 'data.0', []);
             $prebookId = (string) data_get($prebook, 'prebookId', '');
-            if ($prebookId === '') throw new \\RuntimeException('Nuitee did not return a prebookId.');
+            if ($prebookId === '') throw new \RuntimeException('Nuitee did not return a prebookId.');
         } catch (Throwable $exception) {
             report($exception);
             return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \\Illuminate\\Support\\MessageBag(['flight' => ['The airline could not reserve this fare. Please return to search and try another offer.']])]);
+                'errors' => new \Illuminate\Support\MessageBag(['flight' => ['The airline could not reserve this fare. Please return to search and try another offer.']])]);
         }
 
         // Store only the short-lived prebook reference and service catalogue; passenger PII is not stored in Laravel session.
@@ -198,7 +198,7 @@ class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
     }
 
     /** Apply the complete chosen ancillary set (or skip) and show the final total/payment boundary. */
-    public function services(Request $request, NuiteeClient $client): View|\\Illuminate\\Http\\RedirectResponse
+    public function services(Request $request, NuiteeClient $client): View|\Illuminate\Http\RedirectResponse
     {
         $key = (string) $request->input('checkout_key', '');
         $state = session('nuitee_checkout.'.$key);
@@ -232,7 +232,7 @@ class NuiteeFlightCheckoutController extends \\Illuminate\\Routing\\Controller
                     'checkoutKey' => $key, 'quote' => $state['quote'], 'serviceGroups' => $state['services'],
                     'passengerCount' => $state['passenger_count'], 'baseAmount' => $state['price'],
                     'currency' => $state['currency'],
-                    'errors' => new \\Illuminate\\Support\\MessageBag(['services' => ['The airline could not confirm those extras. Please try again or skip extras.']]),
+                    'errors' => new \Illuminate\Support\MessageBag(['services' => ['The airline could not confirm those extras. Please try again or skip extras.']]),
                 ]);
             }
         }
