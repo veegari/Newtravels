@@ -175,7 +175,7 @@ Artisan::command('bookings:sync-supplier-status {--limit=100}', function (Suppli
                     $updated++;
                 }
                 $this->line($module.' '.$reference.': '.($result['supplier_booking_status'] ?? 'unknown'));
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 report($exception);
                 $this->warn($module.' '.$reference.': supplier status lookup failed; booking remains unchanged.');
             }
