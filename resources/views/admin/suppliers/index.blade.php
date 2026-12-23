@@ -243,7 +243,7 @@
                             <label class="form-check-label fw-semibold" for="{{ $key }}-enabled">Activate {{ $definition['name'] }}</label>
                             <div class="small muted">This switch remains available so you can always turn the supplier off. Saving an activation request is validated by the server against the required credentials and certification.</div>
                             @if ($key === 'nuitee' && ! $integration['can_activate'])
-                                <div class="small text-warning mt-1">Production activation is locked until Sandbox search, verify, prebook and booking tests pass. After certification, select Production and save the Production key.</div>
+                                <div class="small text-warning mt-1">Sandbox activation is allowed for frontend testing. Production activation remains locked until Sandbox search, verify, prebook and booking certification pass.</div>
                             @endif
                         </div>
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
