@@ -30,6 +30,18 @@
                     <div class="col-sm-6"><div class="detail-label">Module / supplier</div><div class="detail-value">{{ ucfirst($module) }} / {{ $booking->supplier ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Booking date</div><div class="detail-value">{{ $booking->booking_date ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Confirmation / PNR</div><div class="detail-value">{{ $booking->pnr ?: 'Not assigned' }}</div></div>
+                    @if (!empty($bookingData['supplier_booking_id']))
+                        <div class="col-sm-6"><div class="detail-label">Supplier booking ID</div><div class="detail-value text-break">{{ $bookingData['supplier_booking_id'] }}</div></div>
+                    @endif
+                    @if (!empty($bookingData['supplier_booking_ref']))
+                        <div class="col-sm-6"><div class="detail-label">Supplier booking reference</div><div class="detail-value">{{ $bookingData['supplier_booking_ref'] }}</div></div>
+                    @endif
+                    @if ($module === 'flights')
+                        <div class="col-sm-6"><div class="detail-label">Ticket status</div><div class="detail-value">{{ !empty($bookingData['supplier_ticket_issued_at']) ? 'Issued / confirmed' : 'Awaiting supplier ticketing' }}</div></div>
+                        @if (!empty($bookingData['supplier_booking_reconciled_at']))
+                            <div class="col-sm-6"><div class="detail-label">Last supplier sync</div><div class="detail-value">{{ $bookingData['supplier_booking_reconciled_at'] }}</div></div>
+                        @endif
+                    @endif
                     <div class="col-sm-6"><div class="detail-label">Travel / stay start</div><div class="detail-value">{{ $booking->checkin ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="detail-label">Travel / stay end</div><div class="detail-value">{{ $booking->checkout ?: '—' }}</div></div>
                     @if ($module === 'cars')
