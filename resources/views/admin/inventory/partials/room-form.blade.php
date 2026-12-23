@@ -65,7 +65,7 @@
         </div>
     </div>
 
-    @if($room)
+    @if($room && $room->imported_from_rack_rates)
         <div class="mb-3">
             <label class="form-label fw-semibold">Meal plans included in imported rack rates</label>
             <div class="d-flex flex-wrap gap-3">
