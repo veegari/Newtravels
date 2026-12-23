@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HouseAdminController;
+use App\Http\Controllers\Admin\HotelRateSheetController;
 use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
 use App\Http\Controllers\ModulePageController;
 use App\Http\Controllers\Payments\StripeHotelCheckoutController;
@@ -93,6 +94,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}', [HotelRoomCategoryAdminController::class, 'destroy'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.destroy');
     Route::post('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images', [HotelRoomCategoryAdminController::class, 'storeImages'])->whereNumber('hotelId')->whereNumber('categoryId')->name('inventory.room-categories.images.store');
     Route::delete('/inventory/hotels/{hotelId}/room-categories/{categoryId}/images/{imageId}', [HotelRoomCategoryAdminController::class, 'destroyImage'])->whereNumber('hotelId')->whereNumber('categoryId')->whereNumber('imageId')->name('inventory.room-categories.images.destroy');
+    Route::post('/inventory/hotels/{hotelId}/rate-sheets', [HotelRateSheetController::class, 'preview'])->whereNumber('hotelId')->middleware('throttle:20,1')->name('inventory.rate-sheets.preview');
+    Route::get('/inventory/hotels/{hotelId}/rate-sheets/template', [HotelRateSheetController::class, 'template'])->whereNumber('hotelId')->name('inventory.rate-sheets.template');
+    Route::get('/inventory/hotels/{hotelId}/rate-sheets/{token}', [HotelRateSheetController::class, 'review'])->whereNumber('hotelId')->where('token', '[A-Za-z0-9]{32}')->name('inventory.rate-sheets.review');
+    Route::post('/inventory/hotels/{hotelId}/rate-sheets/{token}/confirm', [HotelRateSheetController::class, 'confirm'])->whereNumber('hotelId')->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1')->name('inventory.rate-sheets.confirm');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');

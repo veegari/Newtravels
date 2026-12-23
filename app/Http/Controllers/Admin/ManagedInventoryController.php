@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\HotelRateImport;
 use App\Services\HotelRoomCategories;
 use App\Services\HotelRoomEditor;
 use App\Services\VacationRentalCatalogue;
@@ -92,6 +93,15 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
             // The room editor: ready when the room tables exist. A room whose form was sent back with messages keeps what was typed.
             $data['roomEditorReady'] = HotelRoomCategories::ready();
+            // Rate sheets: STO rates live in a table of their own and only staff who may edit hotels see them.
+            $data['stoReady'] = HotelRateImport::stoReady();
+            $data['canSeeSto'] = $this->permits('hotels', 'edit');
+            $data['stoOverview'] = $data['canSeeSto'] ? HotelRateImport::stoOverview($id) : [];
+            $savedCurrency = $data['roomEditorReady']
+                ? DB::table('hotel_room_rates')->whereIn('category_id', DB::table('hotel_room_categories')->where('hotel_id', $id)->select('id'))->value('currency')
+                : null;
+            $hotelCurrency = strtoupper((string) ($item->currency ?? ''));
+            $data['rateCurrency'] = $savedCurrency ?: (preg_match('/^[A-Z]{3}$/', $hotelCurrency) ? $hotelCurrency : 'USD');
             $sent = request()->old();
             $data['roomStates'] = [];
             $data['newRoomState'] = ($sent['_room_form'] ?? null) === 'new' ? HotelRoomEditor::stateFromInput($sent) : HotelRoomEditor::blankState();
@@ -357,11 +367,20 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
     private function authorizeModule(string $module, string $permission): void
     {
         abort_unless(in_array($module, self::MODULES, true), 404);
-        abort_unless(Auth::check() && Auth::user()->user_type !== 'Customer' && (string) Auth::user()->status === '1', 403);
+        abort_unless($this->permits($module, $permission), 403);
+    }
+
+    /** Whether the signed-in staff member has the permission for the module (the page is not stopped when not). */
+    private function permits(string $module, string $permission): bool
+    {
+        if (! Auth::check() || Auth::user()->user_type === 'Customer' || (string) Auth::user()->status !== '1') {
+            return false;
+        }
         $raw = LegacyUserRole::query()->where('type_name', Auth::user()->user_type)->value('permissions');
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
         $modulePermissions = is_array($decoded) ? ($decoded[$module] ?? []) : [];
-        abort_unless(is_array($modulePermissions) && array_key_exists($permission, $modulePermissions)
-            && $modulePermissions[$permission] !== false && $modulePermissions[$permission] !== null, 403);
+
+        return is_array($modulePermissions) && array_key_exists($permission, $modulePermissions)
+            && $modulePermissions[$permission] !== false && $modulePermissions[$permission] !== null;
     }
 }

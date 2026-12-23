@@ -124,7 +124,13 @@
             </details>
         </section>
         <section class="card-panel p-3 p-lg-4 mt-4">
-            <h2 class="h5 fw-bold">Rack-rate contracts</h2><p class="small muted">Add seasonal rate lines to an existing active contract. Contract dates and rate labels must cover the stay dates used by the quote engine.</p>
+            <h2 class="h5 fw-bold">Rack-rate contracts</h2>
+            @if($roomEditorReady ?? false)
+                @include('admin.inventory.partials.rate-sheets')
+            @endif
+            <details class="border-top pt-3" @if(! ($roomEditorReady ?? false) || $contracts->isNotEmpty() || $rates->isNotEmpty()) open @endif>
+            <summary class="fw-semibold">Per-person contract lines (used to price the night-by-night managed rooms)</summary>
+            <p class="small muted mt-2">Add seasonal rate lines to an existing active contract. Contract dates and rate labels must cover the stay dates used by the quote engine.</p>
             <div class="border rounded-3 p-3 mb-4">
                 <h3 class="h6 fw-bold">Create a rate contract</h3>
                 <p class="small muted">Create a supplier contract first, then add its seasonal rate lines below. Only active contracts can supply live quotes.</p>
@@ -176,6 +182,7 @@
             </tr>
             @empty<tr><td colspan="6" class="muted text-center py-3">No rack-rate lines configured.</td></tr>@endforelse
             </tbody></table></div>
+            </details>
         </section>
     @endif
 
