@@ -74,7 +74,7 @@
                                 <img src="{{ $photos[0] }}" alt="{{ $category->name }}" loading="lazy">
                                 <span class="hrc-pill hrc-pill-tl">{{ count($rows) }} {{ count($rows) === 1 ? 'option' : 'options' }}</span>
                                 @if (count($photos) > 1)
-                                    <span class="hrc-pill hrc-pill-br"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>{{ count($photos) }}</span>
+                                    <span class="hrc-pill hrc-pill-br"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>See more · {{ count($photos) }}</span>
                                 @endif
                             </button>
                         @else
