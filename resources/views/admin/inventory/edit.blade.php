@@ -95,9 +95,24 @@
                     <div class="col-md-5"><label class="form-label">Room category</label><select class="form-select" name="room_type_id">@foreach($roomTypes as $type)<option value="{{ $type->id }}" @selected($room->room_type_id==$type->id)>{{ $type->name }}</option>@endforeach</select></div>
                     <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="{{ $room->room_quantity }}"></div>
                     <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1" @selected($room->status==='1')>Active</option><option value="0" @selected($room->status==='0')>Hidden</option></select></div>
-                    <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}" @checked(in_array((int)$amenity->id, $room->amenity_ids, true))> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div></div>
+                    <div class="col-12"><label class="form-label">Room description</label><textarea class="form-control" name="description" rows="2" placeholder="Describe this room for guests">{{ $room->content->description ?? '' }}</textarea></div>
+                    <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}" @checked(in_array((int)$amenity->id, $room->amenity_ids, true))> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div><div class="row g-2 mt-2"><div class="col-md-8"><input class="form-control form-control-sm" name="new_amenities[]" placeholder="Add a room amenity (e.g. Balcony, Sea view)"></div><div class="col-md-4 small muted align-self-center">New amenities are added to the reusable room amenity list.</div></div></div>
                     <div class="col-md-2"><button class="btn btn-outline-dark w-100">Save room</button></div>
                 </form>
+                <div class="border rounded-3 p-3 mb-3">
+                    <form method="POST" enctype="multipart/form-data" action="{{ route('admin.inventory.rooms.images.store', [$item->id, $room->id]) }}" class="row g-2 align-items-end">
+                        @csrf
+                        <div class="col-md-9"><label class="form-label small">Room photos (up to 12 per upload)</label><input class="form-control form-control-sm" type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required></div>
+                        <div class="col-md-3"><button class="btn btn-sm btn-primary w-100">Upload photos</button></div>
+                    </form>
+                    @if($room->photos->isNotEmpty())
+                        <div class="row g-2 mt-2">@foreach($room->photos as $photo)
+                            <div class="col-4 col-md-2"><img src="{{ asset('storage/'.$photo->img) }}" alt="{{ $room->room_name }}" class="img-fluid rounded border" style="height:90px;width:100%;object-fit:cover">
+                                <form method="POST" action="{{ route('admin.inventory.rooms.images.destroy', [$item->id, $room->id, $photo->id]) }}" class="mt-1" onsubmit="return confirm('Remove this room photo?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger w-100">Remove</button></form>
+                            </div>
+                        @endforeach</div>
+                    @else <p class="small muted mt-2 mb-0">No room photos uploaded yet.</p> @endif
+                </div>
                 <form method="POST" action="{{ route('admin.inventory.rooms.blocked-dates.store', [$item->id, $room->id]) }}" class="row g-2 align-items-end mb-3 ps-2">
                     @csrf
                     <div class="col-md-3"><label class="form-label small">Block from</label><input class="form-control form-control-sm" type="date" name="from_date" min="{{ now()->toDateString() }}" required></div>
@@ -118,7 +133,8 @@
                 <div class="col-md-5"><label class="form-label">Add room category</label><select class="form-select" name="room_type_id" required><option value="">Choose category</option>@foreach($roomTypes as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label class="form-label">Physical rooms</label><input class="form-control" type="number" min="0" max="127" name="room_quantity" value="1" required></div>
                 <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="1">Active</option><option value="0">Hidden</option></select></div>
-                <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}"> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div></div>
+                <div class="col-12"><label class="form-label">Room description</label><textarea class="form-control" name="description" rows="2" placeholder="Describe this room for guests"></textarea></div>
+                <div class="col-12"><label class="form-label">Room amenities</label><div class="row g-2">@foreach($roomAmenityOptions as $amenity)<div class="col-md-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="amenities[]" value="{{ $amenity->id }}"> <span class="form-check-label">{{ $amenity->name }}</span></label></div>@endforeach</div><div class="mt-2"><input class="form-control form-control-sm" name="new_amenities[]" placeholder="Add a new amenity (e.g. Balcony, Sea view)"></div></div>
                 <div class="col-md-2"><button class="btn btn-primary w-100">Add room</button></div>
             </form>
             </details>
