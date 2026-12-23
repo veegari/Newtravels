@@ -206,11 +206,12 @@
                 label.addEventListener('input', function () { state.categories[k].label = label.value; });
                 var photoInput = el('input', { class: 'form-control form-control-sm mt-2', type: 'file', name: 'occupancy_images[' + k + ']', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Main image for ' + (category.label || 'category ' + (k + 1)) });
                 var photoHelp = el('div', { class: 'form-text', text: 'Main image for this option. Opens the shared room gallery.' });
+                var originalLabel = category.label;
                 var existingPhoto = mainImages[category.label] ? el('img', { src: mainImages[category.label], alt: category.label + ' main image', style: 'display:block;width:76px;height:56px;object-fit:cover;border-radius:6px;margin-top:6px' }) : null;
                 label.addEventListener('input', function () {
                     state.categories[k].label = label.value;
                     photoInput.setAttribute('aria-label', 'Main image for ' + (label.value || 'category ' + (k + 1)));
-                    if (existingPhoto) existingPhoto.hidden = label.value !== category.label;
+                    if (existingPhoto) existingPhoto.hidden = label.value !== originalLabel;
                 });
                 var categoryCell = el('td', {}, [label, photoInput, photoHelp]);
                 if (existingPhoto) categoryCell.appendChild(existingPhoto);
