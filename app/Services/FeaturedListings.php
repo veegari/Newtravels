@@ -84,7 +84,7 @@ class FeaturedListings
                 'place' => implode(', ', array_filter([$hotel->location, $hotel->country_name])),
                 'rating' => $stars,
                 'price' => $from ? 'From '.HotelRoomCategories::money($from['amount'], $from['currency']) : null,
-                'price_note' => $from ? 'per room, per night' : null,
+                'price_note' => $from ? (($from['basis'] ?? 'per_room') === 'per_person' ? 'per person, per night' : 'per room, per night') : null,
                 'link_label' => 'View rooms',
             ]);
         });
