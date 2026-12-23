@@ -150,7 +150,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 'hotel_email' => ['nullable', 'email', 'max:200'], 'hotel_website' => ['nullable', 'url', 'max:250'],
                 'stars' => ['nullable', 'integer', 'between:1,7'], 'currency' => ['required', 'exists:currencies,name'],
                 'desc' => ['nullable', 'string', 'max:20000'], 'policy' => ['nullable', 'string', 'max:20000'], 'cancellation' => ['nullable', 'string', 'max:20000'],
-                'checkin' => ['nullable', 'date_format:H:i'], 'checkout' => ['nullable', 'date_format:H:i'],
+                'checkin' => ['nullable', 'date_format:H:i,H:i:s'], 'checkout' => ['nullable', 'date_format:H:i,H:i:s'],
                 'status' => ['required', 'in:0,1'], 'featured' => ['required', 'in:0,1'],
             ],
             'tours' => [
@@ -337,8 +337,8 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'supplier_email' => ['nullable', 'email', 'max:255'],
             'supplier_phone' => ['nullable', 'string', 'max:50'],
             'supplier_website' => ['nullable', 'url', 'max:255'],
-            'checkin_time' => ['nullable', 'date_format:H:i'],
-            'checkout_time' => ['nullable', 'date_format:H:i'],
+            'checkin_time' => ['nullable', 'date_format:H:i,H:i:s'],
+            'checkout_time' => ['nullable', 'date_format:H:i,H:i:s'],
             'source_document' => ['nullable', 'string', 'max:255'],
         ]);
         abort_unless(! DB::table('hotel_rate_contracts')
