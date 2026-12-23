@@ -51,7 +51,7 @@
         $suppliers[$flight['supplier']] = min($suppliers[$flight['supplier']] ?? INF, $flight['amount']);
         $currencies[$flight['currency']] = true;
     }
-    $supplierNames = ['duffel' => 'Duffel', 'flightota' => 'FlightOTA'];
+    $supplierNames = ['duffel' => 'Duffel', 'flightota' => 'FlightOTA', 'nuitee' => 'Nuitee'];
     $isStaff = auth()->check() && auth()->user()->user_type !== 'Customer';
     $warnings = $warnings ?? [];
 @endphp
@@ -119,10 +119,6 @@
 
     <div class="fr-wrap fr-body">
         @if($flights !== [])
-            <p class="fr-test-note">
-                <svg class="fr-icon" aria-hidden="true"><use href="#fr-info"/></svg>
-                <span><strong>Test fares only.</strong> These results come from supplier test environments, so prices are not real and flights cannot be booked yet.</span>
-            </p>
             @if(count($currencies) > 1)
                 <p class="fr-test-note fr-note-quiet">
                     <svg class="fr-icon" aria-hidden="true"><use href="#fr-info"/></svg>
