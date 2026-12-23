@@ -40,6 +40,7 @@ class HotelRateImport
 
     private const FIXED_COLUMNS = [
         'room' => ['room', 'roomname', 'roomtype'],
+        'pricing_basis' => ['pricingbasis', 'ratebasis', 'pricebasis'],
         'units' => ['units', 'rooms', 'numberofrooms', 'noofrooms', 'roomcount'],
         'season' => ['season'],
         'dates' => ['seasondates', 'dates', 'period', 'seasonperiod'],
@@ -213,13 +214,14 @@ class HotelRateImport
             $occupancies = self::STANDARD_OCCUPANCIES;
         }
 
-        $sheet = [array_merge(['Room', 'Units', 'Season', 'Season dates', 'Meal plan'], $occupancies)];
+        $sheet = [array_merge(['Room', 'Pricing basis', 'Units', 'Season', 'Season dates', 'Meal plan'], $occupancies)];
         foreach ($categories as $category) {
             $lines = $linesFor[$category->id];
             $boards = $lines->pluck('board')->unique()->map(fn ($board): string => (string) $board)->sort(SORT_STRING)->values();
             foreach ($lines->sortBy('season_order')->unique('season') as $season) {
                 foreach ($boards as $board) {
-                    $row = [(string) $category->name, $category->units ?? '', (string) $season->season, SeasonDates::format($season->season_ranges ?? null), $board];
+                    $basis = ($category->pricing_basis ?? 'per_room') === 'per_person' ? 'Per person, per night' : 'Per room, per night';
+                    $row = [(string) $category->name, $basis, $category->units ?? '', (string) $season->season, SeasonDates::format($season->season_ranges ?? null), $board];
                     $any = false;
                     foreach ($occupancies as $label) {
                         $line = $lines->first(fn (object $item): bool => $item->season === $season->season && $item->board === $board && $item->occupancy === $label);
@@ -416,6 +418,17 @@ class HotelRateImport
             $dates = $cellAt($row, 'dates');
             $board = $cellAt($row, 'board');
             $units = $cellAt($row, 'units');
+            $basisRaw = strtolower(trim($cellAt($row, 'pricing_basis')));
+            $basisNormal = preg_replace('/[^a-z]/', '', $basisRaw);
+            $pricingBasis = match ($basisNormal) {
+                '', 'perroom', 'room', 'perroompernight' => '',
+                'perperson', 'person', 'perpersonpernight' => 'per_person',
+                default => 'invalid',
+            };
+            if ($pricingBasis === 'invalid') {
+                $plan['errors'][] = $roomName.': pricing basis must be "Per room, per night" or "Per person, per night".';
+                $pricingBasis = '';
+            }
 
             $prices = [];
             foreach ($occupancyColumns as $index => $label) {
@@ -450,8 +463,16 @@ class HotelRateImport
             }
 
             $roomKey = mb_strtolower($roomName);
-            $rooms[$roomKey] ??= ['name' => $roomName, 'units' => '', 'seasons' => [], 'boards' => [], 'cells' => [], 'occupancies' => []];
+            $rooms[$roomKey] ??= ['name' => $roomName, 'pricing_basis' => '', 'units' => '', 'seasons' => [], 'boards' => [], 'cells' => [], 'occupancies' => []];
             $room = &$rooms[$roomKey];
+
+            if ($pricingBasis !== '') {
+                if ($room['pricing_basis'] !== '' && $room['pricing_basis'] !== $pricingBasis) {
+                    $plan['errors'][] = $roomName.': the pricing basis differs between rows. Choose one basis for the whole room.';
+                } else {
+                    $room['pricing_basis'] = $pricingBasis;
+                }
+            }
 
             if ($units !== '') {
                 if ($room['units'] !== '' && $room['units'] !== $units) {
@@ -557,6 +578,9 @@ class HotelRateImport
             'summary' => $found?->summary ?? '',
             'guest_note' => $found?->guest_note ?? '',
             'currency' => $currency,
+            'pricing_basis' => $type === self::STO
+                ? (string) ($found?->pricing_basis ?? 'per_room')
+                : (string) ($room['pricing_basis'] !== '' ? $room['pricing_basis'] : ($found?->pricing_basis ?? 'per_room')),
             'sort_order' => '',
             'seasons' => $seasons,
             'boards' => $boards,
