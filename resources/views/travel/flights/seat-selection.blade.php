@@ -6,9 +6,9 @@
 <style>
     .um-seat-map { overflow-x:auto; padding:18px 10px; background:#f7f8fa; border-radius:14px; }
     .um-seat-grid { display:grid; gap:9px; justify-content:center; min-width:max-content; }
-    .um-seat-cell { width:44px; height:42px; position:relative; }
+    .um-seat-cell { width:54px; height:48px; position:relative; }
     .um-seat-cell input { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer; }
-    .um-seat-cell span { display:flex; width:100%; height:100%; align-items:center; justify-content:center; border:1px solid #9ca3af; border-radius:8px 8px 5px 5px; background:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+    .um-seat-cell span { display:flex; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:1px solid #9ca3af; border-radius:8px 8px 5px 5px; background:#fff; font-size:12px; font-weight:700; cursor:pointer; }\n    .um-seat-cell small { font-size:9px; font-weight:500; line-height:1; }
     .um-seat-cell input:checked + span { background:#083e27; border-color:#083e27; color:#fff; }
     .um-seat-cell input:focus-visible + span { outline:3px solid #fbc103; outline-offset:2px; }
     .um-seat-cell.unavailable span { background:#e5e7eb; border-color:#d1d5db; color:#9ca3af; cursor:not-allowed; }
@@ -72,7 +72,7 @@
                                 <h3 style="font-size:16px;margin-bottom:12px">Traveller {{ $passenger + 1 }}</h3>
                                 <div class="um-seat-map">
                                     <div style="text-align:center;font-size:11px;color:#6b7280;margin-bottom:14px">FRONT OF AIRCRAFT</div>
-                                    <div class="um-seat-grid" style="grid-template-columns:repeat({{ $seatColumns->count() }},44px);">
+                                    <div class="um-seat-grid" style="grid-template-columns:repeat({{ $seatColumns->count() }},54px);">
                                         @foreach($seatRows as $row)
                                             @foreach($seatColumns as $columnIndex => $column)
                                                 @php
@@ -88,7 +88,7 @@
                                                 @if($available && $seatId !== '')
                                                     <label class="um-seat-cell {{ $isExit ? 'exit-row' : '' }}" title="{{ $seatNumber }}@if(is_numeric($seatPrice)) · {{ $seatCurrency }} {{ number_format((float) $seatPrice, 2) }}@endif">
                                                         <input type="radio" name="services[{{ $groupIndex }}][{{ $passenger }}]" value="{{ $seatId }}">
-                                                        <span>{{ $seatNumber }}</span>
+                                                        <span>{{ $seatNumber }}<small>@if(is_numeric($seatPrice)) {{ $seatCurrency }} {{ number_format((float) $seatPrice, 0) }} @else Free @endif</small></span>
                                                     </label>
                                                 @else
                                                     <div class="um-seat-cell unavailable" aria-label="Seat unavailable"><span>×</span></div>
