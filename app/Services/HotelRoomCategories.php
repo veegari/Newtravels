@@ -90,6 +90,7 @@ class HotelRoomCategories
             return (object) [
                 'id' => (int) $category->id,
                 'name' => $category->name,
+                'pricing_basis' => in_array((string) ($category->pricing_basis ?? 'per_room'), ['per_room', 'per_person'], true) ? (string) $category->pricing_basis : 'per_room',
                 'units' => $category->units !== null ? (int) $category->units : null,
                 'summary' => $category->summary,
                 'guest_note' => $category->guest_note,
@@ -123,6 +124,7 @@ class HotelRoomCategories
         $hasImportFlag = Schema::hasColumn('hotel_room_categories', 'imported_from_rack_rates');
 
         return $categories->map(function (object $category) use ($photos, $currencies, $boards, $hasImportFlag): object {
+            $category->pricing_basis = in_array((string) ($category->pricing_basis ?? 'per_room'), ['per_room', 'per_person'], true) ? (string) $category->pricing_basis : 'per_room';
             $category->photos = $photos->get($category->id, collect());
             $category->imported_from_rack_rates = $hasImportFlag && (bool) ($category->imported_from_rack_rates ?? false);
             $category->board_plans = $category->imported_from_rack_rates
@@ -180,7 +182,9 @@ class HotelRoomCategories
                 'hotel_room_rates.season_order',
                 'hotel_room_rates.season_ranges',
                 'hotel_room_rates.amount',
-                'hotel_room_rates.currency'
+                'hotel_room_rates.currency',
+                'hotel_room_rates.occupancy',
+                'hotel_room_categories.pricing_basis'
             )
             ->get();
 
@@ -189,8 +193,13 @@ class HotelRoomCategories
             $season = self::seasonOn($lines, $day);
             foreach ($lines->where('season', $season['name']) as $line) {
                 $id = (int) $line->hotel_id;
-                if (! isset($prices[$id]) || (float) $line->amount < $prices[$id]['amount']) {
-                    $prices[$id] = ['amount' => (float) $line->amount, 'currency' => (string) $line->currency];
+                $amount = (float) $line->amount;
+                if (($line->pricing_basis ?? 'per_room') === 'per_person') {
+                    $occupancy = \\App\\Support\\RoomOccupancy::parse((string) $line->occupancy);
+                    $amount *= max(1, (int) $occupancy['adults'] + (int) $occupancy['children']);
+                }
+                if (! isset($prices[$id]) || $amount < $prices[$id]['amount']) {
+                    $prices[$id] = ['amount' => $amount, 'currency' => (string) $line->currency];
                 }
             }
         }
