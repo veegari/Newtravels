@@ -127,68 +127,68 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
 })->purpose('Inspect the legacy MySQL schema without reading or changing application records');
 
 
-/*
-|--------------------------------------------------------------------------
-| Automatic supplier booking status synchronization
-|--------------------------------------------------------------------------
-|
-| This command performs read-only supplier lookups for existing paid bookings.
-| It never calls a supplier booking/create endpoint and never retries orders.
-|
-*/
-Artisan::command('bookings:sync-supplier-status {--limit=100}', function (SupplierBookingReconciliationService $reconciliation) {
-    $models = [
-        'flights' => FlightBooking::class,
-        'hotels' => HotelBooking::class,
-        'tours' => TourBooking::class,
-        'cars' => CarBooking::class,
-    ];
-    $limit = max(1, min(500, (int) $this->option('limit')));
-    $checked = 0;
-    $updated = 0;
+Artisan::command('storage:migrate-public-images {--run : Copy files instead of showing a dry-run report}', function () {
+    $source = \Illuminate\Support\Facades\Storage::disk('public_local');
+    $target = \Illuminate\Support\Facades\Storage::disk('public');
 
-    foreach ($models as $module => $model) {
-        if ($checked >= $limit) break;
-
-        $model::query()
-            ->where('payment_status', 'paid')
-            ->where('booking_status', 'pending')
-            ->orderBy('booking_id')
-            ->chunkById(100, function ($candidates) use ($module, $reconciliation, $limit, &$checked, &$updated): bool {
-                foreach ($candidates as $booking) {
-                    $data = $booking->booking_data;
-                    if (is_string($data)) $data = json_decode($data, true) ?: [];
-                    if (! is_array($data) || ! in_array($data['supplier_booking_status'] ?? '', ['processing', 'pending', 'unknown'], true)) {
-                        continue;
-                    }
-
-                    $reference = (string) $booking->booking_ref_no;
-                    if (! $reconciliation->canReconcile($module, $reference)) continue;
-
-                    $checked++;
-                    try {
-                        $result = $reconciliation->reconcile($module, $reference);
-                        if (in_array($result['supplier_booking_status'] ?? '', ['confirmed', 'cancelled', 'failed'], true)) {
-                            $updated++;
-                        }
-                        $this->line($module.' '.$reference.': '.($result['supplier_booking_status'] ?? 'unknown'));
-                    } catch (\Throwable $exception) {
-                        report($exception);
-                        $this->warn($module.' '.$reference.': supplier status lookup failed; booking remains unchanged.');
-                    }
-
-                    if ($checked >= $limit) return false;
-                }
-
-                return true;
-            });
+    if (config('filesystems.disks.public.driver') !== 's3') {
+        $this->error('The public disk is not configured as a Laravel Cloud/S3 bucket. Attach the bucket using the disk name "public", then redeploy.');
+        return 1;
     }
 
-    $this->info("Supplier status sync finished. Checked: {$checked}; terminal updates: {$updated}.");
+    $files = collect($source->allFiles())->filter(
+        fn (string $path): bool => str_starts_with($path, 'inventory/') || str_starts_with($path, 'houses/')
+    )->values();
 
-    return 0;
-})->purpose('Refresh pending paid bookings from their connected suppliers without resubmitting reservations');
+    $this->info(($this->option('run') ? 'Copying' : 'Dry run: found').' '.$files->count().' existing inventory image file(s).');
 
-Schedule::command('bookings:sync-supplier-status --limit=100')
-    ->everyFiveMinutes()
-    ->withoutOverlapping();
+    $copied = 0;
+    $skipped = 0;
+    $failed = 0;
+
+    foreach ($files as $path) {
+        if ($target->exists($path)) {
+            $skipped++;
+            continue;
+        }
+
+        if (! $this->option('run')) {
+            $this->line('Would copy: '.$path);
+            continue;
+        }
+
+        $stream = $source->readStream($path);
+        if (! is_resource($stream)) {
+            $this->error('Could not read: '.$path);
+            $failed++;
+            continue;
+        }
+
+        try {
+            if ($target->put($path, $stream)) {
+                $copied++;
+                $this->line('Copied: '.$path);
+            } else {
+                $failed++;
+                $this->error('Could not write: '.$path);
+            }
+        } catch (\Throwable $exception) {
+            $failed++;
+            $this->error('Failed: '.$path.' — '.$exception->getMessage());
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    if (! $this->option('run')) {
+        $this->comment('No files were changed. Run with --run to copy these files to the bucket.');
+        return 0;
+    }
+
+    $this->info("Copied: {$copied}; already present: {$skipped}; failed: {$failed}.");
+    $this->comment('Source files were retained. Verify the public listings before removing any local copies.');
+
+    return $failed === 0 ? 0 : 1;
+})->purpose('Safely copy existing inventory and house images from local public storage to the public Cloud bucket');

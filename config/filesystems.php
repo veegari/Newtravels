@@ -38,6 +38,17 @@ return [
             'report' => false,
         ],
 
+        // Local source retained for one-time migration of files created before Cloud storage.
+        // Laravel Cloud overrides the `public` disk when a public bucket is attached with that disk name.
+        'public_local' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

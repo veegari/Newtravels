@@ -198,6 +198,6 @@ class HouseCatalogue
             return null;
         }
 
-        return preg_match('#^https?://#i', $path) ? $path : asset('storage/'.ltrim($path, '/'));
+        return preg_match('#^https?://#i', $path) ? $path : \Illuminate\Support\Facades\Storage::disk('public')->url(ltrim($path, '/'));
     }
 }
