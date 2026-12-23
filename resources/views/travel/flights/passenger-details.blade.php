@@ -4,6 +4,11 @@
 
 @section('content')
 <main class="container" style="max-width:900px;margin:40px auto;padding:0 18px">
+    @if($errors->any())
+        <div role="alert" style="padding:12px;border:1px solid #b91c1c;border-radius:8px;margin:16px 0">
+            @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+        </div>
+    @endif
     <a href="{{ url()->previous() }}">← Back to flight results</a>
     <h1>Passenger details</h1>
     <p>We verified this fare with the airline. Complete the traveller and contact details to review payment options.</p>
