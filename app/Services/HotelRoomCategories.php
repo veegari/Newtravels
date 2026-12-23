@@ -160,8 +160,8 @@ class HotelRoomCategories
     }
 
     /**
-     * The lowest Bed & Breakfast price of each hotel that has a rate sheet, for "from" prices: the
-     * cheapest room in the season that applies on $day (today in Tanzania when not given).
+     * The lowest available current-season rate of each hotel that has a rate sheet, for "from" prices:
+     * the cheapest room/occupancy across its meal plans.
      *
      * @param  array<int, int>  $hotelIds
      * @return array<int, array{amount: float, currency: string}> hotel id => cheapest price
@@ -176,7 +176,6 @@ class HotelRoomCategories
         $rows = DB::table('hotel_room_rates')
             ->join('hotel_room_categories', 'hotel_room_categories.id', '=', 'hotel_room_rates.category_id')
             ->whereIn('hotel_room_categories.hotel_id', $hotelIds)
-            ->where('hotel_room_rates.board', 'like', 'Bed & Breakfast%')
             ->select(
                 'hotel_room_categories.hotel_id',
                 'hotel_room_rates.category_id',
