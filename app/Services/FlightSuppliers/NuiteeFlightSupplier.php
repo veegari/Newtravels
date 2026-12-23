@@ -110,12 +110,13 @@ class NuiteeFlightSupplier implements FlightSupplier, SupplierBookingStatusCheck
                 'clientReference' => substr($idempotencyKey, 0, 255),
             ], true);
             $data = data_get($response, 'data.0', data_get($response, 'data', $response));
-            $bookingId = (string) data_get($data, 'bookingId', data_get($data, 'id', ''));
-            $bookingRef = (string) data_get($data, 'bookingRef', '');
-            $pnr = (string) data_get($data, 'airlineLocators.0.airlinePnr', '');
+            $booking = data_get($data, 'booking', data_get($response, 'booking', $data));
+            $bookingId = (string) data_get($booking, 'bookingId', data_get($data, 'bookingId', data_get($booking, 'id', '')));
+            $bookingRef = (string) data_get($booking, 'bookingRef', data_get($data, 'bookingRef', ''));
+            $pnr = (string) data_get($booking, 'airlineLocators.0.airlinePnr', '');
 
             return [
-                'status' => strtoupper((string) data_get($data, 'status', '')) === 'CONFIRMED' ? 'confirmed' : 'pending',
+                'status' => strtoupper((string) data_get($booking, 'status', '')) === 'CONFIRMED' ? 'confirmed' : 'pending',
                 'pnr' => $pnr !== '' ? $pnr : null,
                 'raw_response' => [
                     'booking_id' => $bookingId,
