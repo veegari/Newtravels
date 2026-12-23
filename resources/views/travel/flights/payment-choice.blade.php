@@ -14,15 +14,11 @@
         <p><strong>Total airline fare:</strong> {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</p>
         <p><strong>Travellers:</strong> {{ count($passengers) }}</p>
         <p><strong>Contact:</strong> {{ $contact['first_name'] }} {{ $contact['last_name'] }} · {{ $contact['email'] }}</p>
-        <p><strong>Reference:</strong> {{ $reference }}</p>
+        <p><strong>Contact:</strong> {{ $contact['email'] }}</p>
     </section>
     <section style="padding:20px;border:1px solid #ddd;border-radius:12px">
         <h2>Choose how to pay</h2>
-        <p>Payment methods have not yet been connected to this Nuitee booking flow. No method is selectable yet.</p>
-        <ul>
-            <li>Card / online payment — awaiting gateway configuration</li>
-            <li>Mobile money — awaiting gateway configuration</li>
-        </ul>
+        <p>Payment methods have not yet been connected to this Nuitee booking flow. No payment method is currently available to select.</p>
         <p>We have stopped here as requested. No Nuitee prebook, Stripe PaymentIntent, payment request, or airline booking has been created.</p>
         <a href="{{ route('travel.module', 'flights') }}">Return to flight search</a>
     </section>
