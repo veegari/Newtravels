@@ -2,6 +2,12 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use App\Models\FlightBooking;
+use App\Models\HotelBooking;
+use App\Models\TourBooking;
+use App\Models\CarBooking;
+use App\Services\SupplierBookingReconciliationService;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -119,3 +125,70 @@ Artisan::command('legacy:schema-audit {--json : Output the metadata report as JS
 
     return 0;
 })->purpose('Inspect the legacy MySQL schema without reading or changing application records');
+
+
+/*
+|--------------------------------------------------------------------------
+| Automatic supplier booking status synchronization
+|--------------------------------------------------------------------------
+|
+| This command performs read-only supplier lookups for existing paid bookings.
+| It never calls a supplier booking/create endpoint and never retries orders.
+|
+*/
+Artisan::command('bookings:sync-supplier-status {--limit=100}', function (SupplierBookingReconciliationService $reconciliation) {
+    $models = [
+        'flights' => FlightBooking::class,
+        'hotels' => HotelBooking::class,
+        'tours' => TourBooking::class,
+        'cars' => CarBooking::class,
+    ];
+    $limit = max(1, min(500, (int) $this->option('limit')));
+    $checked = 0;
+    $updated = 0;
+
+    foreach ($models as $module => $model) {
+        if ($checked >= $limit) break;
+
+        $remaining = $limit - $checked;
+        $candidates = $model::query()
+            ->where('payment_status', 'paid')
+            ->where('booking_status', 'pending')
+            ->orderBy('booking_id')
+            ->limit($remaining)
+            ->get();
+
+        foreach ($candidates as $booking) {
+            $data = $booking->booking_data;
+            if (is_string($data)) $data = json_decode($data, true) ?: [];
+            if (! is_array($data) || ! in_array($data['supplier_booking_status'] ?? '', ['processing', 'pending', 'unknown'], true)) {
+                continue;
+            }
+
+            $reference = (string) $booking->booking_ref_no;
+            if (! $reconciliation->canReconcile($module, $reference)) continue;
+
+            $checked++;
+            try {
+                $result = $reconciliation->reconcile($module, $reference);
+                if (in_array($result['supplier_booking_status'] ?? '', ['confirmed', 'cancelled', 'failed'], true)) {
+                    $updated++;
+                }
+                $this->line($module.' '.$reference.': '.($result['supplier_booking_status'] ?? 'unknown'));
+            } catch (\\Throwable $exception) {
+                report($exception);
+                $this->warn($module.' '.$reference.': supplier status lookup failed; booking remains unchanged.');
+            }
+
+            if ($checked >= $limit) break 2;
+        }
+    }
+
+    $this->info("Supplier status sync finished. Checked: {$checked}; terminal updates: {$updated}.");
+
+    return self::SUCCESS;
+})->purpose('Refresh pending paid bookings from their connected suppliers without resubmitting reservations');
+
+Schedule::command('bookings:sync-supplier-status --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
