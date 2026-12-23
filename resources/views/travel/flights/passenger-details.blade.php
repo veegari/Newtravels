@@ -16,7 +16,10 @@
         <h2>{{ $quote['flight']['airline'] }} · {{ $quote['flight']['slices'][0]['from'] }} to {{ end($quote['flight']['slices'])['to'] }}</h2>
         <p><strong>{{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</strong> total for {{ $quote['travellers'] }} traveller(s)</p>
         @if($quote['price_changed'])
-            <p role="alert">The airline updated the fare from {{ $quote['original_currency'] }} {{ number_format($quote['original_amount'], 2) }} to {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}. You must accept the new fare before continuing.</p>
+            <p role="alert">The airline updated the fare from {{ $quote['original_currency'] }} {{ number_format($quote['original_amount'], 2) }} to {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}. Review and accept the new fare before continuing.</p>
+        @endif
+        @if(!empty($quote['changes']))
+            <p role="alert">The airline reported changes to this offer. Review the itinerary above and accept these changes before continuing.</p>
         @endif
     </section>
     <form method="POST" action="{{ route('customer.flights.nuitee.passengers') }}">
