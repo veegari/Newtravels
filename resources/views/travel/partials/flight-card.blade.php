@@ -70,8 +70,14 @@
     <div class="fr-price">
         <p><small>{{ $flight['currency'] }}</small><strong>{{ number_format($flight['amount'], 2) }}</strong></p>
         <span>Total for {{ $party }}</span>
-        @if(($flight['supplier'] ?? '') !== 'nuitee')
-            <em>{{ $sourceName }} sandbox · booking not open</em>
+        @if(($flight['supplier'] ?? '') === 'nuitee' && !empty($flight['checkout_token']))
+            <form method="POST" action="{{ route('customer.flights.nuitee.select') }}" class="fr-select-flight">
+                @csrf
+                <input type="hidden" name="checkout_token" value="{{ $flight['checkout_token'] }}">
+                <button type="submit" class="fr-button">Select flight</button>
+            </form>
+        @else
+            <em>{{ $sourceName }} · booking not open</em>
         @endif
     </div>
 
