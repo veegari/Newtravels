@@ -124,6 +124,20 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             ->select('hotels_rooms.id', 'hotels_rooms.room_quantity', 'hotels_settings.name as room_name')
             ->get();
 
+        foreach ($hotel->managed_rooms as $managedRoom) {
+            $managedRoom->description = Schema::hasTable('hotel_managed_room_details')
+                ? DB::table('hotel_managed_room_details')->where('room_id', $managedRoom->id)->value('description')
+                : null;
+            $managedRoom->photos = Schema::hasTable('hotel_managed_room_images')
+                ? DB::table('hotel_managed_room_images')->where('room_id', $managedRoom->id)->orderBy('sort_order')->orderBy('id')->pluck('img')
+                : collect();
+            $managedRoom->amenities = DB::table('rooms_amenties_fk')
+                ->join('hotels_settings', 'hotels_settings.id', '=', 'rooms_amenties_fk.amenity_id')
+                ->where('rooms_amenties_fk.room_id', $managedRoom->id)
+                ->where('hotels_settings.setting_type', 'room_amenities')
+                ->orderBy('hotels_settings.name')->pluck('hotels_settings.name');
+        }
+
         // Hotels that publish a rate sheet show their room categories, photos and rack rates.
         $hotel->room_categories = HotelRoomCategories::forHotel($id);
 
