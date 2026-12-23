@@ -8,7 +8,8 @@
     .um-seat-grid { display:grid; gap:9px; justify-content:center; min-width:max-content; }
     .um-seat-cell { width:54px; height:48px; position:relative; }
     .um-seat-cell input { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer; }
-    .um-seat-cell span { display:flex; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:1px solid #9ca3af; border-radius:8px 8px 5px 5px; background:#fff; font-size:12px; font-weight:700; cursor:pointer; }\n    .um-seat-cell small { font-size:9px; font-weight:500; line-height:1; }
+    .um-seat-cell span { display:flex; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:1px solid #9ca3af; border-radius:8px 8px 5px 5px; background:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+    .um-seat-cell small { font-size:9px; font-weight:500; line-height:1; }
     .um-seat-cell input:checked + span { background:#083e27; border-color:#083e27; color:#fff; }
     .um-seat-cell input:focus-visible + span { outline:3px solid #fbc103; outline-offset:2px; }
     .um-seat-cell.unavailable span { background:#e5e7eb; border-color:#d1d5db; color:#9ca3af; cursor:not-allowed; }
