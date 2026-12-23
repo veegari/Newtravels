@@ -116,6 +116,42 @@ class InventoryContentController extends \Illuminate\Routing\Controller
         return back()->with('status', 'Translation saved.');
     }
 
+    public function uploadManagedRoomImages(Request $request, int $hotelId, int $roomId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        $room = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
+            ->where('room_desc', 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.')
+            ->first();
+        abort_unless($room, 404);
+        $data = $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:12'],
+            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        foreach ($data['images'] as $image) {
+            $path = $image->store('inventory/hotels/'.$hotelId.'/managed-rooms/'.$roomId, 'public');
+            DB::table('hotel_managed_room_images')->insert([
+                'room_id' => $roomId, 'img' => $path,
+                'sort_order' => DB::table('hotel_managed_room_images')->where('room_id', $roomId)->count(),
+                'created_at' => now(),
+            ]);
+        }
+        return back()->with('status', 'Managed room photos uploaded.');
+    }
+
+    public function deleteManagedRoomImage(int $hotelId, int $roomId, int $imageId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        $room = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
+            ->where('room_desc', 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms.')
+            ->first();
+        abort_unless($room, 404);
+        $photo = DB::table('hotel_managed_room_images')->where('id', $imageId)->where('room_id', $roomId)->first();
+        abort_unless($photo, 404);
+        if (str_starts_with((string) $photo->img, 'inventory/')) Storage::disk('public')->delete($photo->img);
+        DB::table('hotel_managed_room_images')->where('id', $imageId)->where('room_id', $roomId)->delete();
+        return back()->with('status', 'Managed room photo removed.');
+    }
+
     public function blockRoomDates(Request $request, int $hotelId, int $roomId): RedirectResponse
     {
         $this->authorizeModule('hotels', 'edit');
