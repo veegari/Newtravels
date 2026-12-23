@@ -41,7 +41,7 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         $this->authorizeHotels('edit');
         $this->category($hotelId, $categoryId);
         $data = $request->validate([
-            'main_room_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'occupancy_images' => ['nullable', 'array', 'max:20'], 'occupancy_images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
             'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
