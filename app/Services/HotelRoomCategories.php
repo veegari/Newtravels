@@ -200,7 +200,7 @@ class HotelRoomCategories
                     $amount *= max(1, (int) $occupancy['adults'] + (int) $occupancy['children']);
                 }
                 if (! isset($prices[$id]) || $amount < $prices[$id]['amount']) {
-                    $prices[$id] = ['amount' => $amount, 'currency' => (string) $line->currency];
+                    $prices[$id] = ['amount' => $amount, 'currency' => (string) $line->currency, 'basis' => ($line->pricing_basis ?? 'per_room') === 'per_person' ? 'per_person' : 'per_room'];
                 }
             }
         }
