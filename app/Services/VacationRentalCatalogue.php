@@ -253,18 +253,31 @@ class VacationRentalCatalogue
         if ($path === '' || $path === 'blank.jpg') {
             return null;
         }
+
+        // Older hotel records may contain the public website URL rather than the
+        // object key. Convert our own /storage/inventory/... URLs back to the bucket
+        // object key so preview cards use the attached Laravel Cloud bucket.
         if (preg_match('#^https?://#i', $path)) {
-            return $path;
+            $urlHost = strtolower((string) parse_url($path, PHP_URL_HOST));
+            $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+            $requestHost = function_exists('request') ? strtolower((string) request()->getHost()) : '';
+            $urlPath = ltrim((string) parse_url($path, PHP_URL_PATH), '/');
+            if (in_array($urlHost, array_filter([$appHost, $requestHost]), true)
+                && str_starts_with($urlPath, 'storage/inventory/')) {
+                $path = substr($urlPath, strlen('storage/'));
+            } else {
+                return $path;
+            }
         }
 
-        // Inventory photos are stored on Laravel's public disk. On Laravel Cloud this
-        // disk is the attached public bucket, so never build /storage URLs by hand.
-        if (str_starts_with($path, 'storage/')) {
+        $path = ltrim($path, '/');
+        if (str_starts_with($path, 'storage/inventory/')) {
             $path = substr($path, strlen('storage/'));
         }
 
+        // All inventory/hotel media is served from the attached public bucket.
         return str_starts_with($path, 'inventory/')
             ? Storage::disk('public')->url($path)
-            : asset('uploads/'.ltrim($path, '/'));
+            : asset('uploads/'.$path);
     }
 }
