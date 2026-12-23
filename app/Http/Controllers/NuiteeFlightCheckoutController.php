@@ -98,7 +98,6 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'quote' => $quote,
             'contact' => $data['contact'],
             'passengers' => $passengers,
-            'reference' => 'UMEPATA-'.strtoupper(bin2hex(random_bytes(4))),
         ]);
     }
 
