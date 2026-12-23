@@ -73,7 +73,7 @@
                                 <h3 style="font-size:16px;margin-bottom:12px">Traveller {{ $passenger + 1 }}</h3>
                                 <div class="um-seat-map">
                                     <div style="text-align:center;font-size:11px;color:#6b7280;margin-bottom:14px">FRONT OF AIRCRAFT</div>
-                                    <div class="um-seat-grid" style="grid-template-columns:repeat({{ $seatColumns->count() }},54px);">
+                                    <div class="um-seat-grid" style="grid-template-columns:@if($seatColumns->count() > 3) repeat({{ $middleColumn }},54px) 18px repeat({{ $seatColumns->count() - $middleColumn }},54px) @else repeat({{ $seatColumns->count() }},54px) @endif;">
                                         @foreach($seatRows as $row)
                                             @foreach($seatColumns as $columnIndex => $column)
                                                 @php
