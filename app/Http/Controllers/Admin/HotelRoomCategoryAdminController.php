@@ -49,7 +49,7 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         $this->saveRoomImages($request, $hotelId, $categoryId, $data['room_images'] ?? []);
 
         return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$categoryId)
-            ->with('status', 'Room details, rates and any new photos saved.');
+            ->with('status', 'Room details, amenities, rates and any new photos saved.');
     }
 
     public function destroy(int $hotelId, int $categoryId): RedirectResponse
