@@ -74,6 +74,28 @@
                             <h3>Property amenities</h3>
                             <ul class="detail-facts-list">@foreach($item->amenity_names as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
                         @endif
+                        @if($item->managed_rooms->isNotEmpty())
+                            <section class="mt-4">
+                                <h3>Available room categories</h3>
+                                <div class="row g-3">
+                                    @foreach($item->managed_rooms as $managedRoom)
+                                        <div class="col-12 border rounded-3 p-3">
+                                            <h4 class="h5 mb-2">{{ $managedRoom->room_name }}</h4>
+                                            @if($managedRoom->photos->isNotEmpty())
+                                                <div class="d-flex gap-2 overflow-auto mb-3">
+                                                    @foreach($managedRoom->photos as $photo)<img src="{{ asset('storage/'.$photo) }}" alt="{{ $managedRoom->room_name }}" loading="lazy" style="width:180px;height:125px;object-fit:cover;border-radius:10px">@endforeach
+                                                </div>
+                                            @endif
+                                            @if($managedRoom->description)<p>{{ $managedRoom->description }}</p>@endif
+                                            @if($managedRoom->amenities->isNotEmpty())
+                                                <ul class="detail-facts-list d-flex flex-wrap gap-3">@foreach($managedRoom->amenities as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
+                                            @endif
+                                            <p class="small muted mb-0">{{ $managedRoom->room_quantity }} physical rooms listed</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </section>
+                        @endif
                         @include('travel.partials.hotel-room-categories', ['categories' => $item->room_categories])
                     @endif
                 </div>
