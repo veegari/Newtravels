@@ -45,8 +45,8 @@
                 </div>
             </section>
         @endfor
-        @if($quote['price_changed'])
-            <p style="margin-top:20px"><label><input type="checkbox" name="accept_price_change" value="1" required> I accept the updated fare shown above.</label></p>
+        @if($quote['requires_acceptance'] ?? false)
+            <p style="margin-top:20px"><label><input type="checkbox" name="accept_price_change" value="1" required> I have reviewed and accept the updated fare / airline changes.</label></p>
         @endif
         <p style="margin-top:24px"><button type="submit" class="fr-button">Continue to payment options</button></p>
         <p><small>Passport details are not saved or sent to the airline at this stage.</small></p>
