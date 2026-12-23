@@ -120,10 +120,14 @@ class HotelRoomCategories
         $currencies = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))->orderBy('id')->pluck('currency', 'category_id');
         $boards = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))
             ->select('category_id', 'board')->distinct()->get()->groupBy('category_id');
+        $hasImportFlag = Schema::hasColumn('hotel_room_categories', 'imported_from_rack_rates');
 
-        return $categories->map(function (object $category) use ($photos, $currencies, $boards): object {
+        return $categories->map(function (object $category) use ($photos, $currencies, $boards, $hasImportFlag): object {
             $category->photos = $photos->get($category->id, collect());
-            $category->board_plans = self::standardBoardPlans($boards->get($category->id, collect())->pluck('board')->all());
+            $category->imported_from_rack_rates = $hasImportFlag && (bool) ($category->imported_from_rack_rates ?? false);
+            $category->board_plans = $category->imported_from_rack_rates
+                ? self::standardBoardPlans($boards->get($category->id, collect())->pluck('board')->all())
+                : [];
             $category->amenity_ids = Schema::hasTable('hotel_room_category_amenities')
                 ? DB::table('hotel_room_category_amenities')->where('category_id', $category->id)->pluck('amenity_id')->map(fn ($id) => (int) $id)->all()
                 : [];
