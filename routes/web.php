@@ -3,6 +3,7 @@
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerBookingController;
+use App\Http\Controllers\NuiteeFlightCheckoutController;
 use App\Http\Controllers\TravelSearchController;
 use App\Http\Controllers\TravelDetailController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/flight-places', [TravelSearchController::class, 'placeSuggestions'])->middleware('throttle:30,1')->name('travel.flight-places');
+Route::post('/flights/nuitee/select', [NuiteeFlightCheckoutController::class, 'select'])->middleware('throttle:10,1')->name('customer.flights.nuitee.select');
+Route::post('/flights/nuitee/passengers', [NuiteeFlightCheckoutController::class, 'passengers'])->middleware('throttle:10,1')->name('customer.flights.nuitee.passengers');
 Route::get('/{module}', ModulePageController::class)->where('module', 'houses|hotels|vacation-rentals|flights|tours')->name('travel.module');
 Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:15,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
