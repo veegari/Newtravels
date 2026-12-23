@@ -3,10 +3,11 @@
 namespace App\Services\FlightSuppliers;
 
 use App\Contracts\FlightSupplier;
+use App\Contracts\SupplierBookingStatusChecker;
 use InvalidArgumentException;
 use Throwable;
 
-class NuiteeFlightSupplier implements FlightSupplier
+class NuiteeFlightSupplier implements FlightSupplier, SupplierBookingStatusChecker
 {
     public function __construct(private readonly NuiteeClient $client)
     {
@@ -133,6 +134,53 @@ class NuiteeFlightSupplier implements FlightSupplier
                     : 'Nuitee booking outcome is not confirmed. Reconcile the prebook before retrying.',
             ];
         }
+    }
+
+
+    /**
+     * Fetch the current state of an existing Nuitee flight booking.
+     * This is a read-only GET; it never creates or retries a reservation.
+     */
+    public function checkBookingStatus(array $bookingData, string $bookingReference): array
+    {
+        $savedResponse = $bookingData['_platform_supplier_response'] ?? [];
+        $bookingId = trim((string) data_get($savedResponse, 'booking_id',
+            data_get($savedResponse, 'booking.data.0.booking.bookingId',
+                data_get($savedResponse, 'booking.data.booking.bookingId', ''))));
+
+        if ($bookingId === '') {
+            return [
+                'status' => 'unknown',
+                'error' => 'Nuitee booking ID is missing; automatic status lookup is not possible.',
+                'raw_response' => null,
+            ];
+        }
+
+        $response = $this->client->getBooking($bookingId, true);
+        $booking = data_get($response, 'data.0.booking',
+            data_get($response, 'data.0', data_get($response, 'data.booking', data_get($response, 'data', $response))));
+        $providerStatus = strtoupper((string) data_get($booking, 'status', 'UNKNOWN'));
+
+        $status = match ($providerStatus) {
+            'CONFIRMED' => 'confirmed',
+            'PENDING_CONFIRMATION', 'CREATED' => 'pending',
+            'CANCELLED', 'CANCELLED_WITH_CHARGES', 'CANCELED' => 'cancelled',
+            'FAILED', 'REJECTED' => 'failed',
+            default => 'unknown',
+        };
+
+        $pnr = (string) data_get($booking, 'airlineLocators.0.airlinePnr', '');
+        $ticketData = data_get($booking, 'ticketData');
+
+        return [
+            'status' => $status,
+            'pnr' => $pnr !== '' ? $pnr : null,
+            'booking_id' => $bookingId,
+            'booking_ref' => data_get($booking, 'bookingRef', data_get($savedResponse, 'booking_ref')),
+            'ticket_data' => $ticketData,
+            'ticket_issued' => $status === 'confirmed',
+            'raw_response' => $response,
+        ];
     }
 
     private function validDate(string $date): bool
