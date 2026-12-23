@@ -7,7 +7,7 @@
     $currentCurrency = $isOld ? old('currency') : ($room->currency ?? null);
     $currentCurrency = $currentCurrency ?: ($item->currency ?: 'USD');
 @endphp
-<form method="POST" action="{{ $action }}" class="hre" data-hre data-state='@json($state)' autocomplete="off">
+<form method="POST" enctype="multipart/form-data" action="{{ $action }}" class="hre" data-hre data-state='@json($state)' autocomplete="off">
     @csrf
     @if($method !== 'POST') @method($method) @endif
     <input type="hidden" name="_room_form" value="{{ $formId }}">
@@ -45,6 +45,20 @@
             <label class="form-label fw-semibold" for="hre-note-{{ $formId }}">Guest note <span class="muted fw-normal">(optional)</span></label>
             <input class="form-control" id="hre-note-{{ $formId }}" name="guest_note" maxlength="255" placeholder="e.g. Maximum 3 adults or 2 adults and 2 children" value="{{ $value('guest_note', $room->guest_note ?? '') }}">
         </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="hre-photos-{{ $formId }}">Room photos</label>
+        <input class="form-control" id="hre-photos-{{ $formId }}" type="file" name="room_images[]" accept="image/jpeg,image/png,image/webp" multiple>
+        <div class="form-text">Upload up to 12 JPG, PNG or WebP photos (5 MB each). Photos are saved directly with this room.</div>
+        @if($room && $room->photos->isNotEmpty())
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                @foreach($room->photos as $photo)
+                    <img src="{{ \\App\\Services\\HotelRoomCategories::imageUrl($photo->img) }}" alt="{{ $room->name }} photo" style="width:76px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #ddd">
+                @endforeach
+            </div>
+            <div class="form-text">To remove an existing photo, use the room photos section below.</div>
+        @endif
     </div>
 
     <div class="hre-builder" data-hre-builder></div>
