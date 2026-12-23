@@ -7,7 +7,7 @@
     $currentCurrency = $isOld ? old('currency') : ($room->currency ?? null);
     $currentCurrency = $currentCurrency ?: ($item->currency ?: 'USD');
 @endphp
-<form method="POST" enctype="multipart/form-data" action="{{ $action }}" class="hre" data-hre data-state='@json($state)' data-main-images='@json($room ? $room->photos->whereNotNull("occupancy")->keyBy("occupancy")->map(fn ($photo) => \\App\\Services\\HotelRoomCategories::imageUrl($photo->img))->all() : [])' autocomplete="off">
+<form method="POST" enctype="multipart/form-data" action="{{ $action }}" class="hre" data-hre data-state='@json($state)' data-main-images='@json($room ? $room->photos->whereNotNull("occupancy")->keyBy("occupancy")->map(fn ($photo) => \App\Services\HotelRoomCategories::imageUrl($photo->img))->all() : [])' autocomplete="off">
     @csrf
     @if($method !== 'POST') @method($method) @endif
     <input type="hidden" name="_room_form" value="{{ $formId }}">
