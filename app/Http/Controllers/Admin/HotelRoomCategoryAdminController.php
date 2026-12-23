@@ -21,8 +21,13 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
     {
         $this->authorizeHotels('add');
         $this->hotel($hotelId);
-        $data = $request->validate(['room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        $data = $request->validate([
+            'room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
+            'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
+        ]);
         $id = HotelRoomEditor::create($hotelId, HotelRoomEditor::parse($request->all(), $hotelId));
+        $this->syncCategoryAmenities($id, $data['amenities'] ?? [], $data['new_amenities'] ?? []);
         $this->saveRoomImages($request, $hotelId, $id, $data['room_images'] ?? []);
 
         return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$id)
@@ -33,8 +38,13 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
     {
         $this->authorizeHotels('edit');
         $this->category($hotelId, $categoryId);
-        $data = $request->validate(['room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        $data = $request->validate([
+            'room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
+            'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
+        ]);
         HotelRoomEditor::update($categoryId, HotelRoomEditor::parse($request->all(), $hotelId, $categoryId));
+        $this->syncCategoryAmenities($categoryId, $data['amenities'] ?? [], $data['new_amenities'] ?? []);
         $this->saveRoomImages($request, $hotelId, $categoryId, $data['room_images'] ?? []);
 
         return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$categoryId)
@@ -78,6 +88,37 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         DB::table('hotel_room_category_images')->where('id', $imageId)->delete();
 
         return back()->with('status', 'Photo removed.');
+    }
+
+    private function syncCategoryAmenities(int $categoryId, array $amenityIds, array $newAmenities): void
+    {
+        $ids = array_map('intval', $amenityIds);
+        if ($ids && DB::table('hotels_settings')->whereIn('id', $ids)->where('setting_type', '!=', 'room_amenities')->exists()) {
+            abort(422, 'Choose valid room amenities.');
+        }
+
+        foreach ($newAmenities as $name) {
+            $name = trim((string) $name);
+            if ($name === '') continue;
+            $existing = DB::table('hotels_settings')->where('setting_type', 'room_amenities')
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->value('id');
+            if ($existing) {
+                $ids[] = (int) $existing;
+                continue;
+            }
+            $id = ((int) DB::table('hotels_settings')->max('id')) + 1;
+            DB::table('hotels_settings')->insert(['id' => $id, 'setting_type' => 'room_amenities', 'name' => $name]);
+            $ids[] = $id;
+        }
+
+        DB::table('hotel_room_category_amenities')->where('category_id', $categoryId)->delete();
+        $ids = array_values(array_unique($ids));
+        if ($ids) {
+            DB::table('hotel_room_category_amenities')->insert(array_map(
+                fn (int $amenityId): array => ['category_id' => $categoryId, 'amenity_id' => $amenityId],
+                $ids
+            ));
+        }
     }
 
     private function saveRoomImages(Request $request, int $hotelId, int $categoryId, array $images): void
