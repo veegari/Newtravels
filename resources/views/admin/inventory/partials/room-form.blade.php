@@ -65,6 +65,21 @@
         </div>
     </div>
 
+    @if($room)
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Meal plans included in imported rack rates</label>
+            <div class="d-flex flex-wrap gap-3">
+                @foreach(($room->board_plans ?? []) as $boardLabel => $included)
+                    <label class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" disabled @checked($included)>
+                        <span class="form-check-label">{{ $boardLabel }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <div class="form-text">These ticks are read from the uploaded rack-rate meal-plan rows. Uploading updated rack rates refreshes them automatically.</div>
+        </div>
+    @endif
+
     <div class="mb-3">
         <label class="form-label fw-semibold" for="hre-photos-{{ $formId }}">Room photos</label>
         <input class="form-control" id="hre-photos-{{ $formId }}" type="file" name="room_images[]" accept="image/jpeg,image/png,image/webp" multiple>
