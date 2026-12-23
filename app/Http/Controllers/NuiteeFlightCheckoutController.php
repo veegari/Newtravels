@@ -43,6 +43,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         $quote['price_changed'] = $currency !== $quote['original_currency']
             || abs((float) $amount - (float) $quote['original_amount']) > 0.00001;
         $quote['changes'] = data_get($response, 'data.0.changes', []);
+        $quote['requires_acceptance'] = $quote['price_changed'] || ! empty($quote['changes']);
         $quote['verified_at'] = now()->timestamp;
         $quote['expires_at'] = min((int) $quote['expires_at'], now()->addMinutes(10)->timestamp);
 
@@ -53,9 +54,9 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
     }
 
     /** Validate passenger data and show the payment-choice boundary. No data is persisted. */
-    public function passengers(Request $request): View
+    public function passengers(Request $request): View|RedirectResponse
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'verified_token' => ['required', 'string', 'max:30000'],
             'contact.first_name' => ['required', 'string', 'max:80'],
             'contact.last_name' => ['required', 'string', 'max:80'],
@@ -74,12 +75,22 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'accept_price_change' => ['sometimes', 'accepted'],
         ]);
 
-        $quote = $this->decodeToken($data['verified_token']);
-        if (count($data['passengers']) !== (int) $quote['travellers']) {
-            throw ValidationException::withMessages(['passengers' => 'Enter details for each traveller in this booking.']);
+        if ($validator->fails()) {
+            // Never flash passport numbers or the other passenger fields into the session.
+            return back()->withErrors($validator)->withInput($request->except('passengers'));
         }
-        if (($quote['price_changed'] ?? false) && ! $request->boolean('accept_price_change')) {
-            throw ValidationException::withMessages(['accept_price_change' => 'Please accept the updated airline fare before continuing.']);
+        $data = $validator->validated();
+
+        try {
+            $quote = $this->decodeToken($data['verified_token']);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors())->withInput($request->except('passengers'));
+        }
+        if (count($data['passengers']) !== (int) $quote['travellers']) {
+            return back()->withErrors(['passengers' => 'Enter details for each traveller in this booking.'])->withInput($request->except('passengers'));
+        }
+        if (($quote['requires_acceptance'] ?? false) && ! $request->boolean('accept_price_change')) {
+            return back()->withErrors(['accept_price_change' => 'Please review and accept the airline changes before continuing.'])->withInput($request->except('passengers'));
         }
 
         $passengers = array_map(fn (array $passenger): array => [
