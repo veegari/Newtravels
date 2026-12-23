@@ -14,7 +14,6 @@
         <p><strong>Total airline fare:</strong> {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}</p>
         <p><strong>Travellers:</strong> {{ count($passengers) }}</p>
         <p><strong>Contact:</strong> {{ $contact['first_name'] }} {{ $contact['last_name'] }} · {{ $contact['email'] }}</p>
-        <p><strong>Contact:</strong> {{ $contact['email'] }}</p>
     </section>
     <section style="padding:20px;border:1px solid #ddd;border-radius:12px">
         <h2>Choose how to pay</h2>
