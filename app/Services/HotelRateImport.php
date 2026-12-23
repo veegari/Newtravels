@@ -80,9 +80,16 @@ class HotelRateImport
         }
 
         $existing = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
+        $hasImportName = Schema::hasColumn('hotel_room_categories', 'rack_rate_import_name');
+        $hasImportFlag = Schema::hasColumn('hotel_room_categories', 'imported_from_rack_rates');
         $seen = [];
         foreach ($sheet['rooms'] as $key => $room) {
-            $found = $existing->first(fn (object $row): bool => mb_strtolower((string) $row->name) === $key);
+            $found = $existing->first(function (object $row) use ($key, $hasImportName, $hasImportFlag): bool {
+                if (mb_strtolower((string) $row->name) === $key) return true;
+                return $hasImportName && $hasImportFlag
+                    && (bool) ($row->imported_from_rack_rates ?? false)
+                    && mb_strtolower((string) ($row->rack_rate_import_name ?? '')) === $key;
+            });
             if ($found !== null) {
                 $seen[] = (int) $found->id;
             }
@@ -135,9 +142,15 @@ class HotelRateImport
 
                     // Rack-rate imports create/update the same room records used by manual room entry.
                     // Keep a source flag only for the admin meal-plan indicators; public room cards are identical.
+                    $importMarkers = [];
                     if (Schema::hasColumn('hotel_room_categories', 'imported_from_rack_rates')) {
-                        DB::table('hotel_room_categories')->where('id', $categoryId)
-                            ->update(['imported_from_rack_rates' => true]);
+                        $importMarkers['imported_from_rack_rates'] = true;
+                    }
+                    if (Schema::hasColumn('hotel_room_categories', 'rack_rate_import_name')) {
+                        $importMarkers['rack_rate_import_name'] = $room['source_name'];
+                    }
+                    if ($importMarkers !== []) {
+                        DB::table('hotel_room_categories')->where('id', $categoryId)->update($importMarkers);
                     }
 
                     continue;
@@ -584,6 +597,7 @@ class HotelRateImport
 
         return [
             'name' => $parsed['room']['name'],
+            'source_name' => $name,
             'action' => $found === null ? 'create' : 'update',
             'category_id' => $found?->id !== null ? (int) $found->id : null,
             'parsed' => $parsed,
