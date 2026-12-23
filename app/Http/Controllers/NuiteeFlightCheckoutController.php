@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers {
 
 use App\Services\FlightSuppliers\NuiteeClient;
 use Illuminate\Http\Request;
