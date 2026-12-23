@@ -139,7 +139,31 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                             })->all();
                         })->all();
                     })->all();
-                    $flights = array_merge($flights, $presenter->normalise($nuiteeOffers, 'nuitee'));
+                    $nuiteeFlights = $presenter->normalise($nuiteeOffers, 'nuitee');
+                    foreach ($nuiteeFlights as &$nuiteeFlight) {
+                        $nuiteeFlight['checkout_token'] = \Illuminate\Support\Facades\Crypt::encryptString(json_encode([
+                            'offer_id' => $nuiteeFlight['id'],
+                            'session_id' => $response['session_id'] ?? null,
+                            'expires_at' => now()->addMinutes(15)->timestamp,
+                            'original_amount' => $nuiteeFlight['amount'],
+                            'original_currency' => $nuiteeFlight['currency'],
+                            'travellers' => $criteria['travellers'],
+                            'flight' => [
+                                'airline' => $nuiteeFlight['airline'],
+                                'currency' => $nuiteeFlight['currency'],
+                                'amount' => $nuiteeFlight['amount'],
+                                'slices' => array_map(fn (array $slice): array => [
+                                    'label' => $slice['label'],
+                                    'from' => $slice['from'],
+                                    'to' => $slice['to'],
+                                    'departure' => $slice['departure']?->format(DATE_ATOM),
+                                    'arrival' => $slice['arrival']?->format(DATE_ATOM),
+                                ], $nuiteeFlight['slices']),
+                            ],
+                        ], JSON_THROW_ON_ERROR));
+                    }
+                    unset($nuiteeFlight);
+                    $flights = array_merge($flights, $nuiteeFlights);
                 } catch (Throwable $exception) {
                     report($exception);
                     // Keep the exact supplier failure available to staff in Admin > Suppliers.
