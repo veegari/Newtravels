@@ -67,6 +67,12 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 ->orderBy('hotels_rooms.id')->get();
             foreach ($data['rooms'] as $managedRoom) {
                 $managedRoom->amenity_ids = DB::table('rooms_amenties_fk')->where('room_id', $managedRoom->id)->pluck('amenity_id')->map(fn ($v) => (int) $v)->all();
+                $managedRoom->content = Schema::hasTable('hotel_managed_room_details')
+                    ? DB::table('hotel_managed_room_details')->where('room_id', $managedRoom->id)->first()
+                    : null;
+                $managedRoom->photos = Schema::hasTable('hotel_managed_room_images')
+                    ? DB::table('hotel_managed_room_images')->where('room_id', $managedRoom->id)->orderBy('sort_order')->orderBy('id')->get()
+                    : collect();
             }
             $data['roomAmenityOptions'] = DB::table('hotels_settings')->where('setting_type', 'room_amenities')->orderBy('name')->get();
             $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
@@ -208,10 +214,16 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
             'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
             'status' => ['required', 'in:0,1'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
+            'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
         $amenityIds = $this->validRoomAmenityIds($data['amenities'] ?? []);
+        foreach ($data['new_amenities'] ?? [] as $newAmenity) {
+            if (filled($newAmenity)) $amenityIds[] = $this->findOrCreateRoomAmenity(trim($newAmenity));
+        }
+        $amenityIds = array_values(array_unique($amenityIds));
         $roomId = $this->insertLegacyRow('hotels_rooms', [
             'hotel_id' => $hotelId, 'room_type_id' => $data['room_type_id'],
             'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
@@ -220,6 +232,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_adult_price' => 0, 'room_child_price' => 0, 'price_type' => 0,
         ]);
         $this->syncRoomAmenities($roomId, $amenityIds);
+        $this->saveManagedRoomDescription($roomId, $data['description'] ?? null);
         return back()->with('status', 'Managed room category added.');
     }
 
@@ -230,10 +243,16 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_type_id' => ['required', 'integer', 'exists:hotels_settings,id'],
             'room_quantity' => ['required', 'integer', 'min:0', 'max:127'],
             'status' => ['required', 'in:0,1'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
+            'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
         ]);
         abort_unless(DB::table('hotels_settings')->where('id', $data['room_type_id'])->where('setting_type', 'rooms_type')->exists(), 422);
         $amenityIds = $this->validRoomAmenityIds($data['amenities'] ?? []);
+        foreach ($data['new_amenities'] ?? [] as $newAmenity) {
+            if (filled($newAmenity)) $amenityIds[] = $this->findOrCreateRoomAmenity(trim($newAmenity));
+        }
+        $amenityIds = array_values(array_unique($amenityIds));
         $room = DB::table('hotels_rooms')->where('id', $roomId)->where('hotel_id', $hotelId)
             ->where('room_desc', self::ROOM_MARKER)->first();
         abort_unless($room, 404);
@@ -241,6 +260,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'room_type_id' => $data['room_type_id'], 'room_quantity' => $data['room_quantity'], 'status' => $data['status'],
         ]);
         $this->syncRoomAmenities($roomId, $amenityIds);
+        $this->saveManagedRoomDescription($roomId, $data['description'] ?? null);
         return back()->with('status', 'Managed room category updated.');
     }
 
@@ -345,6 +365,25 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         } finally {
             if ($mysql) DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lock]);
         }
+    }
+
+    private function saveManagedRoomDescription(int $roomId, ?string $description): void
+    {
+        if (! Schema::hasTable('hotel_managed_room_details')) return;
+        DB::table('hotel_managed_room_details')->updateOrInsert(
+            ['room_id' => $roomId],
+            ['description' => filled($description) ? trim($description) : null, 'updated_at' => now(), 'created_at' => now()]
+        );
+    }
+
+    private function findOrCreateRoomAmenity(string $name): int
+    {
+        $existing = DB::table('hotels_settings')->where('setting_type', 'room_amenities')
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->value('id');
+        if ($existing) return (int) $existing;
+        $id = ((int) DB::table('hotels_settings')->max('id')) + 1;
+        DB::table('hotels_settings')->insert(['id' => $id, 'setting_type' => 'room_amenities', 'name' => $name]);
+        return $id;
     }
 
     private function validRoomAmenityIds(array $ids): array
