@@ -55,9 +55,16 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         ]);
     }
 
-    /** Validate passenger data and show the payment-choice boundary. No data is persisted. */
-    public function passengers(Request $request): View|RedirectResponse
+    /** Validate passenger data and show the payment-choice boundary. No passenger data is persisted. */
+    public function passengers(Request $request): View
     {
+        $token = (string) $request->input('verified_token', '');
+        try {
+            $quote = $this->decodeToken($token);
+        } catch (ValidationException) {
+            abort(422, 'This flight selection has expired or is invalid. Please search again.');
+        }
+
         $validator = Validator::make($request->all(), [
             'verified_token' => ['required', 'string', 'max:30000'],
             'contact.first_name' => ['required', 'string', 'max:80'],
@@ -78,39 +85,39 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         ]);
 
         if ($validator->fails()) {
-            // Never flash passport numbers or the other passenger fields into the session.
-            return back()->withErrors($validator)->withInput($request->except('passengers'));
+            // Render in place. Never redirect with passenger fields, which could flash passport data to session.
+            return view('travel.flights.passenger-details', [
+                'quoteToken' => $token,
+                'quote' => $quote,
+                'errors' => $validator->errors(),
+            ]);
         }
+
         $data = $validator->validated();
-
-        try {
-            $quote = $this->decodeToken($data['verified_token']);
-        } catch (ValidationException $exception) {
-            return back()->withErrors($exception->errors())->withInput($request->except('passengers'));
-        }
         if (count($data['passengers']) !== (int) $quote['travellers']) {
-            return back()->withErrors(['passengers' => 'Enter details for each traveller in this booking.'])->withInput($request->except('passengers'));
-        }
-        if (($quote['requires_acceptance'] ?? false) && ! $request->boolean('accept_price_change')) {
-            return back()->withErrors(['accept_price_change' => 'Please review and accept the airline changes before continuing.'])->withInput($request->except('passengers'));
+            return view('travel.flights.passenger-details', [
+                'quoteToken' => $token,
+                'quote' => $quote,
+                'errors' => new \Illuminate\Support\MessageBag([
+                    'passengers' => ['Enter details for each traveller in this booking.'],
+                ]),
+            ]);
         }
 
-        $passengers = array_map(fn (array $passenger): array => [
-            'first_name' => trim($passenger['first_name']),
-            'last_name' => trim($passenger['last_name']),
-            'birthday' => $passenger['birthday'],
-            'gender' => $passenger['gender'],
-            'nationality' => strtoupper($passenger['nationality']),
-            'document_type' => 'passport',
-            'document_number' => trim($passenger['document_number']),
-            'document_expiry' => $passenger['document_expiry'],
-            'document_issue_country' => strtoupper($passenger['document_issue_country']),
-        ], $data['passengers']);
+        if (($quote['requires_acceptance'] ?? false) && ! $request->boolean('accept_price_change')) {
+            return view('travel.flights.passenger-details', [
+                'quoteToken' => $token,
+                'quote' => $quote,
+                'errors' => new \Illuminate\Support\MessageBag([
+                    'accept_price_change' => ['Please review and accept the airline changes before continuing.'],
+                ]),
+            ]);
+        }
 
         return view('travel.flights.payment-choice', [
             'quote' => $quote,
             'contact' => $data['contact'],
-            'passengers' => $passengers,
+            'passengerCount' => count($data['passengers']),
         ]);
     }
 
