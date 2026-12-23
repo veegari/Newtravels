@@ -23,13 +23,14 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         $this->authorizeHotels('add');
         $this->hotel($hotelId);
         $data = $request->validate([
+            'main_room_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'room_images' => ['nullable', 'array', 'max:12'], 'room_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'amenities' => ['nullable', 'array'], 'amenities.*' => ['integer', 'distinct', 'exists:hotels_settings,id'],
             'new_amenities' => ['nullable', 'array'], 'new_amenities.*' => ['nullable', 'string', 'max:100'],
         ]);
         $id = HotelRoomEditor::create($hotelId, HotelRoomEditor::parse($request->all(), $hotelId));
         $this->syncCategoryAmenities($id, $data['amenities'] ?? [], $data['new_amenities'] ?? []);
-        $this->saveRoomImages($request, $hotelId, $id, $data['room_images'] ?? []);
+        $this->saveRoomImages($request, $hotelId, $id, $data['room_images'] ?? [], $request->file('main_room_image'));
 
         return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$id)
             ->with('status', 'Room added with its details and photos.');
@@ -46,7 +47,7 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         ]);
         HotelRoomEditor::update($categoryId, HotelRoomEditor::parse($request->all(), $hotelId, $categoryId));
         $this->syncCategoryAmenities($categoryId, $data['amenities'] ?? [], $data['new_amenities'] ?? []);
-        $this->saveRoomImages($request, $hotelId, $categoryId, $data['room_images'] ?? []);
+        $this->saveRoomImages($request, $hotelId, $categoryId, $data['room_images'] ?? [], $request->file('main_room_image'));
 
         return redirect()->to(route('admin.inventory.edit', ['hotels', $hotelId]).'#room-'.$categoryId)
             ->with('status', 'Room details, amenities, rates and any new photos saved.');
@@ -123,10 +124,21 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
         }
     }
 
-    private function saveRoomImages(Request $request, int $hotelId, int $categoryId, array $images): void
+    private function saveRoomImages(Request $request, int $hotelId, int $categoryId, array $images, $mainImage = null): void
     {
         $existing = DB::table('hotel_room_category_images')->where('category_id', $categoryId);
-        $next = $existing->exists() ? ((int) $existing->max('sort_order')) + 1 : 0;
+        $next = $existing->exists() ? ((int) $existing->max('sort_order')) + 1 : 1;
+
+        if ($mainImage) {
+            DB::table('hotel_room_category_images')->where('category_id', $categoryId)->increment('sort_order');
+            $path = $mainImage->store('inventory/hotels/'.$hotelId.'/rooms/'.$categoryId, 'public');
+            DB::table('hotel_room_category_images')->insert([
+                'category_id' => $categoryId,
+                'img' => $path,
+                'sort_order' => 0,
+            ]);
+        }
+
         foreach ($images as $image) {
             $path = $image->store('inventory/hotels/'.$hotelId.'/rooms/'.$categoryId, 'public');
             DB::table('hotel_room_category_images')->insert([
