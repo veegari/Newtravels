@@ -58,6 +58,9 @@ class HotelRoomCategoryBookingService
             ->where('board', $board)->where('occupancy', $occupancy)->get();
         if ($lines->isEmpty()) throw new InvalidArgumentException('The selected meal plan and occupancy are not available.');
 
+        $pricingBasis = (string) ($category->pricing_basis ?? 'per_room');
+        $guestCountPerRoom = $adultsPerRoom + $childrenPerRoom;
+        $rateMultiplier = $pricingBasis === 'per_person' ? $guestCountPerRoom : 1;
         $total = 0.0;
         $currency = (string) $lines->first()->currency;
         for ($night = $start; $night->lt($end); $night = $night->addDay()) {
@@ -76,7 +79,7 @@ class HotelRoomCategoryBookingService
             });
             if (!$line) throw new InvalidArgumentException('The selected rate does not cover every night. Please choose different dates or contact us.');
             if ((string) $line->currency !== $currency) throw new InvalidArgumentException('The rate sheet has inconsistent currencies. Please contact Umepata.');
-            $total += (float) $line->amount * $quantity;
+            $total += (float) $line->amount * $rateMultiplier * $quantity;
         }
 
         $country = DB::table('countries')->where('id', $contact['phone_country_code'] ?? null)->first(['phonecode']);
@@ -92,6 +95,7 @@ class HotelRoomCategoryBookingService
             'room_category_id' => $categoryId,
             'room_category' => (string) $category->name,
             'occupancy' => $occupancy,
+            'pricing_basis' => $pricingBasis,
             'board' => $board,
             'quantity' => $quantity,
             'child_ages' => $childAges,
