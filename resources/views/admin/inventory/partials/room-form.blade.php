@@ -30,6 +30,15 @@
                 @endforeach
             </select>
         </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label fw-semibold" for="hre-pricing-basis-{{ $formId }}">Price basis</label>
+            @php $currentPricingBasis = $value('pricing_basis', $room->pricing_basis ?? 'per_room'); @endphp
+            <select class="form-select" id="hre-pricing-basis-{{ $formId }}" name="pricing_basis">
+                <option value="per_room" @selected($currentPricingBasis === 'per_room')>Per room, per night</option>
+                <option value="per_person" @selected($currentPricingBasis === 'per_person')>Per person, per night</option>
+            </select>
+            <div class="form-text">Applies to all occupancy and meal-plan rates in this room.</div>
+        </div>
         @if($room)
             <div class="col-6 col-md-2">
                 <label class="form-label fw-semibold" for="hre-order-{{ $formId }}">Order on page</label>
