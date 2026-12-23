@@ -90,9 +90,14 @@
     @endif
 
     <div class="mb-3">
-        <label class="form-label fw-semibold" for="hre-photos-{{ $formId }}">Room photos</label>
+        <label class="form-label fw-semibold" for="hre-main-photo-{{ $formId }}">Main room category image</label>
+        <input class="form-control" id="hre-main-photo-{{ $formId }}" type="file" name="main_room_image" accept="image/jpeg,image/png,image/webp">
+        <div class="form-text">This image appears beside the room category on the hotel page. Uploading a new one makes it the main image; existing gallery photos are kept.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="hre-photos-{{ $formId }}">Additional room gallery photos</label>
         <input class="form-control" id="hre-photos-{{ $formId }}" type="file" name="room_images[]" accept="image/jpeg,image/png,image/webp" multiple>
-        <div class="form-text">Upload up to 12 JPG, PNG or WebP photos (5 MB each). Photos are saved directly with this room.</div>
+        <div class="form-text">Upload up to 12 additional JPG, PNG or WebP photos (5 MB each). These appear in the room's shared photo gallery.</div>
         @if($room && $room->photos->isNotEmpty())
             <div class="d-flex flex-wrap gap-2 mt-2">
                 @foreach($room->photos as $photo)
