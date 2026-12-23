@@ -57,7 +57,6 @@
             @php
                 $rows = collect($category->rows ?? [])->values()->all();
                 $photos = array_values($category->photos ?? []);
-                $mainRoomImage = $category->main_photo ?? ($photos[0] ?? null);
                 $maxAdults = 0;
                 $maxChildren = 0;
                 foreach ($rows as $row) {
@@ -69,19 +68,6 @@
             @endphp
             <article class="hrc-room" id="room-category-{{ $category->id }}">
                 <div class="hrc-room-grid">
-                    <div class="hrc-room-side">
-                        @if ($mainRoomImage)
-                            <button type="button" class="hrc-pic" data-photos='@json($photos)' data-title="{{ $category->name }}" aria-label="View {{ count($photos) }} {{ count($photos) === 1 ? 'photo' : 'photos' }} of {{ $category->name }}">
-                                <img src="{{ $mainRoomImage }}" alt="{{ $category->name }}" loading="lazy">
-                                <span class="hrc-pill hrc-pill-tl">{{ count($rows) }} {{ count($rows) === 1 ? 'option' : 'options' }}</span>
-                                @if (count($photos) > 1)
-                                    <span class="hrc-pill hrc-pill-br"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>See more · {{ count($photos) }}</span>
-                                @endif
-                            </button>
-                        @else
-                            <div class="hrc-pic hrc-pic-empty" aria-hidden="true"><span class="hrc-pill hrc-pill-tl">{{ count($rows) }} {{ count($rows) === 1 ? 'option' : 'options' }}</span></div>
-                        @endif
-                    </div>
                     <div class="hrc-room-main">
                         <div class="hrc-room-head">
                             <h3 class="hrc-room-name">{{ $category->name }}</h3>
@@ -104,6 +90,7 @@
                             @foreach ($rows as $rowIndex => $occupancyRow)
                                 @php
                                     $occupancyLabel = (string) data_get($occupancyRow, 'label', '');
+                                    $occupancyMainImage = $category->main_photos[$occupancyLabel] ?? null;
                                     $guests = \App\Support\RoomOccupancy::parse($occupancyLabel);
                                     $options = [];
                                     foreach ((array) data_get($occupancyRow, 'amounts', []) as $index => $amount) {
