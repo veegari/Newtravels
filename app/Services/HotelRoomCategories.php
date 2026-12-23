@@ -118,9 +118,12 @@ class HotelRoomCategories
         $categories = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
         $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $categories->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
         $currencies = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))->orderBy('id')->pluck('currency', 'category_id');
+        $boards = DB::table('hotel_room_rates')->whereIn('category_id', $categories->pluck('id'))
+            ->select('category_id', 'board')->distinct()->get()->groupBy('category_id');
 
-        return $categories->map(function (object $category) use ($photos, $currencies): object {
+        return $categories->map(function (object $category) use ($photos, $currencies, $boards): object {
             $category->photos = $photos->get($category->id, collect());
+            $category->board_plans = self::standardBoardPlans($boards->get($category->id, collect())->pluck('board')->all());
             $category->amenity_ids = Schema::hasTable('hotel_room_category_amenities')
                 ? DB::table('hotel_room_category_amenities')->where('category_id', $category->id)->pluck('amenity_id')->map(fn ($id) => (int) $id)->all()
                 : [];
@@ -128,6 +131,24 @@ class HotelRoomCategories
 
             return $category;
         })->values();
+    }
+
+    /**
+     * Standard meal-plan flags derived from the actual imported rack-rate board names.
+     *
+     * @param array<int, string|null> $boards
+     * @return array<string, bool>
+     */
+    public static function standardBoardPlans(array $boards): array
+    {
+        $normalise = static fn (string $value): string => preg_replace('/[^a-z]/', '', strtolower($value));
+        $values = array_map($normalise, array_filter($boards, 'is_string'));
+
+        return [
+            'Bed and Breakfast' => (bool) array_intersect($values, ['bedandbreakfast', 'bb', 'breakfast']),
+            'Half Board' => (bool) array_intersect($values, ['halfboard', 'hb']),
+            'Full Board' => (bool) array_intersect($values, ['fullboard', 'fb']),
+        ];
     }
 
     /**
