@@ -150,38 +150,38 @@ Artisan::command('bookings:sync-supplier-status {--limit=100}', function (Suppli
     foreach ($models as $module => $model) {
         if ($checked >= $limit) break;
 
-        $remaining = $limit - $checked;
-        $candidates = $model::query()
+        $model::query()
             ->where('payment_status', 'paid')
             ->where('booking_status', 'pending')
             ->orderBy('booking_id')
-            ->limit($remaining)
-            ->get();
+            ->chunkById(100, function ($candidates) use ($module, $reconciliation, $limit, &$checked, &$updated): bool {
+                foreach ($candidates as $booking) {
+                    $data = $booking->booking_data;
+                    if (is_string($data)) $data = json_decode($data, true) ?: [];
+                    if (! is_array($data) || ! in_array($data['supplier_booking_status'] ?? '', ['processing', 'pending', 'unknown'], true)) {
+                        continue;
+                    }
 
-        foreach ($candidates as $booking) {
-            $data = $booking->booking_data;
-            if (is_string($data)) $data = json_decode($data, true) ?: [];
-            if (! is_array($data) || ! in_array($data['supplier_booking_status'] ?? '', ['processing', 'pending', 'unknown'], true)) {
-                continue;
-            }
+                    $reference = (string) $booking->booking_ref_no;
+                    if (! $reconciliation->canReconcile($module, $reference)) continue;
 
-            $reference = (string) $booking->booking_ref_no;
-            if (! $reconciliation->canReconcile($module, $reference)) continue;
+                    $checked++;
+                    try {
+                        $result = $reconciliation->reconcile($module, $reference);
+                        if (in_array($result['supplier_booking_status'] ?? '', ['confirmed', 'cancelled', 'failed'], true)) {
+                            $updated++;
+                        }
+                        $this->line($module.' '.$reference.': '.($result['supplier_booking_status'] ?? 'unknown'));
+                    } catch (\\Throwable $exception) {
+                        report($exception);
+                        $this->warn($module.' '.$reference.': supplier status lookup failed; booking remains unchanged.');
+                    }
 
-            $checked++;
-            try {
-                $result = $reconciliation->reconcile($module, $reference);
-                if (in_array($result['supplier_booking_status'] ?? '', ['confirmed', 'cancelled', 'failed'], true)) {
-                    $updated++;
+                    if ($checked >= $limit) return false;
                 }
-                $this->line($module.' '.$reference.': '.($result['supplier_booking_status'] ?? 'unknown'));
-            } catch (\Throwable $exception) {
-                report($exception);
-                $this->warn($module.' '.$reference.': supplier status lookup failed; booking remains unchanged.');
-            }
 
-            if ($checked >= $limit) break 2;
-        }
+                return true;
+            });
     }
 
     $this->info("Supplier status sync finished. Checked: {$checked}; terminal updates: {$updated}.");
