@@ -92,6 +92,11 @@
                             @endif
                         </div>
                         @if ($category->summary)<p class="hrc-summary">{{ $category->summary }}</p>@endif
+                        @if (!empty($category->amenities) && $category->amenities->isNotEmpty())
+                            <ul class="detail-facts-list d-flex flex-wrap gap-3 mt-2 mb-3" aria-label="Room amenities">
+                                @foreach ($category->amenities as $amenity)<li>{{ $amenity }}</li>@endforeach
+                            </ul>
+                        @endif
                         @if ($category->guest_note)<p class="hrc-note">{{ $category->guest_note }}</p>@endif
 
                         <div class="hrc-rates">
