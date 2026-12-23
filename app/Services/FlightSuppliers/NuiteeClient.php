@@ -118,6 +118,13 @@ class NuiteeClient
         return $this->request('POST', '/flights/prebooks', $payload, $requireEnabled, 180);
     }
 
+    public function attachServices(string $prebookId, array $selectedServices, bool $requireEnabled = true): array
+    {
+        return $this->request('POST', '/flights/prebooks/'.rawurlencode($prebookId).'/services', [
+            'selectedServices' => $selectedServices,
+        ], $requireEnabled, 120);
+    }
+
     public function book(array $payload, bool $requireEnabled = true): array
     {
         return $this->request('POST', '/flights/bookings', $payload, $requireEnabled, 180);
