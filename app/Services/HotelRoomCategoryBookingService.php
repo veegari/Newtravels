@@ -146,7 +146,7 @@ class HotelRoomCategoryBookingService
             for ($i = 0; $i < $count; $i++) $ages[] = isset($match[2], $match[3]) && $match[2] !== '' ? $match[2].'-'.$match[3] : 'Age to be confirmed';
         }
         if ($adults === 0 && $children === 0) {
-            $adults = \\App\\Support\\RoomOccupancy::parse($label)['adults'];
+            $adults = \App\Support\RoomOccupancy::parse($label)['adults'];
         }
         if ($adults < 1 || $adults > 10 || $children > 10) throw new InvalidArgumentException('The occupancy label could not be understood. Please contact us.');
         return [$adults, $children, $ages];
