@@ -101,6 +101,14 @@
                                 @if ($first === null) @continue @endif
                                 @php $firstPlan = $splitBoard($first['board']); @endphp
                                 <div class="hrc-rate" data-rate data-category="{{ $category->id }}" data-room="{{ $category->name }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $guests['adults'] }}" data-children="{{ $guests['children'] }}" data-guests="{{ $guests['adults'] + $guests['children'] }}" data-basis="{{ $category->pricing_basis ?? 'per_room' }}" data-board="{{ $first['board'] }}" data-amount="{{ $first['amount'] }}" data-price="{{ $money($first['amount']) }} {{ $currency }}">
+                                    @if ($occupancyMainImage)
+                                        <button type="button" class="hrc-rate-photo" data-photos='@json($photos)' data-title="{{ $category->name }}" aria-label="View shared {{ $category->name }} room gallery">
+                                            <img src="{{ $occupancyMainImage }}" alt="{{ $occupancyLabel }} room" loading="lazy">
+                                            <span>See photos</span>
+                                        </button>
+                                    @else
+                                        <div class="hrc-rate-photo hrc-rate-photo-empty" aria-hidden="true"></div>
+                                    @endif
                                     <div class="hrc-rate-main">
                                         <div class="hrc-rate-title">
                                             @include('travel.partials.occupancy-icons', ['adults' => $guests['adults'], 'children' => $guests['children']])
