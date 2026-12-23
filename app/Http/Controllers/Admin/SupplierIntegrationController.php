@@ -79,7 +79,7 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
                 'last_tested_at' => $row->last_tested_at ?? null,
                 'last_error' => $row->last_error ?? null,
                 'has_credentials' => collect($definition['fields'])->keys()->every(fn ($field) => filled($selectedCredentials[$field] ?? null)),
-                'can_activate' => $key !== 'nuitee' || (($row->environment ?? 'sandbox') === 'production' && ($row->connection_status ?? '') === 'sandbox_booking_tested'),
+                'can_activate' => $key !== 'nuitee' || (($row->environment ?? 'sandbox') === 'sandbox' || ($row->connection_status ?? '') === 'sandbox_booking_tested'),
             ];
         }
 
@@ -122,8 +122,9 @@ class SupplierIntegrationController extends \Illuminate\Routing\Controller
             return back()->withErrors(['enabled' => 'Save all required credentials before activating this supplier.']);
         }
         if ($provider === 'nuitee' && $request->boolean('enabled')
-            && ($data['environment'] !== 'production' || ! $existing || $existing->connection_status !== 'sandbox_booking_tested')) {
-            return back()->withErrors(['enabled' => 'Nuitee can only be activated in Production after Sandbox search, verify, prebook and booking certification all pass.']);
+            && $data['environment'] === 'production'
+            && (! $existing || $existing->connection_status !== 'sandbox_booking_tested')) {
+            return back()->withErrors(['enabled' => 'Nuitee Production activation requires successful Sandbox search, verify, prebook and booking certification. You can activate Nuitee in Sandbox for frontend testing at any time once the Sandbox API key is saved.']);
         }
 
         DB::table('supplier_integrations')->updateOrInsert(
