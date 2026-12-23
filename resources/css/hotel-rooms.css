@@ -13,9 +13,9 @@
 /* ---------- Room cards: photo on the left, one box per guest count on the right ---------- */
 .umepata-site .hrc-list { display: grid; gap: 24px; margin-top: 22px; }
 .umepata-site .hrc-room { container-type: inline-size; border: 1px solid #e3e8ef; border-radius: 20px; background: #fff; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); overflow: hidden; }
-.umepata-site .hrc-room-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-.umepata-site .hrc-room-side { padding: 12px 12px 0; background: #f7f6f1; }
-.umepata-site .hrc-pic { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; background: #e9e6da; cursor: zoom-in; }
+.umepata-site .hrc-room-grid { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: stretch; }
+.umepata-site .hrc-room-side { min-width: 0; padding: 12px 0 12px 12px; background: #f7f6f1; }
+.umepata-site .hrc-pic { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 5; background: #e9e6da; cursor: zoom-in; }
 .umepata-site .hrc-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .umepata-site .hrc-pic:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; }
 .umepata-site .hrc-pic-empty { cursor: default; background: linear-gradient(135deg, #e9e6da, #faf6ea); }
@@ -24,7 +24,7 @@
 .umepata-site .hrc-pill-br { right: 10px; bottom: 10px; }
 .umepata-site .hrc-pill svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.umepata-site .hrc-room-main { min-width: 0; padding: 16px 14px 18px; }
+.umepata-site .hrc-room-main { min-width: 0; padding: 14px 14px 16px; }
 .umepata-site .hrc-room-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .umepata-site .hrc-room-name { font: 800 21px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
 .umepata-site .hrc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -155,6 +155,14 @@
 .umepata-site .hrc-call:focus-visible, .umepata-site .hrc-mail:focus-visible, .umepata-site .hrc-jump:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; }
 
 @media (max-width: 640px) {
+    .umepata-site .hrc-room-grid { grid-template-columns: 88px minmax(0, 1fr); }
+    .umepata-site .hrc-room-side { padding: 10px 0 10px 10px; background: transparent; }
+    .umepata-site .hrc-pic { aspect-ratio: 3 / 4; border-radius: 10px; }
+    .umepata-site .hrc-room-main { padding: 11px 10px 13px; }
+    .umepata-site .hrc-pill { padding: 3px 6px; font-size: 10px; }
+    .umepata-site .hrc-pill-tl { top: 6px; left: 6px; }
+    .umepata-site .hrc-pill-br { right: 5px; bottom: 5px; }
+    .umepata-site .hrc-pill-br svg { display: none; }
     .umepata-site .hrc h2 { font-size: 24px; }
     .umepata-site .hrc-room-name { font-size: 19px; }
     .umepata-site .hrc-rate-main { padding: 12px 14px; }
