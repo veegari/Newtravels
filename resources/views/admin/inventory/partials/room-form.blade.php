@@ -12,7 +12,7 @@
     @if($method !== 'POST') @method($method) @endif
     <input type="hidden" name="_room_form" value="{{ $formId }}">
     <div class="row g-3 mb-3">
-        <div class="col-md-6">
+        <div class="col-md-4">
             <label class="form-label fw-semibold" for="hre-name-{{ $formId }}">Room name</label>
             <input class="form-control" id="hre-name-{{ $formId }}" name="name" maxlength="150" placeholder="e.g. Garden View Rooms" value="{{ $value('name', $room->name ?? '') }}" required>
             <div class="form-text">The name guests see on the room's card, for example Beachfront Rooms or Sea View Suites with Private Pool.</div>
@@ -30,7 +30,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-2">
             <label class="form-label fw-semibold" for="hre-pricing-basis-{{ $formId }}">Price basis</label>
             @php $currentPricingBasis = $value('pricing_basis', $room->pricing_basis ?? 'per_room'); @endphp
             <select class="form-select" id="hre-pricing-basis-{{ $formId }}" name="pricing_basis">
