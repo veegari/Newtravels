@@ -48,9 +48,21 @@ class NuiteeClient
             ->{$method}($path, $payload);
 
         if (! $response->successful()) {
-            $message = (string) data_get($response->json(), 'error.message',
-                data_get($response->json(), 'message', data_get($response->json(), 'error', 'Nuitee API request failed.')));
-            throw new RuntimeException('Nuitee API returned HTTP '.$response->status().': '.$message, $response->status());
+            $body = $response->json();
+            $error = data_get($body, 'error', []);
+            $message = (string) data_get($error, 'message',
+                data_get($body, 'message', is_string($error) ? $error : 'Nuitee API request failed.'));
+            $details = collect([
+                'code' => data_get($error, 'code'),
+                'key' => data_get($error, 'key'),
+                'description' => data_get($error, 'description'),
+                'details' => data_get($error, 'details'),
+                'errors' => data_get($error, 'errors'),
+            ])->filter(fn ($value) => $value !== null && $value !== '' && $value !== [])->all();
+            $detailText = $details
+                ? ' Details: '.json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                : '';
+            throw new RuntimeException('Nuitee API returned HTTP '.$response->status().': '.$message.$detailText, $response->status());
         }
 
         $data = $response->json();
