@@ -186,7 +186,7 @@ Artisan::command('bookings:sync-supplier-status {--limit=100}', function (Suppli
 
     $this->info("Supplier status sync finished. Checked: {$checked}; terminal updates: {$updated}.");
 
-    return self::SUCCESS;
+    return 0;
 })->purpose('Refresh pending paid bookings from their connected suppliers without resubmitting reservations');
 
 Schedule::command('bookings:sync-supplier-status --limit=100')
