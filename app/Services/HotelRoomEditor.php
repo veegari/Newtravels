@@ -139,6 +139,12 @@ class HotelRoomEditor
             $currency = 'USD';
         }
 
+        $pricingBasis = self::text($input['pricing_basis'] ?? 'per_room');
+        if (! in_array($pricingBasis, ['per_room', 'per_person'], true)) {
+            $errors[] = 'Choose whether this room is priced per room or per person, per night.';
+            $pricingBasis = 'per_room';
+        }
+
         // Seasons: a row with neither a name nor dates is an empty row and is ignored.
         $seasons = [];
         foreach (array_values(self::list($input['seasons'] ?? [])) as $position => $season) {
@@ -253,6 +259,7 @@ class HotelRoomEditor
         return [
             'room' => [
                 'name' => $name,
+                'pricing_basis' => $pricingBasis,
                 'units' => $units === '' ? null : (int) $units,
                 'summary' => $summary === '' ? null : $summary,
                 'guest_note' => $guestNote === '' ? null : $guestNote,
@@ -271,6 +278,7 @@ class HotelRoomEditor
             $id = (int) DB::table('hotel_room_categories')->insertGetId([
                 'hotel_id' => $hotelId,
                 'name' => $parsed['room']['name'],
+                'pricing_basis' => $parsed['room']['pricing_basis'] ?? 'per_room',
                 'units' => $parsed['room']['units'],
                 'summary' => $parsed['room']['summary'],
                 'guest_note' => $parsed['room']['guest_note'],
@@ -290,6 +298,7 @@ class HotelRoomEditor
         DB::transaction(function () use ($categoryId, $parsed): void {
             $changes = [
                 'name' => $parsed['room']['name'],
+                'pricing_basis' => $parsed['room']['pricing_basis'] ?? 'per_room',
                 'units' => $parsed['room']['units'],
                 'summary' => $parsed['room']['summary'],
                 'guest_note' => $parsed['room']['guest_note'],
