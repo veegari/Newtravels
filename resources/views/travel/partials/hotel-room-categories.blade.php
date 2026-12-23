@@ -112,7 +112,7 @@
                                 @endphp
                                 @if ($first === null) @continue @endif
                                 @php $firstPlan = $splitBoard($first['board']); @endphp
-                                <div class="hrc-rate" data-rate data-category="{{ $category->id }}" data-room="{{ $category->name }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $guests['adults'] }}" data-children="{{ $guests['children'] }}" data-board="{{ $first['board'] }}" data-amount="{{ $first['amount'] }}" data-price="{{ $money($first['amount']) }} {{ $currency }}">
+                                <div class="hrc-rate" data-rate data-category="{{ $category->id }}" data-room="{{ $category->name }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $guests['adults'] }}" data-children="{{ $guests['children'] }}" data-guests="{{ $guests['adults'] + $guests['children'] }}" data-basis="{{ $category->pricing_basis ?? 'per_room' }}" data-board="{{ $first['board'] }}" data-amount="{{ $first['amount'] }}" data-price="{{ $money($first['amount']) }} {{ $currency }}">
                                     <div class="hrc-rate-main">
                                         <div class="hrc-rate-title">
                                             @include('travel.partials.occupancy-icons', ['adults' => $guests['adults'], 'children' => $guests['children']])
@@ -137,7 +137,7 @@
                                         @endif
                                     </div>
                                     <div class="hrc-rate-buy">
-                                        <div class="hrc-price"><strong>{{ $money($first['amount']) }} {{ $currency }}</strong><span>per room per night</span></div>
+                                        <div class="hrc-price"><strong>{{ $money($first['amount']) }} {{ $currency }}</strong><span>{{ ($category->pricing_basis ?? 'per_room') === 'per_person' ? 'per person per night' : 'per room per night' }}</span></div>
                                         <div class="hrc-controls">
                                             <select class="hrc-qty" data-qty aria-label="Number of rooms: {{ $category->name }}, {{ $occupancyLabel }}">
                                                 @for ($qty = 0; $qty <= $maxRooms; $qty++)<option value="{{ $qty }}">{{ $qty }}</option>@endfor
@@ -155,7 +155,7 @@
     </div>
     <div class="hrc-empty" data-hrc-empty hidden>
         <strong>No room has a rate for that many guests.</strong>
-        <p>Our rates are per room. Try a different guest count, or call or email us and we will help you plan the rooms.</p>
+        <p>Try a different guest count, or call or email us and we will help you plan the rooms.</p>
         <button type="button" class="hrc-filter-clear" data-hrc-clear>Show all rooms</button>
     </div>
     @if (!empty($policy))
@@ -290,8 +290,11 @@
         const plan = planOf(current);
         bar.querySelector('[data-bar-title]').textContent = qty + (qty === 1 ? ' room selected' : ' rooms selected');
         bar.querySelector('[data-bar-sub]').textContent = qty + '\u00d7 ' + current.dataset.room + ' \u00b7 ' + current.dataset.occupancy + ' \u00b7 ' + boardName(plan.board);
-        bar.querySelector('[data-bar-amount]').textContent = money(plan.amount * qty);
-        bar.querySelector('[data-bar-for]').textContent = qty === 1 ? 'for 1 room' : 'for ' + qty + ' rooms';
+        const guests = Number(current.dataset.guests || 1);
+        const multiplier = current.dataset.basis === 'per_person' ? guests : 1;
+        bar.querySelector('[data-bar-amount]').textContent = money(plan.amount * multiplier * qty);
+        bar.querySelector('[data-bar-for]').textContent = (qty === 1 ? 'for 1 room' : 'for ' + qty + ' rooms')
+            + (multiplier > 1 ? ' · ' + guests + ' guests per room included' : '');
     };
 
     const choose = (rate, qty) => {
@@ -347,7 +350,10 @@
         form.querySelector('[data-f-quantity]').value = String(qty);
         form.querySelector('[data-sum-room]').textContent = qty + '\u00d7 ' + current.dataset.room;
         form.querySelector('[data-sum-detail]').textContent = current.dataset.occupancy + ' \u00b7 ' + plan.board;
-        form.querySelector('[data-sum-price]').textContent = money(plan.amount * qty) + ' per night, at today\u2019s rate';
+        const guestsPerRoom = Number(current.dataset.guests || 1);
+        const rateMultiplier = current.dataset.basis === 'per_person' ? guestsPerRoom : 1;
+        form.querySelector('[data-sum-price]').textContent = money(plan.amount * rateMultiplier * qty) + ' per night, at today\u2019s rate'
+            + (rateMultiplier > 1 ? ' (' + money(plan.amount) + ' × ' + guestsPerRoom + ' guests × ' + qty + ' rooms)' : '');
         renderGuestFields();
         if (!checkout.open) { body.classList.add('hrc-lock'); checkout.showModal(); }
     };
