@@ -271,3 +271,4 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         return $decoded;
     }
 }
+}
