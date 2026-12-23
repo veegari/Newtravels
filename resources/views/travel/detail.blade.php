@@ -8,7 +8,7 @@
     @if($module === 'hotels')
         @php
             $hotelMainImage = !empty($item->img)
-                ? (str_starts_with((string) $item->img, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img))
+                ? (str_starts_with((string) $item->img, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img))
                 : asset('assets/img/hotel.jpg');
         @endphp
         <section class="hotel-detail-hero">
@@ -24,7 +24,7 @@
                     <div class="hotel-hero-thumbnails" aria-label="Hotel gallery preview">
                         @foreach($item->gallery->take(4) as $galleryImage)
                             <a href="#hotel-gallery" aria-label="View hotel gallery photo {{ $loop->iteration }}">
-                                <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="" loading="lazy">
+                                <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="" loading="lazy">
                             </a>
                         @endforeach
                         <a class="hotel-hero-more" href="#hotel-gallery">+{{ $item->gallery->count() }} photos</a>
@@ -35,8 +35,8 @@
         @if($item->gallery->isNotEmpty())
             <section class="hotel-gallery-strip site-container" id="hotel-gallery" aria-label="Hotel photo gallery">
                 @foreach($item->gallery as $galleryImage)
-                    <a href="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" target="_blank" rel="noopener">
-                        <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} photo {{ $loop->iteration }}" loading="lazy">
+                    <a href="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" target="_blank" rel="noopener">
+                        <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} photo {{ $loop->iteration }}" loading="lazy">
                     </a>
                 @endforeach
             </section>
