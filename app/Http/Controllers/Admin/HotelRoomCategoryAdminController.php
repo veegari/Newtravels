@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Staff add, change and remove the rooms of a hotel that publishes room rates (a room name with its guest-count
@@ -92,6 +93,7 @@ class HotelRoomCategoryAdminController extends \Illuminate\Routing\Controller
 
     private function syncCategoryAmenities(int $categoryId, array $amenityIds, array $newAmenities): void
     {
+        if (! Schema::hasTable('hotel_room_category_amenities')) return;
         $ids = array_map('intval', $amenityIds);
         if ($ids && DB::table('hotels_settings')->whereIn('id', $ids)->where('setting_type', '!=', 'room_amenities')->exists()) {
             abort(422, 'Choose valid room amenities.');
