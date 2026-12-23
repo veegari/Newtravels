@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Services\FlightSuppliers\NuiteeClient;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
