@@ -5,6 +5,43 @@
 
 @section('content')
 <main class="results-page">
+    @if($module === 'hotels')
+        @php
+            $hotelMainImage = !empty($item->img)
+                ? (str_starts_with((string) $item->img, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img))
+                : asset('assets/img/hotel.jpg');
+        @endphp
+        <section class="hotel-detail-hero">
+            <img class="hotel-detail-hero-image" src="{{ $hotelMainImage }}" alt="{{ $item->name }}">
+            <div class="hotel-detail-hero-shade"></div>
+            <div class="site-container hotel-detail-hero-content">
+                <a href="{{ url()->previous() }}" class="results-back">← Back to results</a>
+                <span class="eyebrow eyebrow-dark">HOTEL</span>
+                <h1>{{ $item->name }}</h1>
+                <p>{{ trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') ?: ($item->location ?? '') }}</p>
+                @if($item->gallery->isNotEmpty())
+                    <a class="hotel-gallery-shortcut" href="#hotel-gallery" aria-label="Open hotel photo gallery"><span aria-hidden="true">▧</span><span>View all photos</span></a>
+                    <div class="hotel-hero-thumbnails" aria-label="Hotel gallery preview">
+                        @foreach($item->gallery->take(4) as $galleryImage)
+                            <a href="#hotel-gallery" aria-label="View hotel gallery photo {{ $loop->iteration }}">
+                                <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="" loading="lazy">
+                            </a>
+                        @endforeach
+                        <a class="hotel-hero-more" href="#hotel-gallery">+{{ $item->gallery->count() }} photos</a>
+                    </div>
+                @endif
+            </div>
+        </section>
+        @if($item->gallery->isNotEmpty())
+            <section class="hotel-gallery-strip site-container" id="hotel-gallery" aria-label="Hotel photo gallery">
+                @foreach($item->gallery as $galleryImage)
+                    <a href="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" target="_blank" rel="noopener">
+                        <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} photo {{ $loop->iteration }}" loading="lazy">
+                    </a>
+                @endforeach
+            </section>
+        @endif
+    @else
     <section class="results-hero">
         <div class="site-container">
             <a href="{{ url()->previous() }}" class="results-back">← Back to results</a>
@@ -24,10 +61,12 @@
             @endif
         </div>
     </section>
+    @endif
 
     <section class="results-content site-container">
         <div class="detail-layout">
             <article class="detail-main">
+                @if($module !== 'hotels')
                 <div class="detail-cover">
                     <img src="{{ !empty($item->img) ? (str_starts_with((string) $item->img, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img)) : asset('assets/img/hotel.jpg') }}" alt="{{ $item->name }}">
                 </div>
@@ -37,6 +76,7 @@
                             <div class="col-4 col-md-3"><img class="img-fluid rounded" style="width:100%;height:110px;object-fit:cover" src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} gallery image" loading="lazy"></div>
                         @endforeach
                     </div>
+                @endif
                 @endif
                 <div class="detail-copy">
                     <h2>About this {{ $module === 'cars' ? 'vehicle' : rtrim($module, 's') }}</h2>
