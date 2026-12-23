@@ -90,7 +90,7 @@
                             @foreach ($rows as $rowIndex => $occupancyRow)
                                 @php
                                     $occupancyLabel = (string) data_get($occupancyRow, 'label', '');
-                                    $occupancyMainImage = $category->main_photos[$occupancyLabel] ?? null;
+                                    $occupancyMainImage = $category->main_photos[$occupancyLabel] ?? ($photos[0] ?? null);
                                     $guests = \App\Support\RoomOccupancy::parse($occupancyLabel);
                                     $options = [];
                                     foreach ((array) data_get($occupancyRow, 'amounts', []) as $index => $amount) {
