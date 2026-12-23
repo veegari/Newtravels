@@ -7,6 +7,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Vacation rentals (bnb) are hotel records with a row in vacation_rental_details.
@@ -256,6 +257,14 @@ class VacationRentalCatalogue
             return $path;
         }
 
-        return asset(str_starts_with($path, 'inventory/') ? 'storage/'.$path : 'uploads/'.ltrim($path, '/'));
+        // Inventory photos are stored on Laravel's public disk. On Laravel Cloud this
+        // disk is the attached public bucket, so never build /storage URLs by hand.
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        return str_starts_with($path, 'inventory/')
+            ? Storage::disk('public')->url($path)
+            : asset('uploads/'.ltrim($path, '/'));
     }
 }
