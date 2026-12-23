@@ -7,6 +7,7 @@ use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
