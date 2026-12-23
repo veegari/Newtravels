@@ -69,7 +69,7 @@ class FeaturedListings
                 self::country())
             ->orderBy('hotels.hotel_order')->orderBy('hotels.id')->limit(200)->get();
 
-        // Hotels with a published rate sheet show their lowest Bed & Breakfast price of the current season as a "from" price.
+        // Hotels with published room rates show their lowest available current-season rate as a "from" price.
         $fromPrices = HotelRoomCategories::fromPrices($rows->pluck('id')->map(fn ($id): int => (int) $id)->all());
 
         return self::group($rows, 'location', function (object $hotel) use ($fromPrices): object {
