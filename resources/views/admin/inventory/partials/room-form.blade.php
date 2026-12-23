@@ -54,7 +54,7 @@
         @if($room && $room->photos->isNotEmpty())
             <div class="d-flex flex-wrap gap-2 mt-2">
                 @foreach($room->photos as $photo)
-                    <img src="{{ \\App\\Services\\HotelRoomCategories::imageUrl($photo->img) }}" alt="{{ $room->name }} photo" style="width:76px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #ddd">
+                    <img src="{{ \App\Services\HotelRoomCategories::imageUrl($photo->img) }}" alt="{{ $room->name }} photo" style="width:76px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #ddd">
                 @endforeach
             </div>
             <div class="form-text">To remove an existing photo, use the room photos section below.</div>
