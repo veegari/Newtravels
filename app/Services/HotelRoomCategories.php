@@ -45,7 +45,7 @@ class HotelRoomCategories
     /** Public address of a category photo. */
     public static function imageUrl(string $path): string
     {
-        return preg_match('#^https?://#i', $path) ? $path : Storage::disk('public')->url(ltrim($path, '/'));
+        return VacationRentalCatalogue::imageUrl($path) ?? '';
     }
 
     /**
