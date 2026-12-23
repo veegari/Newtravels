@@ -74,8 +74,15 @@ class HotelRoomCategories
         $ids = $categories->pluck('id');
         $rates = DB::table('hotel_room_rates')->whereIn('category_id', $ids)->get()->groupBy('category_id');
         $photos = DB::table('hotel_room_category_images')->whereIn('category_id', $ids)->orderBy('sort_order')->orderBy('id')->get()->groupBy('category_id');
+        $amenities = Schema::hasTable('hotel_room_category_amenities')
+            ? DB::table('hotel_room_category_amenities')
+                ->join('hotels_settings', 'hotels_settings.id', '=', 'hotel_room_category_amenities.amenity_id')
+                ->whereIn('hotel_room_category_amenities.category_id', $ids)
+                ->where('hotels_settings.setting_type', 'room_amenities')
+                ->orderBy('hotels_settings.name')->get(['hotel_room_category_amenities.category_id', 'hotels_settings.name'])->groupBy('category_id')
+            : collect();
 
-        return $categories->map(function (object $category) use ($rates, $photos, $day): object {
+        return $categories->map(function (object $category) use ($rates, $photos, $amenities, $day): object {
             $lines = $rates->get($category->id, collect());
             $season = self::seasonOn($lines, $day);
             $current = $lines->where('season', $season['name']);
@@ -87,6 +94,7 @@ class HotelRoomCategories
                 'summary' => $category->summary,
                 'guest_note' => $category->guest_note,
                 'photos' => $photos->get($category->id, collect())->map(fn (object $photo): string => self::imageUrl($photo->img))->all(),
+                'amenities' => $amenities->get($category->id, collect())->pluck('name')->values(),
                 'currency' => (string) ($lines->first()->currency ?? 'USD'),
                 'boards' => self::boardNames($current),
                 'rows' => self::rows($current),
@@ -113,6 +121,9 @@ class HotelRoomCategories
 
         return $categories->map(function (object $category) use ($photos, $currencies): object {
             $category->photos = $photos->get($category->id, collect());
+            $category->amenity_ids = Schema::hasTable('hotel_room_category_amenities')
+                ? DB::table('hotel_room_category_amenities')->where('category_id', $category->id)->pluck('amenity_id')->map(fn ($id) => (int) $id)->all()
+                : [];
             $category->currency = $currencies->get($category->id);
 
             return $category;
