@@ -6,6 +6,7 @@ use App\Contracts\ModuleBookingSupplier;
 use InvalidArgumentException;
 use LogicException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ModuleSupplierRegistry
 {
@@ -21,7 +22,7 @@ class ModuleSupplierRegistry
         $key = strtolower(trim($supplier));
         $configFile = $this->configFile($module);
         $definition = config($configFile.'.providers.'.$key);
-        $savedEnabled = $module === 'flights'
+        $savedEnabled = $module === 'flights' && Schema::hasTable('supplier_integrations')
             ? DB::table('supplier_integrations')->where('provider', $key)->value('enabled')
             : null;
         $enabled = $savedEnabled === null
