@@ -403,7 +403,7 @@ class HotelRateImport
             $plan['errors'][] = 'The first row must have a column called "Season" (and "Season dates").';
         }
         if ($occupancyColumns === []) {
-            $plan['errors'][] = 'There are no guest count columns (Single, Double, Triple (3 adults) and so on) after the first five columns.';
+            $plan['errors'][] = 'There are no guest count columns (Single, Double, Triple (3 adults) and so on) after the fixed columns.';
         }
         if ($plan['errors'] !== []) {
             return null;
