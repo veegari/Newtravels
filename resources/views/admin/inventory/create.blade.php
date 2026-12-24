@@ -39,6 +39,19 @@
                     <div class="col-md-3" data-bnb-only hidden><label class="form-label">Maximum nights</label><input class="form-control" type="number" name="max_nights" min="1" max="365" value="{{ old('max_nights') }}"><div class="form-text">Leave empty for no limit.</div></div>
                     <div class="col-12" data-bnb-only hidden><label class="form-label">House rules</label><textarea class="form-control" rows="3" name="house_rules">{{ old('house_rules') }}</textarea></div>
                 @endif
+                <div class="col-md-6">
+                    <label class="form-label" for="accommodation-type">Type of accommodation</label>
+                    <select class="form-select" id="accommodation-type" name="accommodation_type" required>
+                        @foreach($accommodationTypes as $type)
+                            <option value="{{ $type }}" @selected(old('accommodation_type', 'Hotel') === $type)>{{ $type }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-text">Choose the property’s accommodation type. Select Other to enter a type not listed.</div>
+                </div>
+                <div class="col-md-6" id="custom-accommodation-type-wrap" @if(old('accommodation_type', 'Hotel') !== 'Other') hidden @endif>
+                    <label class="form-label" for="custom-accommodation-type">Custom accommodation type</label>
+                    <input class="form-control" id="custom-accommodation-type" name="custom_accommodation_type" value="{{ old('custom_accommodation_type') }}" maxlength="100" placeholder="Enter accommodation type" @if(old('accommodation_type', 'Hotel') === 'Other') required @endif>
+                </div>
                 <div class="col-md-6"><label class="form-label">City / destination</label><input class="form-control" name="location" value="{{ old('location') }}" required></div>
                 <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ old('address') }}"></div>
                 <div class="col-md-4"><label class="form-label">Stars</label><select class="form-select" name="stars"><option value="">Not set</option>@for($n=1;$n<=7;$n++)<option value="{{ $n }}">{{ $n }} stars</option>@endfor</select></div>
@@ -92,6 +105,19 @@
 (() => {
     const select = document.getElementById('listing-type');
     if (!select) return;
+    const accommodationType = document.getElementById('accommodation-type');
+    const customWrap = document.getElementById('custom-accommodation-type-wrap');
+    const customInput = document.getElementById('custom-accommodation-type');
+    const syncCustomType = () => {
+        const isOther = accommodationType && accommodationType.value === 'Other';
+        if (customWrap) customWrap.hidden = !isOther;
+        if (customInput) {
+            customInput.disabled = !isOther;
+            customInput.required = !!isOther;
+        }
+    };
+    accommodationType?.addEventListener('change', syncCustomType);
+    syncCustomType();
     const blocks = document.querySelectorAll('[data-bnb-only]');
     const sync = () => {
         const on = select.value === 'vacation-rental';
