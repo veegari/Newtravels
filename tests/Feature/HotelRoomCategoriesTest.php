@@ -780,6 +780,48 @@ class HotelRoomCategoriesTest extends TestCase
             ->assertSee('<h3 class="hrc-room-name">Beachfront Rooms</h3>', false);
     }
 
+    public function test_profit_calculator_compares_current_season_and_uses_sto_plus_markup_as_the_selling_rate(): void
+    {
+        $id = $this->installPongwe();
+        (require base_path('database/migrations/2026_12_22_000001_create_hotel_room_sto_rates_table.php'))->up();
+        (require base_path('database/migrations/2026_12_24_000002_create_hotel_room_category_profit_markups_table.php'))->up();
+        $this->inPeakSeason();
+
+        $category = DB::table('hotel_room_categories')->where('hotel_id', $id)->where('name', 'Garden View Rooms')->first();
+        $rack = DB::table('hotel_room_rates')->where('category_id', $category->id)
+            ->where('season', 'Peak')->where('board', 'Bed & Breakfast')->where('occupancy', 'Single')->first();
+
+        DB::table('hotel_room_sto_rates')->insert([
+            'category_id' => $category->id, 'season' => 'Peak', 'season_order' => $rack->season_order,
+            'season_dates' => $rack->season_dates, 'season_ranges' => $rack->season_ranges,
+            'board' => $rack->board, 'occupancy' => $rack->occupancy,
+            'occupancy_order' => $rack->occupancy_order, 'amount' => 200, 'currency' => 'USD',
+        ]);
+
+        $calculator = HotelRoomCategories::profitCalculatorForAdmin($id);
+        $garden = collect($calculator)->firstWhere('name', 'Garden View Rooms');
+        $rate = collect($garden['rows'])->first(fn (array $row): bool => $row['occupancy'] === 'Single' && $row['board'] === 'Bed & Breakfast');
+        $this->assertSame('Peak', $garden['season']);
+        $this->assertSame(200.0, $rate['sto']);
+        $this->assertSame((float) $rack->amount, $rate['rack']);
+        $this->assertSame(round((float) $rack->amount - 200, 2), $rate['difference']);
+
+        $this->actingAs($this->staff());
+        $this->put(route('admin.inventory.profit-markups.update', $id), [
+            'markup' => [$category->id => '55.00'],
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertDatabaseHas('hotel_room_category_profit_markups', ['category_id' => $category->id, 'markup_amount' => '55.00']);
+
+        $publicCategory = HotelRoomCategories::forHotel($id)->firstWhere('name', 'Garden View Rooms');
+        $publicRate = collect($publicCategory->rows)->first(fn (array $row): bool => $row['label'] === 'Single');
+        $this->assertSame(255.0, $publicRate['amounts'][0], 'The public price is the STO rate plus the saved markup.');
+        
+        $this->get('/admin/inventory/hotels/'.$id)->assertOk()
+            ->assertSee('Room profit calculator')
+            ->assertSee('Rack − STO')
+            ->assertSee('Save markups and update selling prices');
+    }
+
     public function test_room_changes_are_limited_to_staff_with_hotel_permission_and_to_the_right_hotel(): void
     {
         $id = $this->installPongwe();
