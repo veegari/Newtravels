@@ -210,7 +210,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
         }
         DB::table($module)->where('id', $id)->update($updateData);
         if ($request->hasFile('image')) {
-            $newImage = $request->file('image')->store('inventory/'.$module, 'public');
+            $newImage = $request->file('image')->storePublicly('inventory/'.$module, 'public');
             DB::table($module)->where('id', $id)->update(['img' => $newImage]);
             if (str_starts_with((string) $item->img, 'inventory/')) Storage::disk('public')->delete($item->img);
         }
