@@ -126,7 +126,7 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         $user = Auth::user();
         abort_unless(! empty($user->user_id) && is_numeric($user->getKey()), 422, 'The signed-in staff account is missing its legacy ownership identifiers.');
 
-        $imagePath = $request->file('image')?->store('inventory/'.$module, 'public');
+        $imagePath = $request->file('image')?->storePublicly('inventory/'.$module, 'public');
         $now = now()->timestamp;
         $usesMysql = DB::connection()->getDriverName() === 'mysql';
         $lockName = 'inventory-create-'.$module;
