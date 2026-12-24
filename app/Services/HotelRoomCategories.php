@@ -280,6 +280,7 @@ class HotelRoomCategories
 
         $prices = [];
         foreach ($rows->groupBy('category_id') as $lines) {
+            $lines = self::sellingLines((int) $lines->first()->category_id, $lines);
             $season = self::seasonOn($lines, $day);
             foreach ($lines->where('season', $season['name']) as $line) {
                 $id = (int) $line->hotel_id;
