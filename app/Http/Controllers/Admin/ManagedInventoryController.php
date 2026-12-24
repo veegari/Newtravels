@@ -98,6 +98,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['rental'] = VacationRentalCatalogue::details($id);
             $data['kinds'] = VacationRentalCatalogue::KINDS;
             $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
+            $data['profitCalculator'] = HotelRoomCategories::profitCalculatorForAdmin($id);
             // The room editor: ready when the room tables exist. A room whose form was sent back with messages keeps what was typed.
             $data['roomEditorReady'] = HotelRoomCategories::ready();
             // Rate sheets: STO rates live in a table of their own and only staff who may edit hotels see them.
@@ -303,6 +304,33 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             'status' => $data['status'], 'updated_at' => now(),
         ]);
         return back()->with('status', 'Rate contract status updated.');
+    }
+
+    public function saveProfitMarkups(Request $request, int $hotelId): RedirectResponse
+    {
+        $this->authorizeModule('hotels', 'edit');
+        abort_unless(DB::table('hotels')->where('id', $hotelId)->exists(), 404);
+        abort_unless(HotelRoomCategories::ready() && Schema::hasTable('hotel_room_category_profit_markups'), 404);
+
+        $data = $request->validate([
+            'markup' => ['required', 'array', 'min:1'],
+            'markup.*' => ['required', 'numeric', 'min:0', 'max:9999999.99'],
+        ]);
+
+        DB::transaction(function () use ($hotelId, $data): void {
+            foreach ($data['markup'] as $categoryId => $amount) {
+                $category = DB::table('hotel_room_categories')
+                    ->where('id', (int) $categoryId)->where('hotel_id', $hotelId)->first();
+                abort_unless($category, 422, 'One of the selected room categories does not belong to this hotel.');
+
+                DB::table('hotel_room_category_profit_markups')->updateOrInsert(
+                    ['category_id' => (int) $categoryId],
+                    ['markup_amount' => round((float) $amount, 2), 'created_at' => now(), 'updated_at' => now()]
+                );
+            }
+        });
+
+        return back()->with('status', 'Room-category selling markups saved. Customer prices now use STO plus the saved markup.');
     }
 
     public function updateRate(Request $request, int $hotelId, int $rateId): RedirectResponse
