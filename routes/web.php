@@ -100,6 +100,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/inventory/hotels/{hotelId}/rate-sheets/template', [HotelRateSheetController::class, 'template'])->whereNumber('hotelId')->name('inventory.rate-sheets.template');
     Route::get('/inventory/hotels/{hotelId}/rate-sheets/{token}', [HotelRateSheetController::class, 'review'])->whereNumber('hotelId')->where('token', '[A-Za-z0-9]{32}')->name('inventory.rate-sheets.review');
     Route::post('/inventory/hotels/{hotelId}/rate-sheets/{token}/confirm', [HotelRateSheetController::class, 'confirm'])->whereNumber('hotelId')->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1')->name('inventory.rate-sheets.confirm');
+    Route::put('/inventory/hotels/{hotelId}/profit-markups', [ManagedInventoryController::class, 'saveProfitMarkups'])->whereNumber('hotelId')->name('inventory.profit-markups.update');
     Route::post('/inventory/hotels/{hotelId}/rates', [ManagedInventoryController::class, 'storeRate'])->whereNumber('hotelId')->name('inventory.rates.store');
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
