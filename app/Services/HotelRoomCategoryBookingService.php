@@ -118,7 +118,7 @@ class HotelRoomCategoryBookingService
             'customer_notes' => trim((string) ($input['notes'] ?? '')),
         ];
 
-        $booking = DB::transaction(function () use ($hotel, $category, $quantity, $occupancy, $board, $checkin, $checkout, $adults, $children, $guests, $contact, $dial, $phone, $currency, $total, $nights, $reference, $bookingData, $childAges, $customer): HotelBooking {
+        $booking = DB::transaction(function () use ($hotel, $category, $quantity, $occupancy, $board, $checkin, $checkout, $adults, $children, $guests, $contact, $dial, $phone, $currency, $total, $costTotal, $nights, $reference, $bookingData, $childAges, $customer): HotelBooking {
             $attributes = [
                 'booking_ref_no' => $reference, 'module_type' => 'hotels', 'booking_date' => now()->toDateString(),
                 'booking_status' => 'pending', 'payment_status' => 'unpaid', 'user_id' => (string) $customer->user_id,
