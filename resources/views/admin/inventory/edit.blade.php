@@ -285,7 +285,7 @@
                                 <label class="form-label fw-semibold" for="category-markup-{{ $category['id'] }}">Markup added to STO</label>
                                 <div class="input-group">
                                     <span class="input-group-text">{{ $category['currency'] }}</span>
-                                    <input class="form-control" id="category-markup-{{ $category['id'] }}" type="number" name="markup[{{ $category['id'] }}]" min="0" max="9999999.99" step="0.01" value="{{ number_format($category['markup'], 2, '.', '') }}" required>
+                                    <input class="form-control" id="category-markup-{{ $category['id'] }}" type="number" name="markup[{{ $category['id'] }}]" min="0" max="9999999.99" step="0.01" value="{{ old('markup.'.$category['id'], number_format($category['markup'], 2, '.', '')) }}" required>
                                 </div>
                             </div>
                         </div>
@@ -312,7 +312,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        @if(collect($category['rows'])->isEmpty() || collect($category['rows'])->every(fn($rate) => $rate['sto'] === null))
+                        @if(!$category['has_sto'])
                             <p class="small text-warning mt-2 mb-0">STO rates have not been uploaded for this category and season. Upload its STO rate sheet before using the calculator price.</p>
                         @endif
                     </div>
