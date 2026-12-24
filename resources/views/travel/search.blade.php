@@ -44,7 +44,7 @@
                         @endif
                     </div>
                     <div class="result-main">
-                        <span class="result-type">{{ ucfirst($module === 'cars' ? 'Car rental' : rtrim($module, 's')) }}</span>
+                        <span class="result-type">{{ $module === 'hotels' ? (filled($item->accommodation_type ?? null) ? $item->accommodation_type : 'Hotel') : ucfirst($module === 'cars' ? 'Car rental' : rtrim($module, 's')) }}</span>
                         <h3>{{ $item->name }}</h3>
                         <p class="result-location">⌖ {{ $module === 'hotels' ? $item->location : ($module === 'tours' ? ($item->location ?: 'Location to be confirmed') : trim(($item->car_city ?? '').' '.($item->car_country ?? ''))) }}</p>
                         @if($module === 'hotels')
