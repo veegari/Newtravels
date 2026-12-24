@@ -57,11 +57,13 @@ class HotelRoomCategoryBookingService
 
         $rackLines = DB::table('hotel_room_rates')->where('category_id', $categoryId)
             ->where('board', $board)->where('occupancy', $occupancy)->get();
-        $stoLines = Schema::hasTable('hotel_room_sto_rates')
+        $hasStoForCategory = Schema::hasTable('hotel_room_sto_rates')
+            && DB::table('hotel_room_sto_rates')->where('category_id', $categoryId)->exists();
+        $stoLines = $hasStoForCategory
             ? DB::table('hotel_room_sto_rates')->where('category_id', $categoryId)
                 ->where('board', $board)->where('occupancy', $occupancy)->get()
             : collect();
-        $useSto = $stoLines->isNotEmpty();
+        $useSto = $hasStoForCategory;
         $lines = $useSto ? $stoLines : $rackLines;
         if ($lines->isEmpty()) throw new InvalidArgumentException('The selected meal plan and occupancy are not available.');
 
