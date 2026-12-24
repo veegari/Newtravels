@@ -61,6 +61,7 @@ class InventoryCreationTest extends TestCase
             $table->string('status');
             $table->string('img')->nullable();
             $table->integer('hotel_type_id');
+            $table->string('accommodation_type', 100)->nullable();
             $table->text('desc')->nullable();
             $table->string('stars')->nullable();
             $table->string('featured');
@@ -243,13 +244,14 @@ class InventoryCreationTest extends TestCase
         $this->actingAs($this->staff());
         $this->post('/admin/inventory/hotels', [
             'name' => 'New Safari Lodge', 'currency' => 'USD', 'status' => '0', 'featured' => '0',
-            'location' => 'Serengeti', 'booking_age_requirement' => 18,
+            'location' => 'Serengeti', 'booking_age_requirement' => 18, 'accommodation_type' => 'Safari Lodge',
             'image' => UploadedFile::fake()->image('lodge.jpg'),
         ])->assertRedirect('/admin/inventory/hotels/1');
 
         $hotel = DB::table('hotels')->first();
         $this->assertSame('legacy-admin-7', $hotel->user_id);
         $this->assertSame('0', $hotel->status);
+        $this->assertSame('Safari Lodge', $hotel->accommodation_type);
         $this->assertStringStartsWith('inventory/hotels/', $hotel->img);
         Storage::disk('public')->assertExists($hotel->img);
     }
