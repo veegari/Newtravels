@@ -323,6 +323,9 @@ class HotelRoomEditor
                 DB::table('hotel_room_category_amenities')->where('category_id', $categoryId)->delete();
             }
             DB::table('hotel_room_rates')->where('category_id', $categoryId)->delete();
+            if (Schema::hasTable('hotel_room_category_profit_markups')) {
+                DB::table('hotel_room_category_profit_markups')->where('category_id', $categoryId)->delete();
+            }
             DB::table('hotel_room_categories')->where('id', $categoryId)->delete();
         });
         foreach ($photos as $path) {
