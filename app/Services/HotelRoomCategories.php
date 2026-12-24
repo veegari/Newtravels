@@ -193,6 +193,7 @@ class HotelRoomCategories
                 'opens' => $season['opens']?->format('j F'),
                 'currency' => (string) ($stoCurrent->first()->currency ?? $rackCurrent->first()->currency ?? 'USD'),
                 'pricing_basis' => (string) ($category->pricing_basis ?? 'per_room'),
+                'has_sto' => $stoCurrent->isNotEmpty(),
                 'markup' => $markup,
                 'rows' => $rows,
             ];
