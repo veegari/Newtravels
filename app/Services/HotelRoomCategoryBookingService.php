@@ -54,13 +54,23 @@ class HotelRoomCategoryBookingService
             throw new InvalidArgumentException('The requested room quantity exceeds the listed number of rooms.');
         }
 
-        $lines = DB::table('hotel_room_rates')->where('category_id', $categoryId)
+        $rackLines = DB::table('hotel_room_rates')->where('category_id', $categoryId)
             ->where('board', $board)->where('occupancy', $occupancy)->get();
+        $stoLines = Schema::hasTable('hotel_room_sto_rates')
+            ? DB::table('hotel_room_sto_rates')->where('category_id', $categoryId)
+                ->where('board', $board)->where('occupancy', $occupancy)->get()
+            : collect();
+        $useSto = $stoLines->isNotEmpty();
+        $lines = $useSto ? $stoLines : $rackLines;
         if ($lines->isEmpty()) throw new InvalidArgumentException('The selected meal plan and occupancy are not available.');
 
+        $markupAmount = $useSto && Schema::hasTable('hotel_room_category_profit_markups')
+            ? (float) (DB::table('hotel_room_category_profit_markups')->where('category_id', $categoryId)->value('markup_amount') ?? 0)
+            : 0.0;
         $pricingBasis = (string) ($category->pricing_basis ?? 'per_room');
         $guestCountPerRoom = $adultsPerRoom + $childrenPerRoom;
         $rateMultiplier = $pricingBasis === 'per_person' ? $guestCountPerRoom : 1;
+        $costTotal = 0.0;
         $total = 0.0;
         $currency = (string) $lines->first()->currency;
         for ($night = $start; $night->lt($end); $night = $night->addDay()) {
@@ -79,7 +89,9 @@ class HotelRoomCategoryBookingService
             });
             if (!$line) throw new InvalidArgumentException('The selected rate does not cover every night. Please choose different dates or contact us.');
             if ((string) $line->currency !== $currency) throw new InvalidArgumentException('The rate sheet has inconsistent currencies. Please contact Umepata.');
-            $total += (float) $line->amount * $rateMultiplier * $quantity;
+            $baseAmount = (float) $line->amount;
+            $costTotal += $baseAmount * $rateMultiplier * $quantity;
+            $total += ($baseAmount + $markupAmount) * $rateMultiplier * $quantity;
         }
 
         $country = DB::table('countries')->where('id', $contact['phone_country_code'] ?? null)->first(['phonecode']);
@@ -100,6 +112,8 @@ class HotelRoomCategoryBookingService
             'quantity' => $quantity,
             'child_ages' => $childAges,
             'confirmation_required' => true,
+            'rate_source' => $useSto ? 'STO plus category markup' : 'Rack rate (STO not uploaded)',
+            'markup_per_rate_unit' => $markupAmount,
             'customer_notes' => trim((string) ($input['notes'] ?? '')),
         ];
 
@@ -107,7 +121,7 @@ class HotelRoomCategoryBookingService
             $attributes = [
                 'booking_ref_no' => $reference, 'module_type' => 'hotels', 'booking_date' => now()->toDateString(),
                 'booking_status' => 'pending', 'payment_status' => 'unpaid', 'user_id' => (string) $customer->user_id,
-                'price_original' => number_format($total, 2, '.', ''), 'price_markup' => number_format($total, 2, '.', ''),
+                'price_original' => number_format($costTotal, 2, '.', ''), 'price_markup' => number_format($total, 2, '.', ''),
                 'currency_original' => $currency, 'currency_markup' => $currency, 'supplier' => 'hotels',
                 'hotel_id' => (string) $hotel->id, 'hotel_name' => (string) $hotel->name,
                 'hotel_phone' => (string) ($hotel->hotel_phone ?? ''), 'hotel_email' => (string) ($hotel->hotel_email ?? ''),
@@ -130,7 +144,7 @@ class HotelRoomCategoryBookingService
 
         app(BookingAuditTrail::class)->record('hotels', (string) $booking->booking_ref_no, 'booking.created',
             'Guest submitted a room-category booking request; hotel confirmation and payment are pending.',
-            null, 'pending', ['amount' => $total, 'currency' => $currency, 'room_category_id' => $category->id], 'customer', (string) $customer->user_id);
+            null, 'pending', ['amount' => $total, 'cost_amount' => $costTotal, 'markup_amount' => $total - $costTotal, 'currency' => $currency, 'room_category_id' => $category->id], 'customer', (string) $customer->user_id);
 
         return $booking;
     }
