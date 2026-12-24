@@ -18,6 +18,16 @@ use Illuminate\View\View;
 class ManagedInventoryController extends \Illuminate\Routing\Controller
 {
     private const MODULES = ['hotels', 'tours', 'cars'];
+
+    private const ACCOMMODATION_TYPES = [
+        'Hotel', 'Lodge', 'Camp', 'Resort', 'Safari Lodge', 'Safari Camp', 'Tented Camp',
+        'Luxury Tented Camp', 'Mobile Camp', 'Permanent Camp', 'Eco-Lodge', 'Boutique Hotel',
+        'Guesthouse', 'Bed & Breakfast (B&B)', 'Inn', 'Motel', 'Hostel', 'Aparthotel',
+        'Serviced Apartment', 'Apartment', 'Villa', 'Vacation Rental', 'Cottage', 'Cabin',
+        'Farm Stay', 'Homestay', 'Glamping', 'Treehouse', 'Chalet', 'Holiday Park',
+        'Caravan Park', 'Houseboat', 'Riad', 'Ryokan', 'Pousada', 'Other',
+    ];
+
     private const ROOM_MARKER = 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.';
 
     public function index(string $module): View
@@ -60,6 +70,7 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
 
         $data = [];
         if ($module === 'hotels') {
+            $data['accommodationTypes'] = self::ACCOMMODATION_TYPES;
             $data['rooms'] = DB::table('hotels_rooms')
                 ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
                 ->where('hotels_rooms.hotel_id', $id)
@@ -150,6 +161,8 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
                 'address' => ['nullable', 'string', 'max:255'], 'hotel_phone' => ['nullable', 'string', 'max:20'],
                 'hotel_email' => ['nullable', 'email', 'max:200'], 'hotel_website' => ['nullable', 'url', 'max:250'],
                 'stars' => ['nullable', 'integer', 'between:1,7'], 'currency' => ['required', 'exists:currencies,name'],
+                'accommodation_type' => ['required', 'string', 'max:100'],
+                'custom_accommodation_type' => ['nullable', 'required_if:accommodation_type,Other', 'string', 'max:100'],
                 'desc' => ['nullable', 'string', 'max:20000'], 'policy' => ['nullable', 'string', 'max:20000'], 'cancellation' => ['nullable', 'string', 'max:20000'],
                 'checkin' => ['nullable', 'date_format:H:i,H:i:s'], 'checkout' => ['nullable', 'date_format:H:i,H:i:s'],
                 'status' => ['required', 'in:0,1'], 'featured' => ['required', 'in:0,1'],
@@ -178,8 +191,13 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
 
         $rules['image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
         $validated = $request->validate($rules);
+        if ($module === 'hotels') {
+            $validated['accommodation_type'] = $validated['accommodation_type'] === 'Other'
+                ? trim($validated['custom_accommodation_type'])
+                : $validated['accommodation_type'];
+        }
         $fields = match ($module) {
-            'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','checkin','checkout','desc','policy','cancellation','status','featured'],
+            'hotels' => ['name','location','address','hotel_phone','hotel_email','hotel_website','stars','currency','accommodation_type','checkin','checkout','desc','policy','cancellation','status','featured'],
             'tours' => ['name','location','desc','policy','tour_type','currency','tour_days','tour_nights','tour_hours','tour_max_adults','tour_max_child','tour_max_infant','tour_adult_price','tour_child_price','tour_infant_price','status','tour_status','featured'],
             'cars' => ['name','desc','policy','airport_code','car_passengers','car_doors','car_transmission','car_baggage','price','currency','car_address','car_city','car_country','status','car_status','featured'],
         };
