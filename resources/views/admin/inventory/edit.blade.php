@@ -292,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="row g-3">
             @forelse($gallery as $image)
                 <div class="col-6 col-md-3">
-                    <img class="img-fluid rounded border" style="width:100%;height:150px;object-fit:cover" src="{{ str_starts_with((string)$image->img, 'inventory/') ? asset('storage/'.$image->img) : asset('uploads/'.$image->img) }}" alt="Gallery image">
+                    <img class="img-fluid rounded border" style="width:100%;height:150px;object-fit:cover" src="{{ str_starts_with((string)$image->img, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($image->img) : asset('uploads/'.$image->img) }}" alt="Gallery image">
                     <form method="POST" action="{{ route('admin.inventory.gallery.destroy', [$module, $item->id, $image->id]) }}" class="mt-2" onsubmit="return confirm('Remove this gallery image?')">
                         @csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger w-100">Remove image</button>
                     </form>
