@@ -16,6 +16,15 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
 {
     private const MODULES = ['hotels', 'tours', 'cars'];
 
+    private const ACCOMMODATION_TYPES = [
+        'Hotel', 'Lodge', 'Camp', 'Resort', 'Safari Lodge', 'Safari Camp', 'Tented Camp',
+        'Luxury Tented Camp', 'Mobile Camp', 'Permanent Camp', 'Eco-Lodge', 'Boutique Hotel',
+        'Guesthouse', 'Bed & Breakfast (B&B)', 'Inn', 'Motel', 'Hostel', 'Aparthotel',
+        'Serviced Apartment', 'Apartment', 'Villa', 'Vacation Rental', 'Cottage', 'Cabin',
+        'Farm Stay', 'Homestay', 'Glamping', 'Treehouse', 'Chalet', 'Holiday Park',
+        'Caravan Park', 'Houseboat', 'Riad', 'Ryokan', 'Pousada', 'Other',
+    ];
+
     public function create(string $module): View
     {
         $this->authorizeModule($module);
@@ -28,6 +37,7 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         }
         if ($module === 'hotels') {
             $data['roomTypes'] = DB::table('hotels_settings')->where('setting_type', 'rooms_type')->orderBy('name')->get();
+            $data['accommodationTypes'] = self::ACCOMMODATION_TYPES;
             $data['rentalsReady'] = VacationRentalCatalogue::ready();
             $data['kinds'] = VacationRentalCatalogue::KINDS;
         }
@@ -96,6 +106,8 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         $isRental = false;
         if ($module === 'hotels') {
             $rules['listing_type'] = ['nullable', 'in:hotel,vacation-rental'];
+            $rules['accommodation_type'] = ['required', 'string', 'in:'.implode(',', self::ACCOMMODATION_TYPES)];
+            $rules['custom_accommodation_type'] = ['nullable', 'required_if:accommodation_type,Other', 'string', 'max:100'];
             $isRental = $request->input('listing_type') === 'vacation-rental';
             if ($isRental) {
                 if (! VacationRentalCatalogue::ready()) {
@@ -106,6 +118,11 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
         }
 
         $data = $request->validate($rules);
+        if ($module === 'hotels') {
+            $data['accommodation_type'] = $data['accommodation_type'] === 'Other'
+                ? trim($data['custom_accommodation_type'])
+                : $data['accommodation_type'];
+        }
         $user = Auth::user();
         abort_unless(! empty($user->user_id) && is_numeric($user->getKey()), 422, 'The signed-in staff account is missing its legacy ownership identifiers.');
 
@@ -126,6 +143,7 @@ class InventoryCreationController extends \Illuminate\Routing\Controller
                 'status' => $data['status'],
                 'img' => $imagePath ?: 'blank.jpg',
                 'hotel_type_id' => 1,
+                'accommodation_type' => $data['accommodation_type'],
                 'desc' => $data['desc'] ?? null,
                 'stars' => $data['stars'] ?? null,
                 'featured' => $data['featured'],
