@@ -85,7 +85,7 @@ class HotelRoomCategories
         return $categories->map(function (object $category) use ($rates, $photos, $amenities, $day): object {
             $lines = $rates->get($category->id, collect());
             $season = self::seasonOn($lines, $day);
-            $current = $lines->where('season', $season['name']);
+            $current = self::sellingLines((int) $category->id, $lines)->where('season', $season['name']);
 
             return (object) [
                 'id' => (int) $category->id,
@@ -139,6 +139,95 @@ class HotelRoomCategories
 
             return $category;
         })->values();
+    }
+
+    /**
+     * Admin profit calculator: compare the current-season STO and rack rate for every
+     * meal-plan/occupancy combination, with one saved markup amount per room category.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function profitCalculatorForAdmin(int $hotelId, ?Carbon $day = null): array
+    {
+        if (! self::ready() || ! Schema::hasTable(HotelRateImport::STO_TABLE)
+            || ! Schema::hasTable('hotel_room_category_profit_markups')) {
+            return [];
+        }
+
+        $day = self::day($day);
+        $result = [];
+        $categories = DB::table('hotel_room_categories')->where('hotel_id', $hotelId)->orderBy('sort_order')->orderBy('id')->get();
+        foreach ($categories as $category) {
+            $rack = DB::table('hotel_room_rates')->where('category_id', $category->id)->orderBy('season_order')->orderBy('occupancy_order')->get();
+            $sto = DB::table(HotelRateImport::STO_TABLE)->where('category_id', $category->id)->orderBy('season_order')->orderBy('occupancy_order')->get();
+            $season = self::seasonOn($rack->isNotEmpty() ? $rack : $sto, $day);
+            $seasonName = $season['name'];
+            $rackCurrent = $rack->where('season', $seasonName);
+            $stoCurrent = $sto->where('season', $seasonName);
+            $keys = [];
+            foreach ([$rackCurrent, $stoCurrent] as $lines) {
+                foreach ($lines as $line) {
+                    $key = mb_strtolower((string) $line->board).'|'.mb_strtolower((string) $line->occupancy);
+                    $keys[$key] ??= ['board' => (string) $line->board, 'occupancy' => (string) $line->occupancy];
+                }
+            }
+            $rows = [];
+            foreach ($keys as $key => $labels) {
+                $rackLine = $rackCurrent->first(fn (object $line): bool =>
+                    mb_strtolower((string) $line->board).'|'.mb_strtolower((string) $line->occupancy) === $key);
+                $stoLine = $stoCurrent->first(fn (object $line): bool =>
+                    mb_strtolower((string) $line->board).'|'.mb_strtolower((string) $line->occupancy) === $key);
+                $rackAmount = $rackLine ? (float) $rackLine->amount : null;
+                $stoAmount = $stoLine ? (float) $stoLine->amount : null;
+                $rows[] = $labels + [
+                    'rack' => $rackAmount,
+                    'sto' => $stoAmount,
+                    'difference' => $rackAmount !== null && $stoAmount !== null ? round($rackAmount - $stoAmount, 2) : null,
+                ];
+            }
+            $markup = (float) (DB::table('hotel_room_category_profit_markups')->where('category_id', $category->id)->value('markup_amount') ?? 0);
+            $result[] = [
+                'id' => (int) $category->id,
+                'name' => (string) $category->name,
+                'season' => $seasonName,
+                'opens' => $season['opens']?->format('j F'),
+                'currency' => (string) ($stoCurrent->first()->currency ?? $rackCurrent->first()->currency ?? 'USD'),
+                'pricing_basis' => (string) ($category->pricing_basis ?? 'per_room'),
+                'markup' => $markup,
+                'rows' => $rows,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Use STO as the customer-facing base when a category has STO rates. Add the saved
+     * category markup to each rate line; categories without STO retain their rack rates.
+     */
+    private static function sellingLines(int $categoryId, Collection $rackLines): Collection
+    {
+        if (! Schema::hasTable(HotelRateImport::STO_TABLE)) {
+            return $rackLines;
+        }
+        $stoLines = DB::table(HotelRateImport::STO_TABLE)->where('category_id', $categoryId)->get();
+        if ($stoLines->isEmpty()) {
+            return $rackLines;
+        }
+        $markup = (float) (Schema::hasTable('hotel_room_category_profit_markups')
+            ? DB::table('hotel_room_category_profit_markups')->where('category_id', $categoryId)->value('markup_amount')
+            : 0);
+        return $rackLines->map(function (object $rack) use ($stoLines, $markup): object {
+            $sto = $stoLines->first(fn (object $line): bool =>
+                (string) $line->season === (string) $rack->season
+                && (string) $line->board === (string) $rack->board
+                && (string) $line->occupancy === (string) $rack->occupancy);
+            if ($sto) {
+                $rack->amount = round((float) $sto->amount + $markup, 2);
+                $rack->currency = $sto->currency;
+            }
+            return $rack;
+        });
     }
 
     /**
