@@ -275,7 +275,14 @@ class HotelRoomCategories
 
         $prices = [];
         foreach ($rows->groupBy('category_id') as $lines) {
+            $hotelId = (int) $lines->first()->hotel_id;
+            $pricingBasis = (string) ($lines->first()->pricing_basis ?? 'per_room');
             $lines = self::sellingLines((int) $lines->first()->category_id, $lines);
+            // STO rows are keyed by category, so carry the hotel and pricing basis from its rack rows.
+            foreach ($lines as $line) {
+                $line->hotel_id = $hotelId;
+                $line->pricing_basis = $pricingBasis;
+            }
             $season = self::seasonOn($lines, $day);
             foreach ($lines->where('season', $season['name']) as $line) {
                 $id = (int) $line->hotel_id;
