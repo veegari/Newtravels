@@ -25,40 +25,40 @@
 @include('travel.partials.vr-icons')
 
 <div class="vr vr-detail">
-    <section class="vr-hero vr-hero-slim">
-        <div class="vr-wrap">
-            <a class="vr-back" href="{{ $stay ? $back : route('travel.module', 'vacation-rentals') }}">← {{ $stay ? 'Back to results' : 'Back to search' }}</a>
-            <span class="vr-kind vr-kind-light">{{ $rental->property_kind }}</span>
-            <h1 class="vr-title">{{ $rental->name }}</h1>
-            @if($place !== '' || ($rental->address ?? null))
-                <p class="vr-place vr-place-light"><svg class="vr-icon"><use href="#vr-pin"/></svg>{{ $place }}{{ $place !== '' && ($rental->address ?? null) ? ' · ' : '' }}{{ $rental->address ?? '' }}</p>
-            @endif
-            @if($languages->isNotEmpty())
-                <form method="GET" class="vr-lang">
-                    @foreach(request()->except('lang') as $key => $value)
-                        @if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
+    <section class="hotel-detail-hero">
+        @if($cover)
+            <img class="hotel-detail-hero-image" src="{{ $cover }}" alt="{{ $rental->name }}">
+        @endif
+        <div class="hotel-detail-hero-shade"></div>
+        <div class="site-container hotel-detail-hero-content">
+            <a href="{{ $stay ? $back : route('travel.module', 'vacation-rentals') }}" class="results-back">← {{ $stay ? 'Back to results' : 'Back to search' }}</a>
+            <span class="eyebrow eyebrow-dark">{{ strtoupper($rental->property_kind ?: 'VACATION RENTAL') }}</span>
+            <h1>{{ $rental->name }}</h1>
+            <p>{{ trim($place.($rental->address ? ', '.$rental->address : ''), ', ') }}</p>
+            @if($galleryPhotos->isNotEmpty())
+                <a class="hotel-gallery-shortcut" href="#rental-gallery" aria-label="Open property photo gallery"><span aria-hidden="true">▧</span><span>View all photos</span></a>
+                <div class="hotel-hero-thumbnails" aria-label="Property gallery preview">
+                    @foreach($galleryPhotos->take(4) as $galleryImage)
+                        <a href="#rental-gallery" aria-label="View property gallery photo {{ $loop->iteration }}">
+                            <img src="{{ $galleryImage }}" alt="" loading="lazy">
+                        </a>
                     @endforeach
-                    <label for="vr-language">Language</label>
-                    <select id="vr-language" name="lang" onchange="this.form.submit()">
-                        <option value="">Default</option>
-                        @foreach($languages as $language)
-                            <option value="{{ $language->language_code }}" @selected($selectedLanguage === $language->language_code)>{{ $language->name }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                    <a class="hotel-hero-more" href="#rental-gallery">+{{ $galleryPhotos->count() }} photos</a>
+                </div>
             @endif
         </div>
     </section>
+    @if($galleryPhotos->isNotEmpty())
+        <section class="hotel-gallery-strip site-container" id="rental-gallery" aria-label="Vacation rental photo gallery">
+            @foreach($galleryPhotos as $galleryImage)
+                <a href="{{ $galleryImage }}" target="_blank" rel="noopener">
+                    <img src="{{ $galleryImage }}" alt="{{ $rental->name }} photo {{ $loop->iteration }}" loading="lazy">
+                </a>
+            @endforeach
+        </section>
+    @endif
 
     <div class="vr-wrap vr-body">
-        @if($photos->isNotEmpty())
-            <div class="vr-gallery vr-gallery-{{ min($photos->count(), 5) }}">
-                @foreach($photos->take(5) as $number => $photo)
-                    <img src="{{ $photo }}" alt="{{ $rental->name }} photo {{ $number + 1 }}" @if($number > 0) loading="lazy" @endif>
-                @endforeach
-            </div>
-        @endif
-
         <div class="vr-layout">
             <article class="vr-article">
                 <ul class="vr-tiles">
