@@ -1,5 +1,25 @@
 @extends('layouts.admin')
 @section('title', 'Manage '.rtrim($module, 's'))
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const select = document.getElementById('accommodation-type');
+    const wrap = document.getElementById('custom-accommodation-type-wrap');
+    const input = document.getElementById('custom-accommodation-type');
+    if (!select || !wrap || !input) return;
+    const syncCustomType = () => {
+        const show = select.value === 'Other';
+        wrap.hidden = !show;
+        input.required = show;
+        if (!show) input.value = '';
+    };
+    select.addEventListener('change', syncCustomType);
+    syncCustomType();
+});
+</script>
+@endpush
+
 @section('content')
 <div class="container main">
     <div class="mb-4"><a href="{{ route('admin.inventory.index', $module) }}" class="small fw-semibold">← Back to {{ $module }}</a><div class="eyebrow mt-3 mb-2">Inventory record #{{ $item->id }}</div><h1 class="page-title mb-1">{{ $item->name }}</h1><p class="muted mb-0">Update this legacy record in place. Its ID and existing booking references remain unchanged.</p></div>
@@ -22,6 +42,24 @@
 
     @if($module === 'hotels')
                 <div class="col-md-4"><label class="form-label">Stars</label><select class="form-select" name="stars"><option value="">Not set</option>@for($n=1;$n<=7;$n++)<option value="{{ $n }}" @selected((string)$item->stars===(string)$n)>{{ $n }} stars</option>@endfor</select></div>
+                @php
+                    $savedAccommodationType = old('accommodation_type', $item->accommodation_type ?? 'Hotel');
+                    $isCustomAccommodationType = !in_array($savedAccommodationType, $accommodationTypes, true);
+                    $selectedAccommodationType = $isCustomAccommodationType ? 'Other' : $savedAccommodationType;
+                @endphp
+                <div class="col-md-6">
+                    <label class="form-label" for="accommodation-type">Type of accommodation</label>
+                    <select class="form-select" id="accommodation-type" name="accommodation_type" required>
+                        @foreach($accommodationTypes as $type)
+                            <option value="{{ $type }}" @selected($selectedAccommodationType === $type)>{{ $type }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-text">You can change the accommodation type at any time. Select Other for a custom type.</div>
+                </div>
+                <div class="col-md-6" id="custom-accommodation-type-wrap" @if($selectedAccommodationType !== 'Other') hidden @endif>
+                    <label class="form-label" for="custom-accommodation-type">Custom accommodation type</label>
+                    <input class="form-control" id="custom-accommodation-type" name="custom_accommodation_type" value="{{ old('custom_accommodation_type', $isCustomAccommodationType ? $savedAccommodationType : '') }}" maxlength="100" placeholder="Enter accommodation type" @if($selectedAccommodationType === 'Other') required @endif>
+                </div>
                 <div class="col-md-6"><label class="form-label">City / destination</label><input class="form-control" name="location" value="{{ old('location',$item->location) }}"></div>
                 <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ old('address',$item->address) }}"></div>
                 <div class="col-md-4"><label class="form-label">Phone</label><input class="form-control" name="hotel_phone" value="{{ old('hotel_phone',$item->hotel_phone) }}"></div>
