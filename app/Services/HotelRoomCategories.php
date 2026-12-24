@@ -83,9 +83,9 @@ class HotelRoomCategories
             : collect();
 
         return $categories->map(function (object $category) use ($rates, $photos, $amenities, $day): object {
-            $lines = $rates->get($category->id, collect());
+            $lines = self::sellingLines((int) $category->id, $rates->get($category->id, collect()));
             $season = self::seasonOn($lines, $day);
-            $current = self::sellingLines((int) $category->id, $lines)->where('season', $season['name']);
+            $current = $lines->where('season', $season['name']);
 
             return (object) [
                 'id' => (int) $category->id,
@@ -210,23 +210,17 @@ class HotelRoomCategories
         if (! Schema::hasTable(HotelRateImport::STO_TABLE)) {
             return $rackLines;
         }
-        $stoLines = DB::table(HotelRateImport::STO_TABLE)->where('category_id', $categoryId)->get();
+        $stoLines = DB::table(HotelRateImport::STO_TABLE)->where('category_id', $categoryId)
+            ->orderBy('season_order')->orderBy('occupancy_order')->get();
         if ($stoLines->isEmpty()) {
             return $rackLines;
         }
         $markup = (float) (Schema::hasTable('hotel_room_category_profit_markups')
             ? DB::table('hotel_room_category_profit_markups')->where('category_id', $categoryId)->value('markup_amount')
             : 0);
-        return $rackLines->map(function (object $rack) use ($stoLines, $markup): object {
-            $sto = $stoLines->first(fn (object $line): bool =>
-                (string) $line->season === (string) $rack->season
-                && (string) $line->board === (string) $rack->board
-                && (string) $line->occupancy === (string) $rack->occupancy);
-            if ($sto) {
-                $rack->amount = round((float) $sto->amount + $markup, 2);
-                $rack->currency = $sto->currency;
-            }
-            return $rack;
+        return $stoLines->map(function (object $line) use ($markup): object {
+            $line->amount = round((float) $line->amount + $markup, 2);
+            return $line;
         });
     }
 
