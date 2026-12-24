@@ -815,7 +815,8 @@ class HotelRoomCategoriesTest extends TestCase
         $publicCategory = HotelRoomCategories::forHotel($id)->firstWhere('name', 'Garden View Rooms');
         $publicRate = collect($publicCategory->rows)->first(fn (array $row): bool => $row['label'] === 'Single');
         $this->assertSame(255.0, $publicRate['amounts'][0], 'The public price is the STO rate plus the saved markup.');
-        
+        $this->assertSame(255.0, HotelRoomCategories::fromPrices([$id])[$id]['amount'], 'Hotel search prices also use STO plus markup.');
+
         $this->get('/admin/inventory/hotels/'.$id)->assertOk()
             ->assertSee('Room profit calculator')
             ->assertSee('Rack − STO')
