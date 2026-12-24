@@ -57,7 +57,7 @@ class InventoryContentController extends \Illuminate\Routing\Controller
         abort_unless(DB::table($module)->where('id', $id)->exists(), 404);
         $data = $request->validate(['images' => ['required', 'array', 'min:1', 'max:12'], 'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
         foreach ($data['images'] as $image) {
-            $path = $image->store('inventory/'.$module.'/'.$id.'/gallery', 'public');
+            $path = $image->storePublicly('inventory/'.$module.'/'.$id.'/gallery', 'public');
             if ($module === 'hotels') {
                 $this->insertLegacyRow('hotels_images', [
                     'img' => $path, 'hotel_id' => (string) $id,
