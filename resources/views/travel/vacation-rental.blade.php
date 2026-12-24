@@ -9,6 +9,7 @@
     $cover = \App\Services\VacationRentalCatalogue::imageUrl($rental->img);
     $photos = collect([$cover])->merge($rental->gallery->map(fn ($path) => \App\Services\VacationRentalCatalogue::imageUrl($path)))
         ->filter()->unique()->values();
+    $galleryPhotos = $photos->reject(fn ($photo) => $photo === $cover)->values();
     $money = fn (float $amount): string => $rental->currency.' '.number_format($amount, fmod($amount, 1.0) === 0.0 ? 0 : 2);
     $text = fn (?string $value): string => trim(strip_tags((string) $value));
     $phone = $text($rental->hotel_phone ?? null);
