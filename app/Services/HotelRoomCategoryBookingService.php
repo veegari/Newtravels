@@ -6,6 +6,7 @@ use App\Models\HotelBooking;
 use App\Models\LegacyUser;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
