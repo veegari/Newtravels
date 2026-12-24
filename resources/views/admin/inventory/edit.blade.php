@@ -263,6 +263,65 @@
         </div>
     </section>
 
+    @if($module === 'hotels' && !empty($profitCalculator))
+        <section class="card-panel p-3 p-lg-4 mt-4" id="profit-calculator">
+            <h2 class="h5 fw-bold">Room profit calculator</h2>
+            <p class="small muted mb-3">Current-season rates for every room category. Selling price is calculated as STO rate + the markup entered for that room category. The markup is added to each rate unit (per room or per person, according to the room's pricing basis).</p>
+            <form method="POST" action="{{ route('admin.inventory.profit-markups.update', $item->id) }}">
+                @csrf
+                @method('PUT')
+                @foreach($profitCalculator as $category)
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <h3 class="h6 fw-bold mb-1">{{ $category['name'] }}</h3>
+                                <div class="small muted">
+                                    Current season: {{ $category['season'] ?: 'Not configured' }}
+                                    @if($category['opens']) · Next season opens {{ $category['opens'] }} @endif
+                                    · {{ $category['currency'] }} · {{ $category['pricing_basis'] === 'per_person' ? 'Priced per person' : 'Priced per room' }}
+                                </div>
+                            </div>
+                            <div style="min-width:220px">
+                                <label class="form-label fw-semibold" for="category-markup-{{ $category['id'] }}">Markup added to STO</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">{{ $category['currency'] }}</span>
+                                    <input class="form-control" id="category-markup-{{ $category['id'] }}" type="number" name="markup[{{ $category['id'] }}]" min="0" max="9999999.99" step="0.01" value="{{ number_format($category['markup'], 2, '.', '') }}" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr>
+                                    <th>Occupancy</th><th>Meal plan</th>
+                                    <th class="text-end">STO rate</th><th class="text-end">Rack rate</th>
+                                    <th class="text-end">Rack − STO</th><th class="text-end">Selling rate</th>
+                                </tr></thead>
+                                <tbody>
+                                    @forelse($category['rows'] as $rate)
+                                        <tr>
+                                            <td>{{ $rate['occupancy'] }}</td>
+                                            <td>{{ $rate['board'] }}</td>
+                                            <td class="text-end">{{ $rate['sto'] === null ? '—' : number_format($rate['sto'], 2) }}</td>
+                                            <td class="text-end">{{ $rate['rack'] === null ? '—' : number_format($rate['rack'], 2) }}</td>
+                                            <td class="text-end">{{ $rate['difference'] === null ? '—' : number_format($rate['difference'], 2) }}</td>
+                                            <td class="text-end fw-semibold">{{ $rate['sto'] === null ? '—' : number_format($rate['sto'] + $category['markup'], 2) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="6" class="text-center muted py-3">No current-season rates found for this room category.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        @if(collect($category['rows'])->isEmpty() || collect($category['rows'])->every(fn($rate) => $rate['sto'] === null))
+                            <p class="small text-warning mt-2 mb-0">STO rates have not been uploaded for this category and season. Upload its STO rate sheet before using the calculator price.</p>
+                        @endif
+                    </div>
+                @endforeach
+                <div class="text-end"><button class="btn btn-primary">Save markups and update selling prices</button></div>
+            </form>
+        </section>
+    @endif
+
     <section class="card-panel p-3 p-lg-4 mt-4">
         <h2 class="h5 fw-bold">Translations</h2>
         <p class="small muted">Translations are stored per enabled language. The storefront can display a translation with a matching two-letter language code, for example <code>?lang=sw</code>.</p>
