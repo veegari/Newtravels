@@ -66,6 +66,7 @@ class FeaturedListings
 
         $rows = VacationRentalCatalogue::withoutRentals(self::featured(DB::table('hotels')->where('hotels.status', '1'), 'hotels.featured'))
             ->select('hotels.id', 'hotels.name', 'hotels.img', 'hotels.stars', 'hotels.location',
+                Schema::hasColumn('hotels', 'accommodation_type') ? 'hotels.accommodation_type' : DB::raw("'Hotel' as accommodation_type"),
                 self::country())
             ->orderBy('hotels.hotel_order')->orderBy('hotels.id')->limit(200)->get();
 
@@ -79,7 +80,7 @@ class FeaturedListings
             return self::card([
                 'url' => route('travel.detail', ['hotels', $hotel->id]),
                 'image' => VacationRentalCatalogue::imageUrl($hotel->img) ?? asset('assets/img/hotel.jpg'),
-                'kind' => 'Hotel',
+                'kind' => trim((string) ($hotel->accommodation_type ?? '')) !== '' ? $hotel->accommodation_type : 'Hotel',
                 'title' => $hotel->name,
                 'place' => implode(', ', array_filter([$hotel->location, $hotel->country_name])),
                 'rating' => $stars,
