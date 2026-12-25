@@ -18,6 +18,15 @@ trait BuildsHotelTables
 
     private const PONGWE = 'database/migrations/2026_12_19_000002_add_pongwe_beach_hotel.php';
 
+    /** Later additive migrations to the room tables, run after the first one. */
+    private const LATER = [
+        'database/migrations/2026_12_23_000001_create_hotel_managed_room_content_tables.php',
+        'database/migrations/2026_12_23_000002_add_rack_rate_source_to_hotel_room_categories.php',
+        'database/migrations/2026_12_23_000003_add_rack_rate_import_name_to_hotel_room_categories.php',
+        'database/migrations/2026_12_23_000004_add_pricing_basis_to_hotel_room_categories.php',
+        'database/migrations/2026_12_23_000005_add_occupancy_to_hotel_room_category_images.php',
+    ];
+
     /** Staff 7 (Admin, may add, edit and delete hotels) and 8 (Support, no hotel permission), and an ordinary hotel. */
     private function buildStubTables(): void
     {
@@ -175,6 +184,13 @@ trait BuildsHotelTables
     private function createTables(): void
     {
         (require base_path(self::SCHEMA))->up();
+
+        // The columns and tables added to the room tables afterwards (pricing basis, per-occupancy photos,
+        // room amenities and so on) come from their real migrations too, so tests see the live shape.
+        foreach (self::LATER as $migration) {
+            (require base_path($migration))->up();
+        }
+
         HotelRoomCategories::forget();
     }
 

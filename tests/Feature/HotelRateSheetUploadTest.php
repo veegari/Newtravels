@@ -95,8 +95,9 @@ class HotelRateSheetUploadTest extends TestCase
 
     private function row(array $rows, string $room, string $season, string $board): int
     {
+        [$roomColumn, $seasonColumn, $planColumn] = [$this->column($rows, 'Room'), $this->column($rows, 'Season'), $this->column($rows, 'Meal plan')];
         foreach ($rows as $index => $row) {
-            if ($index > 0 && $row[0] === $room && $row[2] === $season && str_starts_with((string) $row[4], $board)) {
+            if ($index > 0 && $row[$roomColumn] === $room && $row[$seasonColumn] === $season && str_starts_with((string) $row[$planColumn], $board)) {
                 return $index;
             }
         }
@@ -202,11 +203,12 @@ class HotelRateSheetUploadTest extends TestCase
         $hotel = $this->installPongwe();
 
         $rows = $this->rack($hotel);
-        $this->assertSame(['Room', 'Units', 'Season', 'Season dates', 'Meal plan'], array_slice($rows[0], 0, 5));
-        $this->assertCount(8 + 5, $rows[0], 'the eight guest counts of Pongwe follow the five fixed columns');
+        $this->assertSame(['Room', 'Pricing basis', 'Units', 'Season', 'Season dates', 'Meal plan'], array_slice($rows[0], 0, 6));
+        $this->assertCount(8 + 6, $rows[0], 'the eight guest counts of Pongwe follow the six fixed columns');
         $this->assertCount(1 + 32, $rows, 'one row for each room, season and meal plan');
         $peak = $rows[$this->row($rows, 'Beachfront Rooms', 'Peak', 'Bed')];
-        $this->assertSame('1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec', $peak[3]);
+        $this->assertSame('1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec', $peak[$this->column($rows, 'Season dates')]);
+        $this->assertSame('Per room, per night', $peak[$this->column($rows, 'Pricing basis')]);
         $this->assertSame('368', $peak[$this->column($rows, 'Double')]);
         $garden = $rows[$this->row($rows, 'Garden View Rooms', 'Peak', 'Bed')];
         $this->assertSame('', $garden[$this->column($rows, 'Quad (4 adults)')], 'a guest count that is not offered stays empty');
@@ -227,12 +229,12 @@ class HotelRateSheetUploadTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('pongwe-beach-hotel-rack-rates.csv', (string) $response->headers->get('content-disposition'));
         $body = $response->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBFRoom,Units,Season,Season dates,Meal plan,Single,Double", $body);
-        $this->assertStringContainsString('Beachfront Rooms,13,Peak,"1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec",Bed & Breakfast,368,368,485', $body);
+        $this->assertStringStartsWith("\xEF\xBB\xBFRoom,Pricing basis,Units,Season,Season dates,Meal plan,Single,Double", $body);
+        $this->assertStringContainsString('Beachfront Rooms,"Per room, per night",13,Peak,"1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec",Bed & Breakfast,368,368,485', $body);
 
         // A hotel with no rooms yet gets the empty sheet with the usual guest counts.
         $empty = $this->get(route('admin.inventory.rate-sheets.template', [1, 'type' => 'rack']))->assertOk()->streamedContent();
-        $this->assertSame("\xEF\xBB\xBFRoom,Units,Season,Season dates,Meal plan,Single,Double,Triple (3 adults),Triple (2 adults + 1 child 5-11 yrs),Triple (1 adult + 2 children 5-11 yrs),Quad (4 adults),Quad (3 adults + 1 child 5-11 yrs),Quad (2 adults + 2 children 5-11 yrs)\n", $empty);
+        $this->assertSame("\xEF\xBB\xBFRoom,Pricing basis,Units,Season,Season dates,Meal plan,Single,Double,Triple (3 adults),Triple (2 adults + 1 child 5-11 yrs),Triple (1 adult + 2 children 5-11 yrs),Quad (4 adults),Quad (3 adults + 1 child 5-11 yrs),Quad (2 adults + 2 children 5-11 yrs)\n", $empty);
     }
 
     // ----- rack rates -----
@@ -250,7 +252,7 @@ class HotelRateSheetUploadTest extends TestCase
         $double = $this->column($rows, 'Double');
         $rows[$peak][$double] = '400';                       // changed
         $rows[$peak][$this->column($rows, 'Single')] = '';   // removed
-        $rows[] = ['Cliff House', '2', 'All year', '', 'Bed & Breakfast', 150, 190, ''];   // a new room
+        $rows[] = ['Cliff House', '', '2', 'All year', '', 'Bed & Breakfast', 150, 190, ''];   // a new room (the pricing basis is left empty)
 
         [$location, $page] = $this->preview($hotel, $rows);
         $page->assertOk()
@@ -398,7 +400,7 @@ class HotelRateSheetUploadTest extends TestCase
         [, $page] = $this->preview($hotel, $rows);
         $page->assertOk()->assertSee('Save these rack rates');
 
-        $rows[] = ['Cliff House', 2, 'All year', '', 'Bed & Breakfast', 150, 190, ''];
+        $rows[] = ['Cliff House', '', 2, 'All year', '', 'Bed & Breakfast', 150, 190, ''];
         [$location, $page] = $this->preview($hotel, $rows);
         $page->assertSee('is a new room and your account may not add rooms')->assertDontSee('Save these rack rates');
         $this->post(route('admin.inventory.rate-sheets.confirm', [$hotel, basename($location)]))->assertRedirect($location);
@@ -545,7 +547,7 @@ class HotelRateSheetUploadTest extends TestCase
         $response = $this->get(route('admin.inventory.rate-sheets.template', [$hotel, 'type' => 'sto']))->assertOk();
         $this->assertStringContainsString('pongwe-beach-hotel-sto-rates-to-fill.csv', (string) $response->headers->get('content-disposition'));
         $body = $response->streamedContent();
-        $this->assertStringContainsString('Beachfront Rooms,13,Peak,"1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec",Bed & Breakfast,,,,,,,,', $body);
+        $this->assertStringContainsString('Beachfront Rooms,"Per room, per night",13,Peak,"1 Jan - 29 Feb, 1 Jul - 31 Aug, 14 Dec - 31 Dec",Bed & Breakfast,,,,,,,,', $body);
         $this->assertStringNotContainsString('368', $body, 'rack prices are not copied into the STO sheet');
     }
 
