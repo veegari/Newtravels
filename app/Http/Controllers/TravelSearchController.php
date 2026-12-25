@@ -158,6 +158,9 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                                     'to' => $slice['to'],
                                     'departure' => $slice['departure']?->format(DATE_ATOM),
                                     'arrival' => $slice['arrival']?->format(DATE_ATOM),
+                                    // Shown on the checkout ticket; older tokens without them still work.
+                                    'duration' => $slice['duration'] ?? null,
+                                    'stops' => $slice['stops'] ?? null,
                                 ], $nuiteeFlight['slices']),
                             ],
                         ], JSON_THROW_ON_ERROR));

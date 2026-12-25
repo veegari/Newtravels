@@ -39,6 +39,10 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             throw ValidationException::withMessages(['flight' => 'The airline did not return a confirmed fare. Please search again.']);
         }
 
+        // Where "back" goes: the results page this fare was picked from (only ever our own search page).
+        $previous = (string) url()->previous();
+        $quote['back_url'] = str_starts_with($previous, url('/search/flights')) ? $previous : route('travel.module', 'flights');
+
         $quote['verified_amount'] = (float) $amount;
         $quote['verified_currency'] = $currency;
         $quote['price_changed'] = $currency !== $quote['original_currency']
@@ -68,17 +72,27 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         return view('travel.flights.passenger-details', [
             'quoteToken' => Crypt::encryptString(json_encode($quote, JSON_THROW_ON_ERROR)),
             'quote' => $quote,
+            'expiresAt' => (int) $quote['expires_at'],
         ]);
     }
 
     /** Validate passenger data, create a Nuitee prebook, then offer available seats and baggage. */
-    public function passengers(Request $request, NuiteeClient $client): View
+    public function passengers(Request $request, NuiteeClient $client): View|\Illuminate\Http\RedirectResponse
     {
         $token = (string) $request->input('verified_token', '');
         try {
             $quote = $this->decodeToken($token);
         } catch (ValidationException) {
             abort(422, 'This flight selection has expired or is invalid. Please search again.');
+        }
+
+        // People type phone numbers with spaces, dashes and a leading 0 ("0712 345 678"). The airline wants digits
+        // only, without the trunk 0 (Italy is the exception: its numbers keep the 0 after +39).
+        $contact = (array) $request->input('contact', []);
+        if (isset($contact['phone_number'])) {
+            $digits = preg_replace('/\D+/', '', (string) $contact['phone_number']);
+            $contact['phone_number'] = (string) ($digits !== '' && $digits[0] === '0' && ($contact['phone_country_code'] ?? '') !== '39' ? substr($digits, 1) : $digits);
+            $request->merge(['contact' => $contact]);
         }
 
         $documentRequired = data_get($quote, 'booking_requirements.document') === 'required';
@@ -100,20 +114,25 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'passengers.*.document_issue_country' => [$documentRequired ? 'required' : 'nullable', 'string', 'size:2', 'alpha'],
             'accept_price_change' => ['sometimes', 'accepted'],
         ];
-        $validator = Validator::make($request->all(), $rules);
+        $validator = Validator::make($request->all(), $rules, [
+            'contact.phone_number.regex' => 'Enter the phone number with digits only, 6 to 15 of them.',
+            'passengers.*.birthday.before' => 'Online booking is for travellers aged 12 and over. Call us to book younger travellers.',
+            'passengers.*.document_expiry.after' => 'The passport must not have expired. Check the expiry date on the passport.',
+        ], $this->fieldNames((int) $quote['travellers']));
+        $again = fn ($errors) => view('travel.flights.passenger-details', [
+            'quoteToken' => $token, 'quote' => $quote, 'errors' => $errors, 'expiresAt' => (int) $quote['expires_at'],
+        ]);
 
         if ($validator->fails()) {
-            return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote, 'errors' => $validator->errors()]);
+            return $again($validator->errors());
         }
         $data = $validator->validated();
 
         if (count($data['passengers']) !== (int) $quote['travellers']) {
-            return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \Illuminate\Support\MessageBag(['passengers' => ['Enter details for each traveller in this booking.']])]);
+            return $again(new \Illuminate\Support\MessageBag(['passengers' => ['Enter details for each traveller in this booking.']]));
         }
         if (($quote['requires_acceptance'] ?? false) && !$request->boolean('accept_price_change')) {
-            return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \Illuminate\Support\MessageBag(['accept_price_change' => ['Please review and accept the airline changes before continuing.']])]);
+            return $again(new \Illuminate\Support\MessageBag(['accept_price_change' => ['Please review and accept the airline changes before continuing.']]));
         }
 
         $passengers = [];
@@ -158,12 +177,12 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             if ($prebookId === '') throw new \RuntimeException('Nuitee did not return a prebookId.');
         } catch (Throwable $exception) {
             report($exception);
-            return view('travel.flights.passenger-details', ['quoteToken' => $token, 'quote' => $quote,
-                'errors' => new \Illuminate\Support\MessageBag(['flight' => ['The airline could not reserve this fare. Please return to search and try another offer.']])]);
+            return $again(new \Illuminate\Support\MessageBag(['flight' => ['The airline could not reserve this fare. Please return to search and try another offer.']]));
         }
 
         // Store only the short-lived prebook reference and service catalogue; passenger PII is not stored in Laravel session.
         $checkoutKey = (string) Str::uuid();
+        $sessionExpiry = now()->addMinutes(20)->timestamp;
         $services = data_get($prebook, 'servicesAttachable.groups', []);
         $allowed = [];
         foreach ($services as $groupIndex => $group) {
@@ -180,7 +199,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'allowed_services' => $allowed,
             'price' => (float) data_get($prebook, 'price', $quote['verified_amount']),
             'currency' => strtoupper((string) data_get($prebook, 'currency', $quote['verified_currency'])),
-            'expires_at' => now()->addMinutes(20)->timestamp,
+            'expires_at' => $sessionExpiry,
         ]);
 
         if (empty($services)) {
@@ -192,8 +211,10 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'quote' => $quote,
             'serviceGroups' => $services,
             'passengerCount' => count($passengers),
+            'travellerNames' => array_map(fn (array $passenger): string => trim($passenger['firstName'].' '.$passenger['lastName']), $passengers),
             'baseAmount' => (float) data_get($prebook, 'price', $quote['verified_amount']),
             'currency' => strtoupper((string) data_get($prebook, 'currency', $quote['verified_currency'])),
+            'expiresAt' => $sessionExpiry,
         ]);
     }
 
@@ -205,7 +226,8 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         if (!is_array($state) || (int) ($state['expires_at'] ?? 0) < now()->timestamp) abort(422, 'This flight checkout has expired. Please search again.');
 
         $selected = [];
-        foreach ((array) $request->input('services', []) as $groupIndex => $byPassenger) {
+        // "Skip extras" sends the same form but means no extras, whatever was picked on the page.
+        foreach ($request->boolean('skip') ? [] : (array) $request->input('services', []) as $groupIndex => $byPassenger) {
             foreach ((array) $byPassenger as $passengerIndex => $serviceId) {
                 if ($serviceId === '' || $serviceId === null) continue;
                 $serviceId = (string) $serviceId;
@@ -231,7 +253,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
                 return view('travel.flights.seat-selection', [
                     'checkoutKey' => $key, 'quote' => $state['quote'], 'serviceGroups' => $state['services'],
                     'passengerCount' => $state['passenger_count'], 'baseAmount' => $state['price'],
-                    'currency' => $state['currency'],
+                    'currency' => $state['currency'], 'expiresAt' => (int) $state['expires_at'],
                     'errors' => new \Illuminate\Support\MessageBag(['services' => ['The airline could not confirm those extras. Please try again or skip extras.']]),
                 ]);
             }
@@ -252,7 +274,67 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'total' => $state['price'],
             'currency' => $state['currency'],
             'selectedServices' => $state['selected_services'] ?? [],
+            'extras' => $this->chosenExtras($state),
+            'checkoutKey' => $checkout,
+            'hasExtrasStep' => !empty($state['services']),
+            'expiresAt' => (int) $state['expires_at'],
         ]);
+    }
+
+    /** The extras the traveller picked, with the airline's names and prices, for the final review. */
+    private function chosenExtras(array $state): array
+    {
+        $catalogue = [];
+        foreach ((array) ($state['services'] ?? []) as $group) {
+            foreach (data_get($group, 'services', []) as $service) {
+                $catalogue[(string) data_get($service, 'serviceId')] = [
+                    'service' => $service,
+                    'type' => strtoupper((string) data_get($group, 'type', 'EXTRA')),
+                    'segmentKey' => data_get($group, 'segmentKey'),
+                ];
+            }
+        }
+
+        $extras = [];
+        foreach ((array) ($state['selected_services'] ?? []) as $selected) {
+            $entry = $catalogue[(string) $selected['serviceId']] ?? null;
+            if ($entry === null) {
+                continue;
+            }
+            $segment = collect($state['quote']['segments'] ?? [])->firstWhere('segment_key', $entry['segmentKey']);
+            $price = data_get($entry['service'], 'pricing.display.amount');
+            $extras[] = [
+                'traveller' => (int) $selected['passengerIndex'] + 1,
+                'type' => $entry['type'],
+                'name' => (string) data_get($entry['service'], 'metadata.seat.seatNumber', data_get($entry['service'], 'name', 'Extra')),
+                'route' => $segment ? $segment['from'].' → '.$segment['to'] : null,
+                'price' => is_numeric($price) ? (float) $price : null,
+                'currency' => (string) data_get($entry['service'], 'pricing.display.currency', $state['currency']),
+            ];
+        }
+
+        return $extras;
+    }
+
+    /** Readable names for the form fields, so a mistake reads "Traveller 2 date of birth", not "passengers.1.birthday". */
+    private function fieldNames(int $travellers): array
+    {
+        $names = [
+            'contact.first_name' => 'contact first name', 'contact.last_name' => 'contact last name',
+            'contact.email' => 'contact email', 'contact.phone_country_code' => 'phone country code',
+            'contact.phone_number' => 'phone number',
+        ];
+        for ($i = 0; $i < max($travellers, 1); $i++) {
+            $who = 'traveller '.($i + 1);
+            $names += [
+                "passengers.$i.first_name" => "$who first name", "passengers.$i.last_name" => "$who last name",
+                "passengers.$i.birthday" => "$who date of birth", "passengers.$i.gender" => "$who gender",
+                "passengers.$i.nationality" => "$who nationality", "passengers.$i.document_number" => "$who passport number",
+                "passengers.$i.document_expiry" => "$who passport expiry date", "passengers.$i.document_issue_country" => "$who passport issuing country",
+            ];
+        }
+
+        return $names;
     }
 
     private function decodeToken(string $token): array

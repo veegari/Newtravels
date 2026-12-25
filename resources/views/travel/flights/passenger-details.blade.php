@@ -1,91 +1,207 @@
 @extends('layouts.storefront')
 
-@section('title', 'Passenger details | Umepata')
+@section('title', 'Traveller details | Umepata')
+
+@php
+    $input = fn (string $key, $default = '') => request()->input($key, $default);
+    $has = fn (string $key) => $errors->has($key);
+    $classFor = fn (string $key) => $errors->has($key) ? ' has-error' : '';
+    $documentRequired = data_get($quote, 'booking_requirements.document') === 'required';
+    $travellers = (int) $quote['travellers'];
+    $countries = \App\Support\CountryList::names();
+    $dialing = \App\Support\CountryList::dialing();
+    $dialValue = fn (string $code) => \App\Support\CountryList::dialCode($code);
+    $selectedCountry = \App\Support\CountryList::codeForDial(preg_replace('/\D+/', '', (string) $input('contact.phone_country_code', '255'))) ?? 'TZ';
+    $backUrl = $quote['back_url'] ?? route('travel.module', 'flights');
+    $oldestAllowed = now()->subYears(12)->subDay()->format('Y-m-d');
+    $money = fn ($amount) => number_format((float) $amount, 2);
+@endphp
 
 @section('content')
-<main class="container" style="max-width:960px;margin:40px auto;padding:0 18px">
-    @if($errors->any())
-        <div role="alert" style="padding:12px;border:1px solid #b91c1c;border-radius:8px;margin:16px 0">
-            @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-        </div>
-    @endif
-    <a href="{{ url()->previous() }}">← Back to flight results</a>
-    <h1>Review fare and passenger details</h1>
-    <p>We verified this itinerary with the airline. Check the fare conditions and baggage allowance before entering traveller details.</p>
+@include('travel.flights.partials.checkout-icons')
+<main class="ck" data-ck>
+    <div class="ck-wrap">
+        @include('travel.flights.partials.checkout-head', ['step' => 3, 'title' => 'Traveller details', 'quote' => $quote, 'expiresAt' => $expiresAt, 'backUrl' => $backUrl])
 
-    <section style="padding:20px;border:1px solid #ddd;border-radius:12px;margin:20px 0">
-        <h2>{{ $quote['flight']['airline'] }} · {{ $quote['flight']['slices'][0]['from'] }} to {{ end($quote['flight']['slices'])['to'] }}</h2>
-        @foreach($quote['flight']['slices'] as $slice)
-            <p><strong>{{ $slice['label'] }}:</strong> {{ $slice['from'] }} → {{ $slice['to'] }}</p>
-        @endforeach
-        <p><strong>Fare family:</strong> {{ $quote['fare']['family'] ?? 'Not specified by airline' }}</p>
-        @if(!empty($quote['fare']['seats_remaining']))
-            <p><strong>Seats remaining at this fare:</strong> {{ $quote['fare']['seats_remaining'] }}</p>
-        @endif
-        <p><strong>Verified fare:</strong> {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }} total for {{ $quote['travellers'] }} traveller(s)</p>
-        @if($quote['price_changed'])
-            <p role="alert">The airline updated the fare from {{ $quote['original_currency'] }} {{ number_format($quote['original_amount'], 2) }} to {{ $quote['verified_currency'] }} {{ number_format($quote['verified_amount'], 2) }}. Review and accept the new fare before continuing.</p>
-        @endif
-        @if(!empty($quote['changes']))
-            <p role="alert">The airline reported changes to this offer. Review the itinerary and fare information before continuing.</p>
-        @endif
-    </section>
+        <div class="ck-grid">
+            <div class="ck-main">
+                @include('travel.flights.partials.checkout-ticket', ['quote' => $quote])
 
-    <section style="padding:20px;border:1px solid #ddd;border-radius:12px;margin:20px 0">
-        <h2>Included baggage</h2>
-        @forelse($quote['baggage'] ?? [] as $bag)
-            <p>{{ ucfirst($bag['passengerType'] ?? 'Passenger') }} · {{ ucfirst($bag['bagType'] ?? 'Baggage') }}:
-                {{ $bag['pieces'] ?? 0 }} piece(s)
-                @if(!empty($bag['weightKg'])) · {{ $bag['weightKg'] }} kg @endif
-                @if(!empty($bag['description'])) · {{ $bag['description'] }} @endif
-            </p>
-        @empty
-            <p>The airline did not provide an included baggage allowance for this fare.</p>
-        @endforelse
-    </section>
+                @if($quote['price_changed'])
+                    <div class="ck-alert is-warn" role="alert">
+                        <svg class="ck-i" aria-hidden="true"><use href="#ck-alert"/></svg>
+                        <div>
+                            <strong>The airline updated this fare.</strong>
+                            <p>It was {{ $quote['original_currency'] }} {{ $money($quote['original_amount']) }} in the results and is now <b>{{ $quote['verified_currency'] }} {{ $money($quote['verified_amount']) }}</b>. Please accept the new fare below to continue.</p>
+                        </div>
+                    </div>
+                @endif
+                @if(! empty($quote['changes']))
+                    <div class="ck-alert is-warn" role="alert">
+                        <svg class="ck-i" aria-hidden="true"><use href="#ck-alert"/></svg>
+                        <div>
+                            <strong>The airline reported changes to this offer.</strong>
+                            <p>Check the times, route and fare details above before you continue.</p>
+                        </div>
+                    </div>
+                @endif
 
-    @if(!empty($quote['terms']))
-        <section style="padding:20px;border:1px solid #ddd;border-radius:12px;margin:20px 0">
-            <h2>Ticket conditions</h2>
-            @foreach($quote['terms'] as $term)
-                <p>{{ $term['message'] ?? '' }}</p>
-            @endforeach
-        </section>
-    @endif
+                <form method="POST" action="{{ route('customer.flights.nuitee.passengers') }}" class="ck-form" data-ck-form autocomplete="on">
+                    @csrf
+                    <input type="hidden" name="verified_token" value="{{ $quoteToken }}">
 
-    <form method="POST" action="{{ route('customer.flights.nuitee.passengers') }}">
-        @csrf
-        <input type="hidden" name="verified_token" value="{{ $quoteToken }}">
-        <h2>Contact person</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-            <label>First name<input required name="contact[first_name]" autocomplete="given-name" style="display:block;width:100%"></label>
-            <label>Last name<input required name="contact[last_name]" autocomplete="family-name" style="display:block;width:100%"></label>
-            <label>Email<input required type="email" name="contact[email]" autocomplete="email" style="display:block;width:100%"></label>
-            <label>Phone country code<input required name="contact[phone_country_code]" placeholder="255" inputmode="numeric" style="display:block;width:100%"></label>
-            <label>Phone number<input required name="contact[phone_number]" inputmode="numeric" style="display:block;width:100%"></label>
-        </div>
-        @for($i = 0; $i < (int) $quote['travellers']; $i++)
-            <section style="border-top:1px solid #ddd;margin-top:24px;padding-top:16px">
-                <h2>Traveller {{ $i + 1 }}</h2>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-                    <label>First name (as on travel document)<input required name="passengers[{{ $i }}][first_name]" style="display:block;width:100%"></label>
-                    <label>Last name (as on travel document)<input required name="passengers[{{ $i }}][last_name]" style="display:block;width:100%"></label>
-                    <label>Date of birth<input required type="date" name="passengers[{{ $i }}][birthday]" max="{{ now()->subDay()->format('Y-m-d') }}" style="display:block;width:100%"></label>
-                    <label>Gender<select required name="passengers[{{ $i }}][gender]" style="display:block;width:100%"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select></label>
-                    <label>Nationality (2-letter country code)<input name="passengers[{{ $i }}][nationality]" maxlength="2" placeholder="TZ" style="display:block;width:100%"></label>
-                    @if(data_get($quote, 'booking_requirements.document') === 'required')
-                        <label>Passport number<input required name="passengers[{{ $i }}][document_number]" autocomplete="off" style="display:block;width:100%"></label>
-                        <label>Passport expiry date<input required type="date" name="passengers[{{ $i }}][document_expiry]" min="{{ now()->addDay()->format('Y-m-d') }}" style="display:block;width:100%"></label>
-                        <label>Passport issuing country<input required name="passengers[{{ $i }}][document_issue_country]" maxlength="2" placeholder="TZ" style="display:block;width:100%"></label>
+                    <section class="ck-card">
+                        <header class="ck-card-head">
+                            <span class="ck-badge" aria-hidden="true"><svg class="ck-i"><use href="#ck-mail"/></svg></span>
+                            <div>
+                                <h2>Contact details</h2>
+                                <p>We use these to reach you about this booking.</p>
+                            </div>
+                        </header>
+                        <div class="ck-fields">
+                            <div class="ck-field{{ $classFor('contact.first_name') }}">
+                                <label for="contact-first">First name</label>
+                                <input id="contact-first" required name="contact[first_name]" value="{{ $input('contact.first_name') }}" autocomplete="given-name" data-ck-contact="first">
+                                @if($has('contact.first_name'))<p class="ck-error">{{ $errors->first('contact.first_name') }}</p>@endif
+                            </div>
+                            <div class="ck-field{{ $classFor('contact.last_name') }}">
+                                <label for="contact-last">Last name</label>
+                                <input id="contact-last" required name="contact[last_name]" value="{{ $input('contact.last_name') }}" autocomplete="family-name" data-ck-contact="last">
+                                @if($has('contact.last_name'))<p class="ck-error">{{ $errors->first('contact.last_name') }}</p>@endif
+                            </div>
+                            <div class="ck-field ck-span-2{{ $classFor('contact.email') }}">
+                                <label for="contact-email">Email</label>
+                                <input id="contact-email" required type="email" name="contact[email]" value="{{ $input('contact.email') }}" autocomplete="email" placeholder="you@example.com">
+                                @if($has('contact.email'))<p class="ck-error">{{ $errors->first('contact.email') }}</p>@endif
+                            </div>
+                            <div class="ck-field ck-span-2{{ $classFor('contact.phone_number') }}{{ $classFor('contact.phone_country_code') }}">
+                                <label for="contact-phone">Phone</label>
+                                <div class="ck-phone">
+                                    <select name="contact[phone_country_code]" aria-label="Country calling code" required>
+                                        @foreach($dialing as $code => $label)
+                                            <option value="{{ $dialValue($code) }}" @selected($code === $selectedCountry)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input id="contact-phone" required name="contact[phone_number]" value="{{ $input('contact.phone_number') }}" inputmode="tel" autocomplete="tel-national" placeholder="712 345 678">
+                                </div>
+                                <p class="ck-hint">Without the country code. A leading 0 is fine, we remove it for you.</p>
+                                @if($has('contact.phone_number'))<p class="ck-error">{{ $errors->first('contact.phone_number') }}</p>@endif
+                                @if($has('contact.phone_country_code'))<p class="ck-error">{{ $errors->first('contact.phone_country_code') }}</p>@endif
+                            </div>
+                        </div>
+                    </section>
+
+                    @for($i = 0; $i < $travellers; $i++)
+                        <section class="ck-card" aria-labelledby="traveller-{{ $i }}-title">
+                            <header class="ck-card-head">
+                                <span class="ck-badge is-number" aria-hidden="true">{{ $i + 1 }}</span>
+                                <div>
+                                    <h2 id="traveller-{{ $i }}-title">Traveller {{ $i + 1 }} <small>Adult</small>@if($i === 0)<span class="ck-pill is-lead">Lead traveller</span>@endif</h2>
+                                    <p>{{ $documentRequired ? 'Enter the details exactly as they appear on the passport.' : 'Enter the name exactly as it appears on the travel document.' }}</p>
+                                </div>
+                            </header>
+
+                            @if($i === 0)
+                                <label class="ck-check ck-same">
+                                    <input type="checkbox" data-ck-same>
+                                    <span>I am the lead traveller. Use my contact name.</span>
+                                </label>
+                            @endif
+
+                            <div class="ck-fields">
+                                <div class="ck-field{{ $classFor("passengers.$i.first_name") }}">
+                                    <label for="p{{ $i }}-first">First name</label>
+                                    <input id="p{{ $i }}-first" required name="passengers[{{ $i }}][first_name]" value="{{ $input("passengers.$i.first_name") }}" autocomplete="off" data-ck-pax="{{ $i }}-first">
+                                    @if($has("passengers.$i.first_name"))<p class="ck-error">{{ $errors->first("passengers.$i.first_name") }}</p>@endif
+                                </div>
+                                <div class="ck-field{{ $classFor("passengers.$i.last_name") }}">
+                                    <label for="p{{ $i }}-last">Last name</label>
+                                    <input id="p{{ $i }}-last" required name="passengers[{{ $i }}][last_name]" value="{{ $input("passengers.$i.last_name") }}" autocomplete="off" data-ck-pax="{{ $i }}-last">
+                                    @if($has("passengers.$i.last_name"))<p class="ck-error">{{ $errors->first("passengers.$i.last_name") }}</p>@endif
+                                </div>
+                                <p class="ck-hint ck-span-2 ck-hint-flush">Use English (Latin) letters only. A spelling mistake can mean the airline refuses boarding.</p>
+
+                                <fieldset class="ck-field{{ $classFor("passengers.$i.gender") }}">
+                                    <legend>Gender on the document</legend>
+                                    <div class="ck-seg">
+                                        <label><input type="radio" required name="passengers[{{ $i }}][gender]" value="M" @checked($input("passengers.$i.gender") === 'M')><span>Male</span></label>
+                                        <label><input type="radio" required name="passengers[{{ $i }}][gender]" value="F" @checked($input("passengers.$i.gender") === 'F')><span>Female</span></label>
+                                    </div>
+                                    @if($has("passengers.$i.gender"))<p class="ck-error">{{ $errors->first("passengers.$i.gender") }}</p>@endif
+                                </fieldset>
+                                <div class="ck-field{{ $classFor("passengers.$i.birthday") }}">
+                                    <label for="p{{ $i }}-dob">Date of birth</label>
+                                    <input id="p{{ $i }}-dob" required type="date" name="passengers[{{ $i }}][birthday]" value="{{ $input("passengers.$i.birthday") }}" max="{{ $oldestAllowed }}" autocomplete="off">
+                                    @if($has("passengers.$i.birthday"))<p class="ck-error">{{ $errors->first("passengers.$i.birthday") }}</p>@else<p class="ck-hint">Travellers must be 12 or older.</p>@endif
+                                </div>
+                                <div class="ck-field ck-span-2{{ $classFor("passengers.$i.nationality") }}">
+                                    <label for="p{{ $i }}-nat">Nationality</label>
+                                    <select id="p{{ $i }}-nat" required name="passengers[{{ $i }}][nationality]">
+                                        <option value="">Select a country</option>
+                                        @foreach($countries as $code => $name)<option value="{{ $code }}" @selected(strtoupper((string) $input("passengers.$i.nationality")) === $code)>{{ $name }}</option>@endforeach
+                                    </select>
+                                    @if($has("passengers.$i.nationality"))<p class="ck-error">{{ $errors->first("passengers.$i.nationality") }}</p>@endif
+                                </div>
+
+                                @if($documentRequired)
+                                    <div class="ck-divider ck-span-2"><span><svg class="ck-i" aria-hidden="true"><use href="#ck-ticket"/></svg>Passport</span></div>
+                                    <div class="ck-field{{ $classFor("passengers.$i.document_number") }}">
+                                        <label for="p{{ $i }}-doc">Passport number</label>
+                                        <input id="p{{ $i }}-doc" required name="passengers[{{ $i }}][document_number]" value="{{ $input("passengers.$i.document_number") }}" autocomplete="off" autocapitalize="characters" placeholder="e.g. A1234567">
+                                        @if($has("passengers.$i.document_number"))<p class="ck-error">{{ $errors->first("passengers.$i.document_number") }}</p>@endif
+                                    </div>
+                                    <div class="ck-field{{ $classFor("passengers.$i.document_expiry") }}">
+                                        <label for="p{{ $i }}-exp">Passport expiry date</label>
+                                        <input id="p{{ $i }}-exp" required type="date" name="passengers[{{ $i }}][document_expiry]" value="{{ $input("passengers.$i.document_expiry") }}" min="{{ now()->addDay()->format('Y-m-d') }}">
+                                        @if($has("passengers.$i.document_expiry"))<p class="ck-error">{{ $errors->first("passengers.$i.document_expiry") }}</p>@endif
+                                    </div>
+                                    <div class="ck-field ck-span-2{{ $classFor("passengers.$i.document_issue_country") }}">
+                                        <label for="p{{ $i }}-iss">Passport issuing country</label>
+                                        <select id="p{{ $i }}-iss" required name="passengers[{{ $i }}][document_issue_country]">
+                                            <option value="">Select a country</option>
+                                            @foreach($countries as $code => $name)<option value="{{ $code }}" @selected(strtoupper((string) $input("passengers.$i.document_issue_country")) === $code)>{{ $name }}</option>@endforeach
+                                        </select>
+                                        @if($has("passengers.$i.document_issue_country"))<p class="ck-error">{{ $errors->first("passengers.$i.document_issue_country") }}</p>@endif
+                                    </div>
+                                @endif
+                            </div>
+                        </section>
+                    @endfor
+
+                    @if($errors->has('passengers'))<p class="ck-error ck-error-block">{{ $errors->first('passengers') }}</p>@endif
+
+                    @if($quote['requires_acceptance'] ?? false)
+                        <label class="ck-card ck-accept{{ $classFor('accept_price_change') }}">
+                            <input type="checkbox" name="accept_price_change" value="1" required @checked(request()->boolean('accept_price_change'))>
+                            <span><strong>I accept the updated fare and airline changes.</strong> I have reviewed the new price and flight details above.</span>
+                        </label>
+                        @if($has('accept_price_change'))<p class="ck-error ck-error-block">{{ $errors->first('accept_price_change') }}</p>@endif
                     @endif
-                </div>
-            </section>
-        @endfor
-        @if($quote['requires_acceptance'] ?? false)
-            <p style="margin-top:20px"><label><input type="checkbox" name="accept_price_change" value="1" required> I have reviewed and accept the updated fare / airline changes.</label></p>
-        @endif
-        <p style="margin-top:24px"><button type="submit" class="fr-button">Continue to seats and extras</button></p>
-        <p><small>Traveller information is sent to Nuitee to create the airline prebook. Umepata does not store passport details in the Laravel session.</small></p>
-    </form>
+
+                    <div class="ck-bar">
+                        <div class="ck-bar-total">
+                            <span>Total</span>
+                            <strong>{{ $quote['verified_currency'] }} {{ $money($quote['verified_amount']) }}</strong>
+                        </div>
+                        <button type="submit" class="ck-btn ck-btn-primary" data-ck-submit data-busy-label="Reserving your fare…">
+                            Continue <svg class="ck-i" aria-hidden="true"><use href="#ck-arrow-right"/></svg>
+                        </button>
+                    </div>
+                    <p class="ck-fine">When you continue we reserve this fare with the airline, then you can pick seats and extras. Nothing is charged yet.</p>
+                </form>
+
+                @if(! empty($quote['terms']))
+                    <details class="ck-card ck-fold">
+                        <summary><span>Fare conditions</span><svg class="ck-i" aria-hidden="true"><use href="#ck-chevron"/></svg></summary>
+                        <ul>
+                            @foreach($quote['terms'] as $term)@if(! empty($term['message']))<li>{{ $term['message'] }}</li>@endif @endforeach
+                        </ul>
+                    </details>
+                @endif
+            </div>
+
+            @include('travel.flights.partials.checkout-aside', ['quote' => $quote, 'currency' => $quote['verified_currency'], 'fareTotal' => $quote['verified_amount']])
+        </div>
+    </div>
 </main>
 @endsection

@@ -1,0 +1,382 @@
+/* Flight checkout: traveller details, seats and extras, and the final review. */
+.umepata-site .ck {
+    --ck-green: #083E27;
+    --ck-green-2: #0d5a39;
+    --ck-orange: #F38C2B;
+    --ck-cream: #FAF6EA;
+    --ck-ink: #0b0b0b;
+    --ck-text: #17201b;
+    --ck-muted: #686e6a;
+    --ck-line: #e9e6de;
+    --ck-line-2: #dcd8ca;
+    --ck-fill: #f3f1ea;
+    --ck-red: #b42318;
+    min-height: 70vh;
+    padding: 28px 0 96px;
+    background: #f7f5ef;
+    color: var(--ck-text);
+    font-family: "Inter", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+}
+.umepata-site .ck *, .umepata-site .ck *::before, .umepata-site .ck *::after { box-sizing: border-box; }
+/* :where() keeps these resets from out-ranking the margins and padding that the classes below set on the same elements. */
+.umepata-site .ck :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+.umepata-site .ck :where(ul, ol) { list-style: none; }
+.umepata-site .ck [hidden] { display: none !important; }
+.umepata-site .ck button { font: inherit; cursor: pointer; }
+.umepata-site .ck :is(a, button, summary, input, select, textarea):focus-visible { outline: 3px solid var(--ck-orange); outline-offset: 2px; }
+.umepata-site .ck-wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+.umepata-site .ck-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.umepata-site .ck .ck-i { flex: 0 0 auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Header: title, countdown and the five steps ---- */
+.umepata-site .ck-head {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back title timer" "steps steps steps";
+    align-items: center; gap: 18px 18px; padding: 18px 22px 20px;
+    border: 1px solid var(--ck-line); border-radius: 28px; background: #fff; box-shadow: 0 10px 30px rgba(8, 62, 39, .06);
+}
+.umepata-site .ck .ck-back {
+    grid-area: back; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--ck-line-2); border-radius: 15px;
+    background: #fff; color: var(--ck-text); transition: background .15s, border-color .15s;
+}
+.umepata-site .ck .ck-back:hover { background: var(--ck-cream); border-color: var(--ck-green); color: var(--ck-green); }
+.umepata-site .ck-head-title { grid-area: title; min-width: 0; }
+.umepata-site .ck-head-title p { color: var(--ck-muted); font-size: 13.5px; font-weight: 500; }
+.umepata-site .ck .ck-head-title h1 { color: var(--ck-ink); font: 800 clamp(24px, 2.6vw, 32px)/1.15 "Manrope", "Inter", sans-serif; letter-spacing: -.02em; }
+.umepata-site .ck-steps { grid-area: steps; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.umepata-site .ck-steps li { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding-top: 16px; color: #9a9d95; font-weight: 600; }
+.umepata-site .ck-steps li::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: 4px; background: var(--ck-line); }
+.umepata-site .ck-steps li.is-done { color: var(--ck-text); }
+.umepata-site .ck-steps li.is-done::before { background: var(--ck-green); }
+.umepata-site .ck-steps li.is-current { color: var(--ck-ink); }
+.umepata-site .ck-steps li.is-current::before { background: var(--ck-orange); }
+.umepata-site .ck-step-dot { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--ck-line-2); border-radius: 50%; background: #fff; font-size: 12.5px; font-weight: 700; }
+.umepata-site .ck-steps .is-done .ck-step-dot { border-color: transparent; background: #e5f1ea; color: var(--ck-green); }
+.umepata-site .ck-steps .is-current .ck-step-dot { border-color: var(--ck-ink); background: var(--ck-ink); color: #fff; }
+.umepata-site .ck-step-dot .ck-i { width: 14px; height: 14px; stroke-width: 2.4; }
+.umepata-site .ck-step-label { min-width: 0; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.umepata-site .ck-steps-phone { display: none; grid-area: steps; color: var(--ck-muted); font-size: 13px; }
+.umepata-site .ck-steps-phone strong { color: var(--ck-ink); }
+
+.umepata-site .ck-timer { grid-area: timer; display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 12px; min-width: 168px; padding: 10px 16px 12px; border-radius: 18px; background: var(--ck-cream); color: var(--ck-green); }
+.umepata-site .ck-timer-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.umepata-site .ck-timer-label .ck-i { width: 15px; height: 15px; }
+.umepata-site .ck-timer strong { justify-self: end; font: 800 24px/1.1 "Manrope", "Inter", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.umepata-site .ck-timer-bar { grid-column: 1 / -1; display: block; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: rgba(8, 62, 39, .12); }
+.umepata-site .ck-timer-bar b { display: block; width: 100%; height: 100%; border-radius: 4px; background: var(--ck-green); transition: width 1s linear; }
+.umepata-site .ck-timer.is-low { background: #fff1f0; color: var(--ck-red); }
+.umepata-site .ck-timer.is-low .ck-timer-bar { background: rgba(180, 35, 24, .15); }
+.umepata-site .ck-timer.is-low .ck-timer-bar b { background: var(--ck-red); }
+
+.umepata-site .ck-expired { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 18px 22px; border: 1px solid #f7c6c1; border-radius: 22px; background: #fff1f0; color: #8f1d14; }
+.umepata-site .ck-expired .ck-i { width: 26px; height: 26px; }
+.umepata-site .ck-expired div { flex: 1; }
+.umepata-site .ck-expired p { margin-top: 2px; font-size: 14px; }
+
+/* ---- Page grid ---- */
+.umepata-site .ck-grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 24px; align-items: start; margin-top: 24px; }
+.umepata-site .ck-main { display: grid; gap: 20px; min-width: 0; }
+.umepata-site .ck-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+.umepata-site .ck-form > *, .umepata-site .ck-seatpicker { min-width: 0; }
+.umepata-site .ck-aside { position: sticky; top: 96px; display: grid; gap: 16px; }
+.umepata-site .ck-intro h2 { color: var(--ck-ink); font: 800 22px/1.2 "Manrope", "Inter", sans-serif; letter-spacing: -.01em; }
+.umepata-site .ck-intro p { margin-top: 4px; color: var(--ck-muted); font-size: 14.5px; }
+
+/* ---- Cards ---- */
+.umepata-site .ck-card { border: 1px solid var(--ck-line); border-radius: 26px; background: #fff; box-shadow: 0 6px 22px rgba(8, 62, 39, .04); }
+.umepata-site .ck-card-head { display: flex; align-items: center; gap: 16px; padding: 22px 26px 18px; }
+.umepata-site .ck .ck-card-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ck-ink); font: 800 19px/1.25 "Manrope", "Inter", sans-serif; letter-spacing: -.01em; }
+.umepata-site .ck-card-head h2 small { color: var(--ck-muted); font: 500 13px/1 "Inter", sans-serif; }
+.umepata-site .ck-card-head p { margin-top: 2px; color: var(--ck-muted); font-size: 13.5px; }
+.umepata-site .ck-badge { flex: 0 0 auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: var(--ck-cream); color: var(--ck-green); }
+.umepata-site .ck-badge.is-number { background: var(--ck-green); color: #fff; font: 800 18px "Manrope", sans-serif; }
+.umepata-site .ck-badge.is-small { width: 38px; height: 38px; border-radius: 12px; }
+.umepata-site .ck-pill { display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; background: var(--ck-fill); color: var(--ck-text); font: 600 12px/1.5 "Inter", sans-serif; }
+.umepata-site .ck-pill.is-lead { background: #e5f1ea; color: var(--ck-green); }
+.umepata-site .ck-eyebrow { color: var(--ck-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---- Ticket: the flight and the fare ---- */
+.umepata-site .ck-ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(230px, 1fr); overflow: hidden; border: 1px solid var(--ck-line); border-radius: 26px; background: #fff; box-shadow: 0 6px 22px rgba(8, 62, 39, .04); }
+.umepata-site .ck-ticket-trip { display: grid; gap: 18px; padding: 24px 28px 26px; }
+.umepata-site .ck-airline { display: flex; align-items: center; gap: 14px; }
+.umepata-site .ck-airline-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ck-green); color: var(--ck-cream); font: 800 15px "Manrope", sans-serif; letter-spacing: .02em; }
+.umepata-site .ck-airline strong { display: block; color: var(--ck-ink); font: 800 18px/1.2 "Manrope", sans-serif; }
+.umepata-site .ck-airline span { color: var(--ck-muted); font-size: 13.5px; }
+.umepata-site .ck-leg { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--ck-line); }
+.umepata-site .ck-leg-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ck-muted); font-size: 13px; }
+.umepata-site .ck-leg-label span { padding: 2px 10px; border-radius: 999px; background: var(--ck-fill); color: var(--ck-text); font-weight: 600; font-size: 12px; }
+.umepata-site .ck-leg-line { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 18px; }
+.umepata-site .ck-leg-end strong { display: block; color: var(--ck-ink); font: 800 34px/1 "Manrope", sans-serif; letter-spacing: -.03em; }
+.umepata-site .ck-leg-end strong sup { margin-left: 3px; color: var(--ck-orange); font-size: 13px; font-weight: 700; vertical-align: top; }
+.umepata-site .ck-leg-end span { display: block; margin-top: 6px; color: var(--ck-text); font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+.umepata-site .ck-leg-end.is-end { text-align: right; }
+.umepata-site .ck-leg-path { text-align: center; }
+.umepata-site .ck-leg-path em { display: block; margin-bottom: 6px; color: var(--ck-muted); font-size: 12.5px; font-style: normal; font-weight: 600; }
+.umepata-site .ck-leg-path i { display: flex; align-items: center; gap: 8px; color: var(--ck-orange); }
+.umepata-site .ck-leg-path i b { flex: 1; height: 2px; border-radius: 2px; background: var(--ck-line-2); }
+.umepata-site .ck-leg-path i .ck-i { width: 20px; height: 20px; fill: currentColor; stroke: none; transform: rotate(45deg); }
+.umepata-site .ck-leg-stops { color: var(--ck-muted); font-size: 13px; font-weight: 600; text-align: center; }
+.umepata-site .ck-leg-stops.is-direct { color: #0f7a4a; }
+
+.umepata-site .ck-ticket-fare { position: relative; display: grid; align-content: start; gap: 6px; padding: 24px 26px 26px; border-left: 2px dashed var(--ck-line); background: linear-gradient(180deg, #fffdf8, #faf6ea); }
+.umepata-site .ck-ticket-fare::before, .umepata-site .ck-ticket-fare::after { content: ""; position: absolute; left: -13px; width: 24px; height: 24px; border: 1px solid var(--ck-line); border-radius: 50%; background: #f7f5ef; }
+.umepata-site .ck-ticket-fare::before { top: -13px; }
+.umepata-site .ck-ticket-fare::after { bottom: -13px; }
+.umepata-site .ck .ck-ticket-fare h2 { color: var(--ck-ink); font: 800 26px/1.15 "Manrope", sans-serif; letter-spacing: -.02em; }
+.umepata-site .ck-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.umepata-site .ck-chips li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--ck-line-2); color: var(--ck-text); font-size: 13px; font-weight: 600; }
+.umepata-site .ck-chips li .ck-i { width: 16px; height: 16px; color: var(--ck-green); }
+.umepata-site .ck-chips li.is-no { color: var(--ck-muted); }
+.umepata-site .ck-chips li.is-no .ck-i { color: var(--ck-muted); }
+.umepata-site .ck-chips li.is-warn { background: #fff4e5; box-shadow: inset 0 0 0 1px #f5d3a6; color: #8a4b06; }
+.umepata-site .ck-chips li.is-warn .ck-i { color: #b45a06; }
+
+/* ---- Alerts ---- */
+.umepata-site .ck-alert { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; border: 1px solid; border-radius: 20px; font-size: 14px; }
+.umepata-site .ck-alert .ck-i { width: 22px; height: 22px; margin-top: 1px; }
+.umepata-site .ck-alert strong { display: block; font-size: 15px; }
+.umepata-site .ck-alert p { margin-top: 2px; }
+.umepata-site .ck-alert.is-warn { border-color: #f4ddb0; background: #fff7e6; color: #6f4700; }
+.umepata-site .ck-alert.is-error { border-color: #f7c6c1; background: #fff1f0; color: #8f1d14; }
+.umepata-site .ck-alert.is-info { border-color: #cfe3d8; background: #eef6f1; color: var(--ck-green); }
+
+/* ---- Form fields ---- */
+.umepata-site .ck-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; padding: 4px 26px 26px; }
+.umepata-site .ck-span-2 { grid-column: 1 / -1; }
+.umepata-site .ck-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.umepata-site .ck-field > label, .umepata-site .ck-field > legend { display: block; width: auto; margin: 0 0 7px; padding: 0; color: #2b352f; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.umepata-site .ck-field :is(input:not([type="radio"]):not([type="checkbox"]), select) {
+    display: block; width: 100%; height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid var(--ck-line-2); border-radius: 15px; background-color: #fff;
+    color: var(--ck-text); font: 500 15.5px/1.2 "Inter", sans-serif; transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.umepata-site .ck-field select { appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686e6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right 14px center; background-repeat: no-repeat; background-size: 18px; }
+.umepata-site .ck-field input::placeholder { color: #a5a89f; }
+.umepata-site .ck-field :is(input, select):hover { border-color: #c4bfae; }
+.umepata-site .ck-field :is(input, select):focus { border-color: var(--ck-green); outline: 0; box-shadow: 0 0 0 4px rgba(8, 62, 39, .12); }
+.umepata-site .ck-field.has-error :is(input:not([type="radio"]), select) { border-color: #d92d20; background-color: #fff9f8; }
+.umepata-site .ck-field.has-error :is(input, select):focus { box-shadow: 0 0 0 4px rgba(217, 45, 32, .14); }
+.umepata-site .ck-error { margin-top: 7px; color: var(--ck-red); font-size: 12.5px; font-weight: 600; }
+.umepata-site .ck-error-block { padding: 0 6px; }
+.umepata-site .ck-hint { margin-top: 7px; color: var(--ck-muted); font-size: 12.5px; }
+.umepata-site .ck-hint-flush { margin: -6px 0 0; }
+.umepata-site .ck-phone { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0, 1fr); gap: 10px; }
+.umepata-site .ck-divider { display: flex; align-items: center; gap: 14px; margin-top: 4px; color: var(--ck-muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.umepata-site .ck-divider::after { content: ""; flex: 1; height: 1px; background: var(--ck-line); }
+.umepata-site .ck-divider span { display: inline-flex; align-items: center; gap: 8px; }
+.umepata-site .ck-divider .ck-i { width: 16px; height: 16px; }
+
+.umepata-site .ck-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.umepata-site .ck-seg label { position: relative; display: block; margin: 0; cursor: pointer; }
+.umepata-site .ck-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.umepata-site .ck-seg span { display: grid; place-items: center; height: 52px; border: 1.5px solid var(--ck-line-2); border-radius: 15px; background: #fff; color: var(--ck-text); font-size: 15px; font-weight: 600; transition: border-color .15s, background-color .15s; }
+.umepata-site .ck-seg label:hover span { border-color: #c4bfae; }
+.umepata-site .ck-seg input:checked + span { border-color: var(--ck-green); background: #eef6f1; box-shadow: inset 0 0 0 1px var(--ck-green); color: var(--ck-green); }
+.umepata-site .ck-seg input:focus-visible + span { outline: 3px solid var(--ck-orange); outline-offset: 2px; }
+.umepata-site .ck-field.has-error .ck-seg span { border-color: #d92d20; }
+
+.umepata-site .ck-check { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 14px; font-weight: 500; cursor: pointer; }
+.umepata-site .ck-check input, .umepata-site .ck-accept input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--ck-green); }
+.umepata-site .ck-same { margin: 0 26px 18px; padding: 13px 16px; border-radius: 15px; background: var(--ck-cream); }
+.umepata-site .ck-accept { display: flex; align-items: flex-start; gap: 14px; padding: 20px 24px; border-color: #f4ddb0; background: #fff9ec; cursor: pointer; font-size: 14.5px; }
+.umepata-site .ck-accept.has-error { border-color: #d92d20; }
+
+/* ---- Sticky action bar ---- */
+.umepata-site .ck-bar { position: sticky; bottom: 14px; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 26px; border: 1px solid var(--ck-line); border-radius: 24px; background: rgba(255, 255, 255, .96); box-shadow: 0 16px 40px rgba(8, 62, 39, .16); backdrop-filter: blur(8px); }
+.umepata-site .ck-bar-total { margin-right: auto; }
+.umepata-site .ck-bar-total span { display: block; color: var(--ck-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.umepata-site .ck-bar-total strong { color: var(--ck-ink); font: 800 24px/1.15 "Manrope", sans-serif; letter-spacing: -.02em; }
+.umepata-site .ck-fine { padding: 0 8px; color: var(--ck-muted); font-size: 12.5px; text-align: center; }
+.umepata-site .ck .ck-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 28px; border: 1.5px solid transparent; border-radius: 17px; font: 700 15px/1 "Inter", sans-serif; text-decoration: none; white-space: nowrap; transition: background-color .15s, border-color .15s, transform .15s; }
+.umepata-site .ck .ck-btn-primary { background: var(--ck-green); color: #fff; }
+.umepata-site .ck .ck-btn-primary:hover { background: var(--ck-green-2); }
+.umepata-site .ck .ck-btn-primary:active { transform: translateY(1px); }
+.umepata-site .ck .ck-btn-light { border-color: var(--ck-line-2); background: #fff; color: var(--ck-text); }
+.umepata-site .ck .ck-btn-light:hover { border-color: var(--ck-green); color: var(--ck-green); }
+.umepata-site .ck .ck-btn-ghost { color: var(--ck-green); }
+.umepata-site .ck .ck-btn-ghost:hover { background: #eef6f1; }
+.umepata-site .ck .ck-btn:disabled, .umepata-site .ck .ck-btn.is-busy { opacity: .6; cursor: progress; }
+.umepata-site .ck .ck-btn:disabled { cursor: not-allowed; }
+
+/* ---- Fare conditions ---- */
+.umepata-site .ck-fold summary { display: flex; align-items: center; justify-content: space-between; padding: 20px 26px; color: var(--ck-ink); font: 800 16px "Manrope", sans-serif; list-style: none; cursor: pointer; }
+.umepata-site .ck-fold summary::-webkit-details-marker { display: none; }
+.umepata-site .ck-fold[open] summary .ck-i { transform: rotate(180deg); }
+.umepata-site .ck-fold ul { display: grid; gap: 10px; padding: 0 26px 24px; color: var(--ck-muted); font-size: 14px; }
+.umepata-site .ck-fold li { position: relative; padding-left: 18px; }
+.umepata-site .ck-fold li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--ck-orange); }
+
+/* ---- Price panel ---- */
+.umepata-site .ck-price { padding: 24px 26px; }
+.umepata-site .ck-price > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.umepata-site .ck-price-total { display: block; margin-top: 2px; color: var(--ck-green); font: 800 32px/1.1 "Manrope", sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-price dl { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--ck-line); }
+.umepata-site .ck-price dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0 0; font-size: 14.5px; }
+.umepata-site .ck-price dl dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-price dl .ck-sub { padding-top: 2px; color: var(--ck-muted); font-size: 13px; }
+.umepata-site .ck-price dl .ck-sub dd { font-weight: 500; }
+.umepata-site .ck-note { margin-top: 14px; color: var(--ck-muted); font-size: 12.5px; }
+.umepata-site .ck-trust { padding: 8px 22px 20px; }
+.umepata-site .ck-trust ul { display: grid; }
+.umepata-site .ck-trust li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--ck-line); color: var(--ck-text); font-size: 14px; font-weight: 500; }
+.umepata-site .ck-trust li:last-child { border-bottom: 0; }
+.umepata-site .ck-trust li span { flex: 0 0 auto; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #e5f1ea; color: var(--ck-green); }
+.umepata-site .ck-help { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--ck-line); color: var(--ck-muted); font-size: 13.5px; }
+.umepata-site .ck-help a { color: var(--ck-green); font-weight: 700; }
+
+/* ---- Seats ---- */
+.umepata-site .ck-route { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.umepata-site .ck-route span { color: var(--ck-text); font-weight: 700; letter-spacing: .02em; }
+.umepata-site .ck-route .ck-i { width: 15px; height: 15px; color: var(--ck-orange); }
+.umepata-site .ck-route em { margin-left: 4px; font-style: normal; }
+.umepata-site .ck-seatpicker { padding: 0 26px 26px; }
+.umepata-site .ck-tabs { display: flex; gap: 10px; margin-bottom: 18px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: thin; }
+.umepata-site .ck-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; border: 1.5px solid var(--ck-line-2); border-radius: 18px; background: #fff; color: var(--ck-text); text-align: left; transition: border-color .15s, background-color .15s; }
+.umepata-site .ck-tab:hover { border-color: #c4bfae; }
+.umepata-site .ck-tab.is-active { border-color: var(--ck-green); background: #eef6f1; box-shadow: 0 0 0 3px rgba(8, 62, 39, .08); }
+.umepata-site .ck-tab-num { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ck-green); color: #fff; font: 800 13px "Manrope", sans-serif; }
+.umepata-site .ck-tab-text strong { display: block; max-width: 170px; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.umepata-site .ck-tab-text em { color: var(--ck-muted); font-size: 12.5px; font-style: normal; }
+.umepata-site .ck-tab.has-seat .ck-tab-text em { color: var(--ck-green); font-weight: 700; }
+.umepata-site .ck-seat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 22px; align-items: start; }
+.umepata-site .ck-plane-scroll { min-width: 0; overflow-x: auto; padding: 4px 4px 8px; }
+
+.umepata-site .ck-plane { --seat: clamp(24px, min(calc((100vw - 150px) / var(--cols)), calc(270px / var(--cols))), 38px); --gap: 5px; position: relative; width: max-content; margin: 0 auto; padding: 60px 22px 22px; border: 2px solid #e4e0d2; border-radius: 130px 130px 40px 40px / 110px 110px 40px 40px; background: linear-gradient(180deg, #fff 0%, #fbf9f3 100%); }
+.umepata-site .ck-plane-front { position: absolute; top: 26px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 7px; color: #a1a59d; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.umepata-site .ck-plane-front .ck-i { width: 14px; height: 14px; fill: currentColor; stroke: none; transform: rotate(-45deg); }
+.umepata-site .ck-plane-back { margin-top: 20px; color: #b9bbb3; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+.umepata-site .ck-cols, .umepata-site .ck-row { display: grid; grid-template-columns: 24px auto 24px; align-items: center; justify-content: center; gap: 8px; }
+.umepata-site .ck-cols { margin-bottom: 4px; }
+.umepata-site .ck-row { position: relative; margin-top: var(--gap); }
+.umepata-site .ck-row.is-exit { margin-top: 26px; }
+.umepata-site .ck-row.is-exit::before { content: ""; position: absolute; inset: -4px -12px; border-radius: 14px; background: rgba(243, 140, 43, .1); }
+.umepata-site .ck-row > * { position: relative; }
+.umepata-site .ck-seatrow { display: flex; align-items: center; gap: var(--gap); }
+.umepata-site .ck-aisle { display: block; width: calc(var(--seat) * .5); }
+.umepata-site .ck-cols b { width: var(--seat); color: var(--ck-muted); font-size: 12px; font-weight: 700; text-align: center; }
+.umepata-site .ck-rn { color: #a1a59d; font-size: 11.5px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-exit-tag { position: absolute; top: -21px; left: 50%; display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border: 1px solid #f5d3a6; border-radius: 999px; background: #fff4e5; color: #a85305; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; transform: translateX(-50%); }
+.umepata-site .ck-exit-tag .ck-i { width: 12px; height: 12px; }
+
+/* One seat. The colour tier says what it costs. */
+.umepata-site .ck-seat, .umepata-site .ck-key {
+    --bg: #eaf4ee; --ring: #b9d8c6; --cushion: #cfe5d7; --ink: var(--ck-green);
+    position: relative; display: grid; place-items: center; padding: 0 0 6px; border: 0; border-radius: 11px 11px 7px 7px; background: var(--bg); color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ring), inset 0 -8px 0 var(--cushion);
+}
+.umepata-site .ck-seat { width: var(--seat); height: calc(var(--seat) * 1.1); font: 700 12.5px/1 "Inter", sans-serif; transition: transform .12s, box-shadow .12s, background-color .12s; }
+.umepata-site .ck-seat[data-tier="1"], .umepata-site .ck-key[data-tier="1"] { --bg: #fff3e1; --ring: #f6d6a8; --cushion: #fbe4c4; --ink: #8a4b06; }
+.umepata-site .ck-seat[data-tier="2"], .umepata-site .ck-key[data-tier="2"] { --bg: #ffe2bd; --ring: #f2b66f; --cushion: #f8cb90; --ink: #7a3f03; }
+.umepata-site .ck-seat[data-tier="3"], .umepata-site .ck-key[data-tier="3"] { --bg: #fdd09a; --ring: #ec9a43; --cushion: #f4b66e; --ink: #6b3402; }
+.umepata-site .ck-seat:is(button):hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--ck-green), inset 0 -8px 0 var(--cushion), 0 6px 12px rgba(8, 62, 39, .18); }
+.umepata-site .ck-seat.is-selected, .umepata-site .ck-key.is-selected { --bg: var(--ck-green); --ring: var(--ck-green); --cushion: #0f6b43; --ink: #fff; }
+.umepata-site .ck-seat.is-selected::after { content: attr(data-owner); position: absolute; top: -7px; right: -7px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: var(--ck-orange); color: #fff; font: 800 10px/1 "Inter", sans-serif; }
+.umepata-site .ck-seatpicker[data-pax="1"] .ck-seat.is-selected::after { display: none; }
+.umepata-site .ck-seat.is-taken, .umepata-site .ck-key.is-taken { --bg: #efede6; --ring: #e4e1d6; --cushion: #e4e1d6; --ink: #bdbaae; cursor: not-allowed; }
+.umepata-site .ck-seat.is-taken .ck-i { width: 13px; height: 13px; stroke-width: 2.2; }
+
+.umepata-site .ck-seat-side { position: sticky; top: 96px; display: grid; gap: 16px; }
+.umepata-site .ck-seat-info { padding: 14px 16px; border-radius: 16px; background: var(--ck-cream); color: var(--ck-text); font-size: 14px; }
+.umepata-site .ck-seat-info strong { color: var(--ck-ink); font: 800 17px "Manrope", sans-serif; }
+.umepata-site .ck-seat-info span { display: block; margin-top: 2px; color: var(--ck-muted); font-size: 13px; }
+.umepata-site .ck-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; font-size: 12.5px; font-weight: 500; }
+.umepata-site .ck-legend li { display: flex; align-items: center; gap: 9px; }
+.umepata-site .ck-key { flex: 0 0 auto; width: 20px; height: 22px; padding-bottom: 4px; border-radius: 7px 7px 5px 5px; box-shadow: inset 0 0 0 1.5px var(--ring), inset 0 -5px 0 var(--cushion); }
+.umepata-site .ck-chosen { border-top: 1px solid var(--ck-line); }
+.umepata-site .ck-chosen li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--ck-line); }
+.umepata-site .ck-chosen li div strong { display: block; overflow: hidden; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.umepata-site .ck-chosen li div em { color: var(--ck-muted); font-size: 12.5px; font-style: normal; }
+.umepata-site .ck-chosen li.has-seat div em { color: var(--ck-green); font-weight: 700; }
+.umepata-site .ck-chosen li b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-clear { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ck-fill); color: var(--ck-muted); }
+.umepata-site .ck-clear:hover { background: #fde4e1; color: var(--ck-red); }
+.umepata-site .ck-clear .ck-i { width: 14px; height: 14px; }
+
+/* ---- Other extras (baggage and so on) as cards ---- */
+.umepata-site .ck-options { margin: 0; padding: 0 26px 24px; border: 0; }
+.umepata-site .ck-options legend { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; margin: 0 0 12px; color: var(--ck-ink); font-size: 14.5px; font-weight: 700; }
+.umepata-site .ck-option-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.umepata-site .ck-option { position: relative; display: block; margin: 0; cursor: pointer; }
+.umepata-site .ck-option input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.umepata-site .ck-option-card { display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 104px; padding: 16px 18px; border: 1.5px solid var(--ck-line-2); border-radius: 20px; background: #fff; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.umepata-site .ck-option:hover .ck-option-card { border-color: #c4bfae; }
+.umepata-site .ck-option-card strong { padding-right: 26px; color: var(--ck-ink); font-size: 15px; line-height: 1.3; }
+.umepata-site .ck-option-card em { color: var(--ck-muted); font-size: 12.5px; font-style: normal; }
+.umepata-site .ck-option-card b { margin-top: auto; padding-top: 8px; color: var(--ck-green); font-size: 15px; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-option-card::after { content: ""; position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; border: 1.5px solid var(--ck-line-2); border-radius: 50%; background: #fff; }
+.umepata-site .ck-option input:checked + .ck-option-card { border-color: var(--ck-green); background: #eef6f1; box-shadow: inset 0 0 0 1px var(--ck-green); }
+.umepata-site .ck-option input:checked + .ck-option-card::after { border-color: var(--ck-green); background: var(--ck-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+.umepata-site .ck-option input:focus-visible + .ck-option-card { outline: 3px solid var(--ck-orange); outline-offset: 2px; }
+
+/* ---- Review ---- */
+.umepata-site .ck-lines { display: grid; margin: 0 26px; border-top: 1px solid var(--ck-line); }
+.umepata-site .ck-lines li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--ck-line); }
+.umepata-site .ck-lines li:last-child { border-bottom: 0; }
+.umepata-site .ck-lines strong { display: block; font-size: 14.5px; }
+.umepata-site .ck-lines em { color: var(--ck-muted); font-size: 13px; font-style: normal; }
+.umepata-site .ck-lines b { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.umepata-site .ck-empty { margin: 0 26px 24px; padding: 16px 18px; border-radius: 16px; background: var(--ck-fill); color: var(--ck-muted); font-size: 14px; }
+.umepata-site .ck-pay-body { display: grid; gap: 16px; padding: 0 26px 26px; }
+.umepata-site .ck-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---- Tablet and phone ---- */
+@media (max-width: 1020px) {
+    .umepata-site .ck-grid { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+/* The cabin needs about 400px of its own; below this width the seat panel moves above it instead of beside it. */
+@media (max-width: 1180px) {
+    .umepata-site .ck-seat-layout { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-seat-side { position: static; order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .umepata-site .ck-seat-info, .umepata-site .ck-legend + .ck-chosen { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+    .umepata-site .ck { padding: 14px 0 120px; }
+    .umepata-site .ck-wrap { width: calc(100% - 28px); }
+    .umepata-site .ck-head { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "back title" "phone phone" "steps steps" "timer timer"; gap: 12px; padding: 14px 16px 16px; border-radius: 24px; }
+    .umepata-site .ck-steps { gap: 6px; }
+    .umepata-site .ck-steps li { padding-top: 0; }
+    .umepata-site .ck-steps li::before { position: static; flex: 1; }
+    .umepata-site .ck-step-dot, .umepata-site .ck-step-label { display: none; }
+    .umepata-site .ck-steps-phone { display: block; grid-area: phone; margin: 0; }
+    .umepata-site .ck-timer { min-width: 0; grid-template-columns: 1fr auto; }
+    .umepata-site .ck-expired { flex-wrap: wrap; }
+    .umepata-site .ck-grid { gap: 18px; margin-top: 16px; }
+    .umepata-site .ck-aside { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-card, .umepata-site .ck-ticket { border-radius: 22px; }
+    .umepata-site .ck-card-head { padding: 18px 18px 14px; gap: 13px; }
+    .umepata-site .ck-badge { width: 42px; height: 42px; border-radius: 14px; }
+    .umepata-site .ck-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 2px 18px 20px; }
+    .umepata-site .ck-same { margin: 0 18px 14px; }
+    .umepata-site .ck-phone { grid-template-columns: minmax(134px, 150px) minmax(0, 1fr); }
+    .umepata-site .ck-ticket { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-ticket-trip { padding: 20px 20px 22px; }
+    .umepata-site .ck-ticket-fare { padding: 22px 20px 22px; border-top: 2px dashed var(--ck-line); border-left: 0; }
+    .umepata-site .ck-ticket-fare::before, .umepata-site .ck-ticket-fare::after { top: -13px; bottom: auto; }
+    .umepata-site .ck-ticket-fare::before { left: -13px; }
+    .umepata-site .ck-ticket-fare::after { left: auto; right: -13px; }
+    .umepata-site .ck-leg-end strong { font-size: 28px; }
+    .umepata-site .ck-leg-line { gap: 10px; }
+    .umepata-site .ck-bar { bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px 12px 12px 18px; border-radius: 22px; }
+    .umepata-site .ck-bar-total strong { font-size: 21px; }
+    .umepata-site .ck-bar .ck-btn { min-height: 50px; padding: 0 22px; }
+    .umepata-site .ck-bar .ck-btn-light { grid-column: 1; grid-row: 2; }
+    .umepata-site .ck-bar .ck-btn-primary { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+    .umepata-site .ck-seatpicker { padding: 0 12px 20px; }
+    .umepata-site .ck-plane-scroll { padding: 4px 0 8px; }
+    .umepata-site .ck-plane { --gap: 4px; --seat: clamp(24px, calc((100vw - 28px - 24px - 4px - 16px - 44px - (var(--cols) * 4px)) / (var(--cols) + 1)), 38px); padding: 54px 8px 16px; border-radius: 90px 90px 30px 30px / 80px 80px 30px 30px; }
+    .umepata-site .ck-cols, .umepata-site .ck-row { grid-template-columns: 18px auto 18px; gap: 4px; }
+    .umepata-site .ck-rn { font-size: 10.5px; }
+    .umepata-site .ck-chosen { display: none; }
+    .umepata-site .ck-seat-side { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-options { padding: 0 18px 20px; }
+    .umepata-site .ck-option-grid { grid-template-columns: minmax(0, 1fr); }
+    .umepata-site .ck-lines, .umepata-site .ck-empty { margin-left: 18px; margin-right: 18px; }
+    .umepata-site .ck-pay-body { padding: 0 18px 20px; }
+    .umepata-site .ck-actions .ck-btn { flex: 1 1 100%; }
+    .umepata-site .ck-fold summary { padding: 18px; }
+    .umepata-site .ck-fold ul { padding: 0 18px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .ck *, .umepata-site .ck *::before, .umepata-site .ck *::after { transition: none !important; }
+}
