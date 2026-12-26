@@ -5,12 +5,22 @@
 
 @section('content')
 <main class="results-page">
+    @php
+        // Photos uploaded in the admin live on the public disk (the cloud bucket); older photos are plain files in uploads/.
+        $photoUrl = fn ($path) => str_starts_with((string) $path, 'inventory/')
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($path)
+            : asset('uploads/'.$path);
+    @endphp
     @if($module === 'hotels')
         @php
-            $hotelMainImage = !empty($item->img)
-                ? (str_starts_with((string) $item->img, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->img) : asset('uploads/'.$item->img))
-                : asset('assets/img/hotel.jpg');
+            $hasHotelMainImage = !empty($item->img);
+            $hotelMainImage = $hasHotelMainImage ? $photoUrl($item->img) : asset('assets/img/hotel.jpg');
+            // The photo viewer shows the banner photo first, then the gallery.
+            $hotelPhotos = collect($hasHotelMainImage ? [$hotelMainImage] : [])->merge($item->gallery->map($photoUrl))->filter()->unique()->values();
+            $hotelStars = max(0, min(5, (int) $item->stars));
+            $hotelPlace = trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') ?: ($item->location ?? '');
         @endphp
+        @include('travel.partials.photo-viewer')
         <section class="hotel-detail-hero">
             <img class="hotel-detail-hero-image" src="{{ $hotelMainImage }}" alt="{{ $item->name }}">
             <div class="hotel-detail-hero-shade"></div>
@@ -18,29 +28,24 @@
                 <a href="{{ url()->previous() }}" class="results-back">← Back to results</a>
                 <span class="eyebrow eyebrow-dark">HOTEL</span>
                 <h1>{{ $item->name }}</h1>
-                <p>{{ trim(($item->city_name ?? '').', '.($item->country_name ?? ''), ', ') ?: ($item->location ?? '') }}</p>
+                <p class="hotel-hero-place">
+                    @if($hotelPlace !== '')<span class="hotel-hero-where"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>{{ $hotelPlace }}</span>@endif
+                    @if($hotelStars > 0)<span class="hotel-hero-stars" role="img" aria-label="{{ $hotelStars }}-star hotel">{{ str_repeat('★', $hotelStars) }}</span>@endif
+                </p>
                 @if($item->gallery->isNotEmpty())
-                    <a class="hotel-gallery-shortcut" href="#hotel-gallery" aria-label="Open hotel photo gallery"><span aria-hidden="true">▧</span><span>View all photos</span></a>
-                    <div class="hotel-hero-thumbnails" aria-label="Hotel gallery preview">
-                        @foreach($item->gallery->take(4) as $galleryImage)
-                            <a href="#hotel-gallery" aria-label="View hotel gallery photo {{ $loop->iteration }}">
-                                <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="" loading="lazy">
+                    <script type="application/json" id="hotel-photos">@json($hotelPhotos)</script>
+                    <a class="hotel-gallery-shortcut" href="{{ $hotelPhotos->first() }}" data-photos="#hotel-photos" data-title="{{ $item->name }}" aria-label="View all {{ $hotelPhotos->count() }} photos of {{ $item->name }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.4"/><path d="M8 6l1.4-2h5.2L16 6"/></svg><span>View all {{ $hotelPhotos->count() }} photos</span></a>
+                    <div class="hotel-hero-thumbnails" aria-label="Hotel photo previews">
+                        @foreach($hotelPhotos->slice($hasHotelMainImage ? 1 : 0, 4) as $photoIndex => $heroPhoto)
+                            <a href="{{ $heroPhoto }}" data-photos="#hotel-photos" data-start="{{ $photoIndex }}" data-title="{{ $item->name }}" aria-label="Open photo {{ $photoIndex + 1 }} of {{ $hotelPhotos->count() }}">
+                                <img src="{{ $heroPhoto }}" alt="" loading="lazy">
                             </a>
                         @endforeach
-                        <a class="hotel-hero-more" href="#hotel-gallery">+{{ $item->gallery->count() }} photos</a>
+                        <a class="hotel-hero-more" href="{{ $hotelPhotos->first() }}" data-photos="#hotel-photos" data-title="{{ $item->name }}">{{ $hotelPhotos->count() }} photos</a>
                     </div>
                 @endif
             </div>
         </section>
-        @if($item->gallery->isNotEmpty())
-            <section class="hotel-gallery-strip site-container" id="hotel-gallery" aria-label="Hotel photo gallery">
-                @foreach($item->gallery as $galleryImage)
-                    <a href="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" target="_blank" rel="noopener">
-                        <img src="{{ str_starts_with((string)$galleryImage, 'inventory/') ? \Illuminate\Support\Facades\Storage::disk('public')->url($galleryImage) : asset('uploads/'.$galleryImage) }}" alt="{{ $item->name }} photo {{ $loop->iteration }}" loading="lazy">
-                    </a>
-                @endforeach
-            </section>
-        @endif
     @else
     <section class="results-hero">
         <div class="site-container">
@@ -78,7 +83,7 @@
                     </div>
                 @endif
                 @endif
-                <div class="detail-copy">
+                <div class="detail-copy{{ $module === 'hotels' ? ' detail-copy-hotel' : '' }}">
                     <h2>About this {{ $module === 'cars' ? 'vehicle' : rtrim($module, 's') }}</h2>
                     @if($module === 'tours')
                         <div class="detail-description">{!! nl2br(e(strip_tags((string) ($item->desc ?? 'More information will be provided by our travel team.')))) !!}</div>
@@ -115,23 +120,28 @@
                             <ul class="detail-facts-list">@foreach($item->amenity_names as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
                         @endif
                         @if($item->managed_rooms->isNotEmpty())
-                            <section class="mt-4">
-                                <h3>Available room categories</h3>
-                                <div class="row g-3">
+                            <section class="hmr" aria-labelledby="hmr-title">
+                                <h3 id="hmr-title">Available room categories</h3>
+                                <div class="hmr-list">
                                     @foreach($item->managed_rooms as $managedRoom)
-                                        <div class="col-12 border rounded-3 p-3">
-                                            <h4 class="h5 mb-2">{{ $managedRoom->room_name }}</h4>
-                                            @if($managedRoom->photos->isNotEmpty())
-                                                <div class="d-flex gap-2 overflow-auto mb-3">
-                                                    @foreach($managedRoom->photos as $photo)<img src="{{ asset('storage/'.$photo) }}" alt="{{ $managedRoom->room_name }}" loading="lazy" style="width:180px;height:125px;object-fit:cover;border-radius:10px">@endforeach
+                                        @php $managedPhotos = $managedRoom->photos->map($photoUrl)->values(); @endphp
+                                        <article class="hmr-card">
+                                            <h4>{{ $managedRoom->room_name }}</h4>
+                                            @if($managedPhotos->isNotEmpty())
+                                                <div class="hmr-photos">
+                                                    @foreach($managedPhotos as $managedPhotoIndex => $managedPhoto)
+                                                        <a href="{{ $managedPhoto }}" data-photos='@json($managedPhotos)' data-start="{{ $managedPhotoIndex }}" data-title="{{ $managedRoom->room_name }}" aria-label="Open photo {{ $managedPhotoIndex + 1 }} of {{ $managedRoom->room_name }}">
+                                                            <img src="{{ $managedPhoto }}" alt="{{ $managedRoom->room_name }}" loading="lazy">
+                                                        </a>
+                                                    @endforeach
                                                 </div>
                                             @endif
-                                            @if($managedRoom->description)<p>{{ $managedRoom->description }}</p>@endif
+                                            @if($managedRoom->description)<p class="hmr-about">{{ $managedRoom->description }}</p>@endif
                                             @if($managedRoom->amenities->isNotEmpty())
-                                                <ul class="detail-facts-list d-flex flex-wrap gap-3">@foreach($managedRoom->amenities as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
+                                                <ul class="detail-facts-list" aria-label="Room amenities">@foreach($managedRoom->amenities as $amenity)<li>{{ $amenity }}</li>@endforeach</ul>
                                             @endif
-                                            <p class="small muted mb-0">{{ $managedRoom->room_quantity }} physical rooms listed</p>
-                                        </div>
+                                            <p class="hmr-count">{{ $managedRoom->room_quantity }} physical {{ (int) $managedRoom->room_quantity === 1 ? 'room' : 'rooms' }} listed</p>
+                                        </article>
                                     @endforeach
                                 </div>
                             </section>

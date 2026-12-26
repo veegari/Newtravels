@@ -307,6 +307,23 @@ class VacationRentalsTest extends TestCase
         $this->get('/details/vacation-rentals/1?checkin='.$dates['checkin'])->assertOk()->assertSee('Choose a check-in date');
     }
 
+    public function test_rental_banner_photos_open_in_the_shared_photo_viewer(): void
+    {
+        $this->createRentals();
+        DB::table('hotels')->where('id', 1)->update(['img' => 'inventory/hotels/1/main.jpg']);
+        DB::table('hotels_images')->insert(['id' => 2, 'hotel_id' => '1', 'img' => 'inventory/hotels/1/second.jpg', 'order' => '2']);
+
+        $page = $this->get('/details/vacation-rentals/1')->assertOk();
+        // The cover photo comes first, then the two gallery photos (the one made in createRentals and the new one).
+        $page->assertSee('id="rental-photos"', false)
+            ->assertSee('View all 3 photos')
+            ->assertSee('data-photos="#rental-photos" data-start="1"', false)
+            ->assertSee('data-pv', false)
+            ->assertDontSee('hotel-gallery-strip', false)
+            ->assertDontSee('id="rental-gallery"', false);
+        $this->assertSame(1, substr_count($page->getContent(), '<dialog class="pv"'));
+    }
+
     public function test_detail_page_hides_rentals_that_are_unpublished_or_not_rentals(): void
     {
         $this->get('/details/vacation-rentals/1')->assertNotFound();

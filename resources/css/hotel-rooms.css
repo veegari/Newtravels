@@ -40,7 +40,9 @@
 .umepata-site .hrc-rate-photo { position: relative; grid-column: 1; grid-row: 1; width: 200px; min-height: 100%; padding: 0; border: 0; border-radius: 15px 0 0 15px; overflow: hidden; background: #f1f3f0; cursor: zoom-in; }
 .umepata-site .hrc-rate-photo img { display: block; width: 100%; height: 100%; min-height: 104px; object-fit: cover; }
 .umepata-site .hrc-rate-photo span { position: absolute; left: 5px; right: 5px; bottom: 6px; padding: 3px 5px; border-radius: 999px; background: rgba(255,255,255,.92); color: #083e27; font: 700 10px/1.3 "DM Sans",sans-serif; text-align: center; }
-.umepata-site .hrc-rate-photo-empty { cursor: default; }
+.umepata-site .hrc-rate-photo-empty { display: grid; place-items: center; min-height: 104px; background: linear-gradient(135deg, #eef1ec, #f7f3e6); cursor: default; }
+.umepata-site .hrc-rate-photo-empty svg { width: 38px; height: 38px; fill: none; stroke: #a9b7ad; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.umepata-site .hrc-rate-photo:focus-visible { outline: 3px solid #f38c2b; outline-offset: -3px; }
 .umepata-site .hrc-rate-main { grid-column: 2; grid-row: 1; min-width: 0; padding: 14px 16px; }
 .umepata-site .hrc-rate-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .umepata-site .hrc-people { display: inline-flex; align-items: flex-end; gap: 2px; white-space: nowrap; color: #1e293b; }
@@ -125,16 +127,6 @@
 .umepata-site .hrc-disclaimer { margin: 14px 0; font-size: 12.5px; line-height: 1.55; color: #52645a; }
 .umepata-site .hrc-submit { width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: #083e27; color: #fff; font: 800 16px "DM Sans", sans-serif; cursor: pointer; }
 .umepata-site .hrc-submit:disabled { opacity: .7; cursor: progress; }
-
-/* ---------- Photo viewer ---------- */
-.umepata-site .hrc-lightbox { width: min(980px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 0; border: 0; border-radius: 18px; background: #0b1510; color: #fff; overflow: hidden; }
-.umepata-site .hrc-lightbox::backdrop { background: rgba(2, 10, 6, .82); }
-.umepata-site .hrc-lightbox img { display: block; width: 100%; max-height: calc(100dvh - 90px); object-fit: contain; background: #0b1510; }
-.umepata-site .hrc-lb-cap { margin: 0; padding: 10px 16px 14px; font-size: 13px; text-align: center; color: #d7e2db; }
-.umepata-site .hrc-lb-btn { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #12243a; font-size: 24px; line-height: 1; cursor: pointer; }
-.umepata-site .hrc-lb-close { top: 10px; right: 10px; }
-.umepata-site .hrc-lb-prev { left: 10px; top: calc(50% - 40px); }
-.umepata-site .hrc-lb-next { right: 10px; top: calc(50% - 40px); }
 
 .umepata-site .hrc-subtitle { margin-top: 32px; font: 800 20px/1.2 "Manrope", "DM Sans", sans-serif; letter-spacing: -.015em; color: #083e27; }
 .umepata-site .hrc-notes { display: grid; gap: 10px; margin-top: 14px; }
@@ -287,10 +279,59 @@
 @media (min-width: 851px) {
     .umepata-site .hrc-plan-slot { display: none; }
 }
+/* On phones the planner sits above the rooms, so it is kept short: no intro line, the room links in one row you can swipe, dates side by side. */
+@media (max-width: 850px) {
+    .umepata-site .hrp-head { align-items: center; gap: 12px; padding: 14px 16px; }
+    .umepata-site .hrp-badge { width: 38px; height: 38px; }
+    .umepata-site .hrp-badge svg { width: 19px; height: 19px; }
+    .umepata-site .hrp .hrp-title { font-size: 19px; }
+    .umepata-site .hrp .hrp-lead { display: none; }
+    .umepata-site .hrp-body { gap: 14px; padding: 14px 16px 16px; }
+    .umepata-site .hrp .hrp-rooms { display: flex; gap: 8px; max-height: none; margin: 0 -16px; padding: 2px 16px 8px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding: 0 16px; }
+    .umepata-site .hrp .hrp-rooms li { flex: 0 0 auto; scroll-snap-align: start; }
+    .umepata-site .hrp-room { width: 178px; height: 100%; padding: 10px 12px; }
+    .umepata-site .hrp-room-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+    .umepata-site .hrp-go { display: none; }
+    .umepata-site .hrp-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .umepata-site .hrp-field input { font-size: 16px; padding: 0 8px; }
+    .umepata-site .hrp .hrp-guests-label { margin-top: 12px; }
+    .umepata-site .hrp-guests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .umepata-site .hrp-step { justify-content: center; gap: 6px; padding: 10px; }
+    .umepata-site .hrp-step-name { flex-basis: 100%; text-align: center; }
+}
+/* Two date boxes side by side need about 150px each; below that they stack. */
+@media (max-width: 479px) {
+    .umepata-site .hrp-dates { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
-    .umepata-site .hrp-head { padding: 18px; }
-    .umepata-site .hrp-body { padding: 16px 18px 18px; }
-    .umepata-site .hrp .hrp-rooms { max-height: 264px; }
+    .umepata-site .hrp-head { padding: 14px 16px; }
     .umepata-site .hrp-step-btn { width: 40px; height: 40px; }
     .umepata-site .hrc-filter-clear { flex: 1 1 100%; }
+}
+
+/* ---------- About block and the older room list on the hotel page ---------- */
+.umepata-site .detail-copy-hotel h2 { margin: 0 0 12px; font: 800 28px/1.15 "Manrope", "DM Sans", sans-serif; letter-spacing: -.02em; color: #083e27; }
+.umepata-site .detail-copy-hotel .detail-description { font-size: 15.5px; line-height: 1.75; color: #3f5167; overflow-wrap: anywhere; }
+.umepata-site .detail-copy-hotel .detail-facts { gap: 8px; margin-top: 16px; }
+.umepata-site .detail-copy-hotel .detail-facts span { padding: 7px 13px; border-radius: 999px; background: #f1f3f0; color: #2f4054; font-size: 13px; font-weight: 700; }
+.umepata-site .detail-copy-hotel h3 { margin: 26px 0 10px; font: 800 18px/1.25 "Manrope", "DM Sans", sans-serif; letter-spacing: -.01em; color: #083e27; }
+.umepata-site .detail-copy-hotel ul.detail-facts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.umepata-site .detail-copy-hotel ul.detail-facts-list li { position: relative; padding-left: 24px; font-size: 14.5px; line-height: 1.45; color: #3f5167; }
+.umepata-site .detail-copy-hotel ul.detail-facts-list li::before { content: ""; position: absolute; left: 2px; top: .3em; width: 11px; height: 6px; border-left: 2.5px solid #0b7a4b; border-bottom: 2.5px solid #0b7a4b; transform: rotate(-45deg); }
+
+.umepata-site .hmr { margin-top: 30px; }
+.umepata-site .hmr-list { display: grid; gap: 14px; }
+.umepata-site .hmr-card { padding: 18px; border: 1px solid #e3e8ef; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(8, 62, 39, .05); }
+.umepata-site .detail-copy-hotel .hmr-card h4 { margin: 0 0 12px; font: 800 19px/1.25 "Manrope", "DM Sans", sans-serif; color: #083e27; }
+.umepata-site .hmr-photos { display: flex; gap: 8px; margin-bottom: 14px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: thin; }
+.umepata-site .hmr-photos a { flex: 0 0 auto; width: 180px; height: 125px; border-radius: 12px; overflow: hidden; background: #eef1ec; }
+.umepata-site .hmr-photos a:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; }
+.umepata-site .hmr-photos img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.umepata-site .hmr-photos a:hover img { transform: scale(1.04); }
+.umepata-site .hmr-about { margin: 0 0 12px; font-size: 15px; line-height: 1.65; color: #3f5167; }
+.umepata-site .hmr-count { margin: 12px 0 0; font-size: 13px; color: #6b7a8c; }
+@media (max-width: 640px) {
+    .umepata-site .detail-copy-hotel h2 { font-size: 24px; }
+    .umepata-site .detail-copy-hotel .detail-description { font-size: 15px; }
+    .umepata-site .hmr-photos a { width: 150px; height: 104px; }
 }

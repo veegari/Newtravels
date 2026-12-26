@@ -113,6 +113,8 @@ body.umepata-site:has(.vr) { margin: 0; }
 .umepata-site .vr-gallery-5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; height: 420px; }
 .umepata-site .vr-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
 .umepata-site .vr-hero-slim + .vr-body > .vr-layout:first-child { padding-top: 12px; }
+/* The property page has a photo banner of its own, so the content starts below it instead of overlapping it. */
+.umepata-site .vr-detail .vr-body { margin-top: 0; padding-top: 28px; }
 .umepata-site ul.vr-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .umepata-site .vr-tiles li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 18px; border: 1px solid var(--vr-line); border-radius: 18px; background: #fff; }
 .umepata-site .vr-tiles .vr-icon { width: 22px; height: 22px; margin-bottom: 6px; color: var(--vr-green); }
@@ -141,7 +143,8 @@ body.umepata-site:has(.vr) { margin: 0; }
 .umepata-site .vr-estimate label.vr-wide { grid-column: 1 / -1; }
 .umepata-site .vr-estimate label span { color: var(--vr-muted); font-size: 11.5px; }
 .umepata-site .vr-estimate input { width: 100%; min-width: 0; height: 24px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--vr-text); font: 500 14.5px/24px "Inter", sans-serif; }
-.umepata-site .vr .vr-estimate button { grid-column: 1 / -1; height: 46px; border: 0; border-radius: 14px; background: var(--vr-ink); color: #fff; font-size: 14px; font-weight: 600; }
+.umepata-site .vr .vr-estimate button { grid-column: 1 / -1; height: 46px; border: 0; border-radius: 14px; background: var(--vr-green); color: #fff; font-size: 14px; font-weight: 700; transition: background-color .15s; }
+.umepata-site .vr .vr-estimate button:hover { background: #0b5236; }
 .umepata-site .vr p.vr-problem { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff1ec; color: #8a2a0c; font-size: 13px; line-height: 1.45; }
 .umepata-site .vr-quote { margin-top: 14px; }
 .umepata-site .vr-quote dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; }

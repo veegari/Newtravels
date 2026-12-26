@@ -1,0 +1,36 @@
+/* Photo viewer shared by the hotel page, the vacation rental page and the room photos (resources/views/travel/partials/photo-viewer.blade.php). */
+.umepata-site.pv-lock { overflow: hidden; }
+.umepata-site .pv { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(5, 12, 8, .95); color: #fff; overflow: hidden; }
+.umepata-site .pv[open] { display: flex; flex-direction: column; }
+.umepata-site .pv::backdrop { background: rgba(2, 10, 6, .9); }
+.umepata-site .pv[hidden], .umepata-site .pv [hidden] { display: none !important; }
+.umepata-site .pv-stage { position: relative; display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 56px 64px 8px; }
+.umepata-site .pv-img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 10px; background: #0b1510; }
+.umepata-site .pv-btn { -webkit-tap-highlight-color: transparent; position: absolute; z-index: 2; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #12243a; font-size: 26px; line-height: 1; cursor: pointer; transition: background-color .15s, transform .15s; }
+.umepata-site .pv-btn:hover { background: #fff; }
+.umepata-site .pv-btn:focus-visible, .umepata-site .pv-thumb:focus-visible { outline: 3px solid #f38c2b; outline-offset: 2px; }
+.umepata-site .pv-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.umepata-site .pv-close { top: 12px; right: 14px; }
+.umepata-site .pv-prev { left: 12px; top: 50%; margin-top: -31px; }
+.umepata-site .pv-next { right: 12px; top: 50%; margin-top: -31px; }
+.umepata-site .pv-cap { flex: none; margin: 0; padding: 6px 70px 8px; font: 600 13px/1.4 "DM Sans", sans-serif; text-align: center; color: #d7e2db; }
+.umepata-site .pv-thumbs { flex: none; display: flex; gap: 8px; padding: 0 16px calc(14px + env(safe-area-inset-bottom)); overflow-x: auto; scrollbar-width: thin; }
+.umepata-site .pv-thumb { flex: 0 0 auto; width: 76px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: 9px; overflow: hidden; background: #1c2a22; opacity: .62; cursor: pointer; transition: opacity .15s, border-color .15s; }
+.umepata-site .pv-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.umepata-site .pv-thumb:hover { opacity: .9; }
+.umepata-site .pv-thumb.is-on { border-color: #f38c2b; opacity: 1; }
+/* Centre the row of small photos when they all fit. */
+.umepata-site .pv-thumbs::before, .umepata-site .pv-thumbs::after { content: ""; margin: auto; }
+
+@media (max-width: 640px) {
+    .umepata-site .pv-stage { padding: 56px 0 4px; }
+    .umepata-site .pv-img { width: 100%; border-radius: 0; }
+    .umepata-site .pv-prev, .umepata-site .pv-next { width: 40px; height: 40px; background: rgba(255, 255, 255, .8); }
+    .umepata-site .pv-prev { left: 8px; }
+    .umepata-site .pv-next { right: 8px; }
+    .umepata-site .pv-cap { padding: 6px 16px 8px; }
+    .umepata-site .pv-thumb { width: 62px; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .umepata-site .pv-btn, .umepata-site .pv-thumb { transition: none; }
+}

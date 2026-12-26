@@ -12,6 +12,7 @@
 @import "./site-footer.css";
 @import "./afcon.css";
 @import "./hotel-rooms.css";
+@import "./photo-viewer.css";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";

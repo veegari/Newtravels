@@ -25,6 +25,8 @@
 @endphp
 @include('travel.partials.vr-icons')
 
+@include('travel.partials.photo-viewer')
+
 <div class="vr vr-detail">
     <section class="hotel-detail-hero">
         @if($cover)
@@ -35,29 +37,24 @@
             <a href="{{ $stay ? $back : route('travel.module', 'vacation-rentals') }}" class="results-back">← {{ $stay ? 'Back to results' : 'Back to search' }}</a>
             <span class="eyebrow eyebrow-dark">{{ strtoupper($rental->property_kind ?: 'VACATION RENTAL') }}</span>
             <h1>{{ $rental->name }}</h1>
-            <p>{{ trim($place.($rental->address ? ', '.$rental->address : ''), ', ') }}</p>
+            @php $rentalPlace = trim($place.($rental->address ? ', '.$rental->address : ''), ', '); @endphp
+            @if($rentalPlace !== '')
+                <p class="hotel-hero-place"><span class="hotel-hero-where"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>{{ $rentalPlace }}</span></p>
+            @endif
             @if($galleryPhotos->isNotEmpty())
-                <a class="hotel-gallery-shortcut" href="#rental-gallery" aria-label="Open property photo gallery"><span aria-hidden="true">▧</span><span>View all photos</span></a>
-                <div class="hotel-hero-thumbnails" aria-label="Property gallery preview">
-                    @foreach($galleryPhotos->take(4) as $galleryImage)
-                        <a href="#rental-gallery" aria-label="View property gallery photo {{ $loop->iteration }}">
+                <script type="application/json" id="rental-photos">@json($photos)</script>
+                <a class="hotel-gallery-shortcut" href="{{ $photos->first() }}" data-photos="#rental-photos" data-title="{{ $rental->name }}" aria-label="View all {{ $photos->count() }} photos of {{ $rental->name }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.4"/><path d="M8 6l1.4-2h5.2L16 6"/></svg><span>View all {{ $photos->count() }} photos</span></a>
+                <div class="hotel-hero-thumbnails" aria-label="Property photo previews">
+                    @foreach($photos->slice($cover ? 1 : 0, 4) as $photoIndex => $galleryImage)
+                        <a href="{{ $galleryImage }}" data-photos="#rental-photos" data-start="{{ $photoIndex }}" data-title="{{ $rental->name }}" aria-label="Open photo {{ $photoIndex + 1 }} of {{ $photos->count() }}">
                             <img src="{{ $galleryImage }}" alt="" loading="lazy">
                         </a>
                     @endforeach
-                    <a class="hotel-hero-more" href="#rental-gallery">+{{ $galleryPhotos->count() }} photos</a>
+                    <a class="hotel-hero-more" href="{{ $photos->first() }}" data-photos="#rental-photos" data-title="{{ $rental->name }}">{{ $photos->count() }} photos</a>
                 </div>
             @endif
         </div>
     </section>
-    @if($galleryPhotos->isNotEmpty())
-        <section class="hotel-gallery-strip site-container" id="rental-gallery" aria-label="Vacation rental photo gallery">
-            @foreach($galleryPhotos as $galleryImage)
-                <a href="{{ $galleryImage }}" target="_blank" rel="noopener">
-                    <img src="{{ $galleryImage }}" alt="{{ $rental->name }} photo {{ $loop->iteration }}" loading="lazy">
-                </a>
-            @endforeach
-        </section>
-    @endif
 
     <div class="vr-wrap vr-body">
         <div class="vr-layout">

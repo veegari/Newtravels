@@ -445,17 +445,20 @@ html,body.umepata-site.is-home{
 .umepata-site .hotel-hero-thumbnails a{display:block;width:62px;height:48px;overflow:hidden;border:2px solid rgba(255,255,255,.86);border-radius:8px;background:#244535}
 .umepata-site .hotel-hero-thumbnails img{width:100%;height:100%;object-fit:cover}
 .umepata-site .hotel-hero-thumbnails .hotel-hero-more{display:flex;align-items:center;justify-content:center;width:auto;min-width:75px;padding:0 10px;color:#fff;font-size:11px;font-weight:800;text-decoration:none;background:rgba(8,62,39,.82)}
+.umepata-site .hotel-hero-thumbnails a{transition:transform .15s,border-color .15s}
+.umepata-site .hotel-hero-thumbnails a:hover{transform:translateY(-2px);border-color:#fff}
+.umepata-site .hotel-hero-thumbnails a:focus-visible,.umepata-site .hotel-gallery-shortcut:focus-visible{outline:3px solid #F38C2B;outline-offset:2px}
+.umepata-site .hotel-hero-thumbnails .hotel-hero-more{border-radius:8px}
 .umepata-site .hotel-gallery-shortcut{display:none}
-.umepata-site .hotel-gallery-strip{display:flex;gap:10px;overflow-x:auto;padding-top:14px;padding-bottom:8px;scrollbar-width:thin}
-.umepata-site .hotel-gallery-strip a{flex:0 0 150px;height:100px;overflow:hidden;border-radius:10px;background:#e8e9e2}
-.umepata-site .hotel-gallery-strip img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}
-.umepata-site .hotel-gallery-strip a:hover img{transform:scale(1.04)}
+.umepata-site .hotel-detail-hero .hotel-hero-place{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;color:rgba(255,255,255,.92);font-size:15px;font-weight:500}
+.umepata-site .hotel-hero-where{display:inline-flex;align-items:center;gap:6px}
+.umepata-site .hotel-hero-where svg{flex:none;width:16px;height:16px;fill:none;stroke:#F7BD7D;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.umepata-site .hotel-hero-stars{color:#F7BD7D;font-size:14px;letter-spacing:2px;line-height:1}
 @media(max-width:640px){
  .umepata-site .hotel-detail-hero{min-height:310px;padding:36px 0 24px}
  .umepata-site .hotel-detail-hero h1{font-size:31px;max-width:90%;letter-spacing:-.8px}
- .umepata-site .hotel-detail-hero p{font-size:12px}
+ .umepata-site .hotel-detail-hero .hotel-hero-place{font-size:13px}
  .umepata-site .hotel-hero-thumbnails{display:none}
- .umepata-site .hotel-gallery-shortcut{display:inline-flex;align-items:center;gap:7px;margin-top:16px;padding:9px 13px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(8,62,39,.58);color:#fff;font-size:12px;font-weight:800;text-decoration:none}
- .umepata-site .hotel-gallery-shortcut span:first-child{font-size:16px}
- .umepata-site .hotel-gallery-strip a{flex-basis:118px;height:82px}
+ .umepata-site .hotel-gallery-shortcut{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:10px 15px;border:1px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(8,62,39,.62);color:#fff;font-size:13px;font-weight:800;text-decoration:none}
+ .umepata-site .hotel-gallery-shortcut svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 }

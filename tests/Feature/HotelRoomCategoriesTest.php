@@ -457,9 +457,63 @@ class HotelRoomCategoriesTest extends TestCase
         $page->assertSee('/storage/inventory/hotels/'.$id.'/rooms/'.$beachfront.'/beach-room.jpg', false)
             ->assertSee('beach-bath.jpg', false)
             ->assertSee('View 2 photos of Beachfront Rooms')
-            ->assertSee('hrc-pic-empty', false)
+            ->assertSee('hrc-rate-photo-empty', false)
             ->assertDontSee('photos of Garden View Rooms')
             ->assertDontSee('photo of Garden View Rooms');
+    }
+
+    public function test_banner_photos_open_in_the_shared_photo_viewer_instead_of_a_second_photo_strip(): void
+    {
+        $id = $this->installPongwe();
+        DB::table('hotels')->where('id', $id)->update(['img' => 'inventory/hotels/'.$id.'/main.jpg', 'stars' => '4']);
+        foreach ([1, 2, 3] as $n) {
+            DB::table('hotels_images')->insert(['hotel_id' => (string) $id, 'img' => 'inventory/hotels/'.$id.'/g'.$n.'.jpg', 'order' => (string) $n]);
+        }
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        // The banner photo comes first in the viewer, then the three gallery photos.
+        $page->assertSee('id="hotel-photos"', false)
+            ->assertSee('/storage/inventory/hotels/'.$id.'/main.jpg', false)
+            ->assertSee('View all 4 photos')
+            ->assertSee('data-photos="#hotel-photos" data-start="1"', false)
+            ->assertSee('4 photos', false)
+            ->assertSee('aria-label="4-star hotel"', false)
+            ->assertSee('data-pv', false)
+            ->assertDontSee('hotel-gallery-strip', false);
+        // Room photos use the same viewer, so there is exactly one.
+        $this->assertSame(1, substr_count($page->getContent(), '<dialog class="pv"'));
+        $this->assertStringNotContainsString('hrc-lightbox', $page->getContent());
+    }
+
+    public function test_a_hotel_with_no_gallery_has_no_photo_buttons_in_the_banner(): void
+    {
+        $id = $this->installPongwe();
+
+        $this->get('/details/hotels/'.$id)->assertOk()
+            ->assertDontSee('hotel-gallery-shortcut', false)
+            ->assertDontSee('hotel-hero-thumbnails', false);
+    }
+
+    public function test_an_old_managed_room_shows_its_photos_in_the_viewer_without_bootstrap_only_classes(): void
+    {
+        $id = $this->installPongwe();
+        DB::table('hotels_rooms')->insert([
+            'hotel_id' => $id, 'room_type_id' => 3, 'room_quantity' => 2, 'status' => '1',
+            'room_desc' => 'Tanzania Wild Camps managed inventory category. Set physical room quantity in Admin > Hotels > Rooms. Room rates come from active rack-rate contracts.',
+        ]);
+        $roomId = (int) DB::table('hotels_rooms')->where('hotel_id', $id)->value('id');
+        DB::table('hotel_managed_room_images')->insert([
+            ['room_id' => $roomId, 'img' => 'inventory/hotels/'.$id.'/managed-rooms/'.$roomId.'/a.jpg', 'sort_order' => 0],
+            ['room_id' => $roomId, 'img' => 'inventory/hotels/'.$id.'/managed-rooms/'.$roomId.'/b.jpg', 'sort_order' => 1],
+        ]);
+
+        $page = $this->get('/details/hotels/'.$id)->assertOk();
+        $page->assertSee('Available room categories')
+            ->assertSee('class="hmr-card"', false)
+            ->assertSee('/storage/inventory/hotels/'.$id.'/managed-rooms/'.$roomId.'/b.jpg', false)
+            ->assertSee('2 physical rooms listed')
+            ->assertDontSee('rounded-3', false)
+            ->assertDontSee('overflow-auto', false);
     }
 
     public function test_an_ordinary_hotel_uses_the_standard_room_layout_before_room_setup(): void

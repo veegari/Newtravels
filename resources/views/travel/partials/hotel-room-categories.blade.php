@@ -102,12 +102,19 @@
                                 @php $firstPlan = $splitBoard($first['board']); @endphp
                                 <div class="hrc-rate" data-rate data-category="{{ $category->id }}" data-room="{{ $category->name }}" data-occupancy="{{ $occupancyLabel }}" data-adults="{{ $guests['adults'] }}" data-children="{{ $guests['children'] }}" data-guests="{{ $guests['adults'] + $guests['children'] }}" data-basis="{{ $category->pricing_basis ?? 'per_room' }}" data-board="{{ $first['board'] }}" data-amount="{{ $first['amount'] }}" data-price="{{ $money($first['amount']) }} {{ $currency }}">
                                     @if ($occupancyMainImage)
-                                        <button type="button" class="hrc-rate-photo" data-photos='@json($photos)' data-title="{{ $category->name }}" aria-label="View shared {{ $category->name }} room gallery">
+                                        @php
+                                            // The viewer opens on this room's own photo, followed by the rest of the room category's photos.
+                                            $viewerPhotos = in_array($occupancyMainImage, $photos, true) ? $photos : array_merge([$occupancyMainImage], $photos);
+                                            $viewerStart = (int) array_search($occupancyMainImage, $viewerPhotos, true);
+                                        @endphp
+                                        <button type="button" class="hrc-rate-photo" data-photos='@json($viewerPhotos)' data-start="{{ $viewerStart }}" data-title="{{ $category->name }}" aria-label="View {{ count($viewerPhotos) }} {{ count($viewerPhotos) === 1 ? 'photo' : 'photos' }} of {{ $category->name }}">
                                             <img src="{{ $occupancyMainImage }}" alt="{{ $occupancyLabel }} room" loading="lazy">
-                                            <span>See photos</span>
+                                            <span>{{ count($viewerPhotos) > 1 ? 'See '.count($viewerPhotos).' photos' : 'See photo' }}</span>
                                         </button>
                                     @else
-                                        <div class="hrc-rate-photo hrc-rate-photo-empty" aria-hidden="true"></div>
+                                        <div class="hrc-rate-photo hrc-rate-photo-empty" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24"><path d="M3 18V8M3 14h18v4M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><circle cx="7" cy="11.2" r="1.6"/></svg>
+                                        </div>
                                     @endif
                                     <div class="hrc-rate-main">
                                         <div class="hrc-rate-title">
@@ -228,14 +235,6 @@
         </form>
     </dialog>
 
-    {{-- Photo viewer. --}}
-    <dialog class="hrc-lightbox" data-hrc-lightbox aria-label="Room photos">
-        <button type="button" class="hrc-lb-btn hrc-lb-close" data-lb-close aria-label="Close photos">&times;</button>
-        <button type="button" class="hrc-lb-btn hrc-lb-prev" data-lb-prev aria-label="Previous photo">&lsaquo;</button>
-        <img alt="" data-lb-img>
-        <button type="button" class="hrc-lb-btn hrc-lb-next" data-lb-next aria-label="Next photo">&rsaquo;</button>
-        <p class="hrc-lb-cap" data-lb-cap></p>
-    </dialog>
 </section>
 
 @once
@@ -246,13 +245,12 @@
     if (!root) return;
     const bar = root.querySelector('[data-hrc-bar]');
     const checkout = root.querySelector('[data-hrc-checkout]');
-    const lightbox = root.querySelector('[data-hrc-lightbox]');
     const form = checkout.querySelector('form');
     const currency = root.dataset.currency || '';
     const rates = Array.from(root.querySelectorAll('[data-rate]'));
     const body = document.body;
-    // The bar and the two dialogs sit directly in the page, so nothing around the room cards can clip or move them.
-    body.append(bar, checkout, lightbox);
+    // The bar and the booking dialog sit directly in the page, so nothing around the room cards can clip or move them.
+    body.append(bar, checkout);
 
     const money = (amount) => amount.toLocaleString('en-US', {
         minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2,
@@ -390,30 +388,7 @@
         }
     }
 
-    // ----- photo viewer -----
-    let photos = [];
-    let at = 0;
-    const show = () => {
-        lightbox.querySelector('[data-lb-img]').src = photos[at];
-        lightbox.querySelector('[data-lb-cap]').textContent = lightbox.dataset.title + (photos.length > 1 ? ' \u00b7 ' + (at + 1) + ' of ' + photos.length : '');
-        lightbox.querySelector('[data-lb-prev]').hidden = lightbox.querySelector('[data-lb-next]').hidden = photos.length < 2;
-    };
-    root.querySelectorAll('[data-photos]').forEach((trigger) => trigger.addEventListener('click', () => {
-        try { photos = JSON.parse(trigger.dataset.photos); } catch (error) { return; }
-        if (!photos.length) return;
-        at = 0;
-        lightbox.dataset.title = trigger.dataset.title || '';
-        show();
-        lightbox.showModal();
-    }));
-    lightbox.querySelector('[data-lb-close]').addEventListener('click', () => lightbox.close());
-    lightbox.querySelector('[data-lb-prev]').addEventListener('click', () => { at = (at - 1 + photos.length) % photos.length; show(); });
-    lightbox.querySelector('[data-lb-next]').addEventListener('click', () => { at = (at + 1) % photos.length; show(); });
-    lightbox.addEventListener('click', (event) => { if (event.target === lightbox) lightbox.close(); });
-    lightbox.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowLeft') lightbox.querySelector('[data-lb-prev]').click();
-        if (event.key === 'ArrowRight') lightbox.querySelector('[data-lb-next]').click();
-    });
+    // The room photos open in the shared photo viewer (travel/partials/photo-viewer.blade.php).
 
     // ----- stay planner (sidebar card): room links, dates, guests and "Apply changes" -----
     const planner = document.querySelector('[data-hrp]');
