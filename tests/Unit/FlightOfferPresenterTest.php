@@ -116,7 +116,8 @@ class FlightOfferPresenterTest extends TestCase
             $byId[$flight['id']] = $flight;
         }
 
-        $this->assertNull($byId['plain']['logo']);
+        // The offer's own logo address was not https, so it is ignored and the logo is looked up from the airline code.
+        $this->assertSame('https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/ZZ.svg', $byId['plain']['logo']);
         $this->assertNull($byId['plain']['cabin']);
         $this->assertNull($byId['plain']['carry_on']);
         $this->assertNull($byId['plain']['checked']);
@@ -169,7 +170,8 @@ class FlightOfferPresenterTest extends TestCase
         $this->assertSame('KQ 481', $byId['minor']['slices'][0]['segments'][0]['flight']);
         $this->assertNull($byId['minor']['duration']);
         $this->assertNull($byId['minor']['slices'][0]['duration']);
-        $this->assertNull($byId['minor']['logo']);
+        $this->assertSame('KQ', $byId['minor']['airline_code']);
+        $this->assertSame('https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/KQ.svg', $byId['minor']['logo']);
         $this->assertNull($byId['minor']['carry_on']);
         $this->assertNull($byId['minor']['refund']);
     }
@@ -196,5 +198,61 @@ class FlightOfferPresenterTest extends TestCase
 
         // Same price and stops, and the unknown trip counts as average, so the scores tie.
         $this->assertEqualsWithDelta($ranked[0]['score'], $ranked[1]['score'], 0.0001);
+    }
+
+    private function nuiteeOffer(string $code, string $name = 'Air Tanzania'): array
+    {
+        return [
+            'offerId' => 'n-'.$code,
+            'pricing' => ['display' => ['total' => 200, 'currency' => 'USD']],
+            '_journey' => ['segments' => [[
+                'direction' => 'OUTBOUND', 'originCode' => 'DAR', 'destinationCode' => 'NBO',
+                'departureTime' => '2027-01-15T06:00:00', 'arrivalTime' => '2027-01-15T07:30:00', 'duration' => 90,
+                'carrier' => ['marketingName' => $name, 'marketingCode' => $code],
+                'flight' => ['marketingNumber' => '123'],
+            ]]],
+        ];
+    }
+
+    public function test_suppliers_that_send_no_logo_get_one_looked_up_from_the_airline_code(): void
+    {
+        $flights = (new FlightOfferPresenter)->normalise([$this->nuiteeOffer('TC')], 'nuitee');
+
+        $this->assertSame('TC', $flights[0]['airline_code']);
+        $this->assertSame('https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/TC.svg', $flights[0]['logo']);
+    }
+
+    public function test_the_logo_address_can_be_changed_or_switched_off(): void
+    {
+        $custom = (new FlightOfferPresenter('https://logos.example.com/{code}.png'))->normalise([$this->nuiteeOffer('pw')], 'nuitee');
+        $this->assertSame('https://logos.example.com/PW.png', $custom[0]['logo']);
+
+        $off = (new FlightOfferPresenter(''))->normalise([$this->nuiteeOffer('TC')], 'nuitee');
+        $this->assertNull($off[0]['logo']);
+        $this->assertSame('TC', $off[0]['airline_code']);
+
+        // An address that is not https, or has no place for the code, is never used.
+        $this->assertNull((new FlightOfferPresenter('http://logos.example.com/{code}.png'))->normalise([$this->nuiteeOffer('TC')], 'nuitee')[0]['logo']);
+        $this->assertNull((new FlightOfferPresenter('https://logos.example.com/fixed.png'))->normalise([$this->nuiteeOffer('TC')], 'nuitee')[0]['logo']);
+    }
+
+    public function test_a_code_that_is_not_two_letters_never_makes_a_logo_address(): void
+    {
+        foreach (['', 'T', 'TCX', '../', 'T C'] as $code) {
+            $flights = (new FlightOfferPresenter)->normalise([$this->nuiteeOffer($code)], 'nuitee');
+            $this->assertNull($flights[0]['logo'], 'code "'.$code.'"');
+        }
+    }
+
+    public function test_a_flightota_airline_name_in_place_of_a_code_gets_no_logo(): void
+    {
+        $offer = ['offer_id' => 'o', 'carrier' => 'Kenya Airways', 'total' => ['amount' => '100.00', 'currency' => 'USD'], 'slices' => [['segments' => [[
+            'origin' => 'DAR', 'destination' => 'NBO', 'departs_at' => '2027-01-15T06:00:00', 'arrives_at' => '2027-01-15T07:30:00',
+            'marketing_carrier' => 'Kenya Airways', 'flight_number' => '481',
+        ]]]]];
+        $flights = (new FlightOfferPresenter)->normalise([$offer], 'flightota');
+
+        $this->assertSame('', $flights[0]['airline_code']);
+        $this->assertNull($flights[0]['logo']);
     }
 }

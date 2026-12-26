@@ -28,7 +28,7 @@
             <span class="fr-logo" aria-hidden="true">
                 <span>{{ strtoupper(substr($flight['airline_code'] ?: $flight['airline'], 0, 2)) }}</span>
                 @if($flight['logo'])
-                    <img src="{{ $flight['logo'] }}" alt="" loading="lazy">
+                    <img src="{{ $flight['logo'] }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
                 @endif
             </span>
             <div>

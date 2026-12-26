@@ -10,6 +10,8 @@
         try { return \Carbon\CarbonImmutable::parse($iso); } catch (\Throwable) { return null; }
     };
     $airline = (string) ($quote['flight']['airline'] ?? 'Airline');
+    $logo = (string) ($quote['flight']['logo'] ?? '');
+    $logo = str_starts_with($logo, 'https://') ? $logo : null;
     $initials = collect(preg_split('/\s+/', trim($airline)))->filter()->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->take(2)->implode('');
     $fareFamily = $quote['fare']['family'] ?? null;
     $bags = collect($quote['baggage'] ?? [])->unique(fn ($bag) => ($bag['bagType'] ?? '').'|'.($bag['pieces'] ?? '').'|'.($bag['weightKg'] ?? ''))->values();
@@ -18,7 +20,10 @@
 <section class="ck-ticket" aria-label="Your flight and fare">
     <div class="ck-ticket-trip">
         <div class="ck-airline">
-            <span class="ck-airline-mark" aria-hidden="true">{{ $initials ?: '✈' }}</span>
+            <span class="ck-airline-mark" aria-hidden="true">
+                <span>{{ $initials ?: '✈' }}</span>
+                @if($logo)<img src="{{ $logo }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">@endif
+            </span>
             <div>
                 <strong>{{ $airline }}</strong>
                 <span>{{ count($quote['flight']['slices'] ?? []) > 1 ? 'Return trip' : 'One way' }} · {{ $quote['travellers'] }} {{ (int) $quote['travellers'] === 1 ? 'traveller' : 'travellers' }}</span>

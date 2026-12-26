@@ -150,6 +150,8 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                             'travellers' => $criteria['travellers'],
                             'flight' => [
                                 'airline' => $nuiteeFlight['airline'],
+                                'airline_code' => $nuiteeFlight['airline_code'] ?? null,
+                                'logo' => $nuiteeFlight['logo'] ?? null,
                                 'currency' => $nuiteeFlight['currency'],
                                 'amount' => $nuiteeFlight['amount'],
                                 'slices' => array_map(fn (array $slice): array => [

@@ -100,7 +100,8 @@
 .umepata-site .ck-ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(230px, 1fr); overflow: hidden; border: 1px solid var(--ck-line); border-radius: 26px; background: #fff; box-shadow: 0 6px 22px rgba(8, 62, 39, .04); }
 .umepata-site .ck-ticket-trip { display: grid; gap: 18px; padding: 24px 28px 26px; }
 .umepata-site .ck-airline { display: flex; align-items: center; gap: 14px; }
-.umepata-site .ck-airline-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ck-green); color: var(--ck-cream); font: 800 15px "Manrope", sans-serif; letter-spacing: .02em; }
+.umepata-site .ck-airline-mark { position: relative; display: grid; flex: 0 0 auto; overflow: hidden; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ck-green); color: var(--ck-cream); font: 800 15px "Manrope", sans-serif; letter-spacing: .02em; }
+.umepata-site .ck-airline-mark img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 8px; object-fit: contain; border: 1px solid var(--ck-line); border-radius: 50%; background: #fff; }
 .umepata-site .ck-airline strong { display: block; color: var(--ck-ink); font: 800 18px/1.2 "Manrope", sans-serif; }
 .umepata-site .ck-airline span { color: var(--ck-muted); font-size: 13.5px; }
 .umepata-site .ck-leg { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--ck-line); }

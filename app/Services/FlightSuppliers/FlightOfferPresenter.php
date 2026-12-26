@@ -4,6 +4,7 @@ namespace App\Services\FlightSuppliers;
 
 use Carbon\CarbonImmutable;
 use DateInterval;
+use Illuminate\Container\Container;
 use Throwable;
 
 /**
@@ -12,6 +13,17 @@ use Throwable;
  */
 class FlightOfferPresenter
 {
+    /** Where an airline's logo is looked up from its two-letter code when the supplier sends none. */
+    public const DEFAULT_LOGO_URL = 'https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/{code}.svg';
+
+    private readonly ?string $logoUrl;
+
+    /** @param  string|null  $logoUrl  Logo address with {code} for the airline code; empty switches the lookup off. Null reads the setting. */
+    public function __construct(?string $logoUrl = null)
+    {
+        $this->logoUrl = $logoUrl;
+    }
+
     /**
      * Duffel offers, ranked best first.
      *
@@ -42,6 +54,35 @@ class FlightOfferPresenter
             array_map(fn (array $offer): array => ['supplier' => $supplier] + $read($offer), array_filter($offers, 'is_array')),
             fn (array $flight): bool => $flight['slices'] !== [] && $flight['amount'] !== null,
         ));
+    }
+
+    /**
+     * The airline's logo address: the one the supplier sent, or one made from the
+     * two-letter airline code. Null when there is neither, so the page shows the
+     * letters badge instead of a guess.
+     */
+    private function logo(string $airlineCode, string $sent = ''): ?string
+    {
+        if (str_starts_with($sent, 'https://')) {
+            return $sent;
+        }
+
+        $template = $this->logoUrl ?? $this->configuredLogoUrl();
+        $code = strtoupper(trim($airlineCode));
+        if (! str_starts_with($template, 'https://') || ! str_contains($template, '{code}') || preg_match('/^[A-Z0-9]{2}$/', $code) !== 1) {
+            return null;
+        }
+
+        return str_replace('{code}', $code, $template);
+    }
+
+    private function configuredLogoUrl(): string
+    {
+        $container = Container::getInstance();
+
+        return $container->bound('config')
+            ? (string) $container->make('config')->get('flight_suppliers.airline_logo_url', self::DEFAULT_LOGO_URL)
+            : self::DEFAULT_LOGO_URL;
     }
 
     /**
@@ -93,7 +134,7 @@ class FlightOfferPresenter
             'id' => (string) ($offer['id'] ?? ''),
             'airline' => (string) data_get($offer, 'owner.name', 'Airline'),
             'airline_code' => (string) data_get($offer, 'owner.iata_code', ''),
-            'logo' => str_starts_with($logo, 'https://') ? $logo : null,
+            'logo' => $this->logo((string) data_get($offer, 'owner.iata_code', ''), $logo),
             'amount' => is_numeric($amount) ? (float) $amount : null,
             'currency' => (string) data_get($offer, 'total_currency', 'USD'),
             'expires_at' => $this->time(data_get($offer, 'expires_at')),
@@ -150,12 +191,15 @@ class FlightOfferPresenter
             ? (is_float($raw) || (is_string($raw) && str_contains($raw, '.')) ? (float) $raw : (float) $raw / 100)
             : null;
         $airline = (string) ($offer['carrier'] ?? ($slices[0]['segments'][0]['carrier'] ?? 'Airline'));
+        // FlightOTA names the airline by its two-letter code on each flight; use it when it looks like one.
+        $firstCarrier = strtoupper(trim((string) data_get($offer, 'slices.0.segments.0.marketing_carrier', '')));
+        $airlineCode = preg_match('/^[A-Z0-9]{2}$/', $firstCarrier) === 1 ? $firstCarrier : '';
 
         return [
             'id' => (string) ($offer['offer_id'] ?? ''),
             'airline' => $airline,
-            'airline_code' => '',
-            'logo' => null,
+            'airline_code' => $airlineCode,
+            'logo' => $this->logo($airlineCode),
             'amount' => $amount,
             'currency' => (string) data_get($total, 'currency', $offer['currency'] ?? ''),
             'expires_at' => $this->time($offer['expires_at'] ?? null),
@@ -233,7 +277,7 @@ class FlightOfferPresenter
             'id' => (string) ($offer['offerId'] ?? ''),
             'airline' => (string) data_get($firstSegment, 'carrier.marketingName', data_get($firstSegment, 'carrier.name', 'Airline')),
             'airline_code' => (string) data_get($firstSegment, 'carrier.marketingCode', ''),
-            'logo' => null,
+            'logo' => $this->logo((string) data_get($firstSegment, 'carrier.marketingCode', '')),
             'amount' => $amount,
             'currency' => $currency,
             'expires_at' => $this->time($offer['expiration'] ?? null),

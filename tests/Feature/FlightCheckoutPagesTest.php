@@ -40,6 +40,15 @@ class FlightCheckoutPagesTest extends TestCase
         ], $overrides), JSON_THROW_ON_ERROR));
     }
 
+    /** The search token with an airline logo address added to the flight, as the results page now does. */
+    private function tokenWithLogo(string $logo): string
+    {
+        $quote = json_decode(Crypt::decryptString($this->token()), true);
+        $quote['flight']['logo'] = $logo;
+
+        return Crypt::encryptString(json_encode($quote, JSON_THROW_ON_ERROR));
+    }
+
     /** What the details form posts back: the search token plus everything select() adds once the airline has verified the fare. */
     private function verifiedToken(float $total = 420.0, bool $passport = true, array $overrides = []): string
     {
@@ -148,6 +157,33 @@ class FlightCheckoutPagesTest extends TestCase
             ->assertSee('data-ck-timer', false)
             ->assertSee('Seats &amp; extras', false)
             ->assertDontSee('Pay now');
+    }
+
+    public function test_the_ticket_shows_the_airline_logo_and_keeps_the_letters_if_it_cannot_load(): void
+    {
+        $this->fakeAirline($this->verified(), $this->prebooked([]));
+        $logo = 'https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/QM.svg';
+
+        $this->post(route('customer.flights.nuitee.select'), ['checkout_token' => $this->tokenWithLogo($logo)])
+            ->assertOk()
+            ->assertSee('<img src="'.$logo.'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">', false)
+            ->assertSee('<span>KA</span>', false);
+    }
+
+    public function test_a_ticket_without_a_logo_or_with_an_insecure_one_shows_only_the_letters(): void
+    {
+        $this->fakeAirline($this->verified(), $this->prebooked([]));
+
+        // The default token has no logo at all (as tokens made before logos existed).
+        $this->post(route('customer.flights.nuitee.select'), ['checkout_token' => $this->token()])
+            ->assertOk()
+            ->assertDontSee('ck-airline-mark"><span>KA</span><img', false)
+            ->assertSee('<span>KA</span>', false);
+
+        $this->fakeAirline($this->verified(), $this->prebooked([]));
+        $this->post(route('customer.flights.nuitee.select'), ['checkout_token' => $this->tokenWithLogo('http://insecure.example/x.svg')])
+            ->assertOk()
+            ->assertDontSee('insecure.example', false);
     }
 
     public function test_passport_fields_only_appear_when_the_airline_asks_for_a_document(): void
