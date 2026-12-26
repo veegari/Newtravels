@@ -98,6 +98,7 @@
 
                                                 @foreach($map['rows'] as $row)
                                                     <div class="ck-row {{ $row['exit'] ? 'is-exit' : '' }}" data-ck-row="{{ $row['number'] }}">
+                                                        <i class="ck-win" aria-hidden="true"></i><i class="ck-win is-right" aria-hidden="true"></i>
                                                         <span class="ck-rn">{{ $row['number'] }}</span>
                                                         <div class="ck-seatrow">
                                                             @php $col = 0; @endphp

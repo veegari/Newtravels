@@ -223,6 +223,35 @@ class FlightCheckoutPagesTest extends TestCase
         $this->assertSame(17, preg_match_all('/<button[^>]*\sdata-ck-seat[\s>]/', $page->getContent()));
     }
 
+    /** Seats and bags in the format Nuitee documents: one bundle, each service carrying its own category and segmentKey. */
+    public function test_the_cabin_is_drawn_when_the_airline_bundles_seats_and_bags_in_one_group(): void
+    {
+        $seats = collect($this->seatGroup()['services'])->map(function (array $seat) {
+            $seat['category'] = 'seat';
+            $seat['segmentKey'] = 'SEG1';
+            $seat['passengerType'] = 'ADT';
+            $seat['metadata']['seat']['seatType'] = $seat['metadata']['seat']['seatType'] === 'EXIT_ROW' ? 'exit_row' : 'standard';
+            $seat['metadata']['seat']['position'] = in_array($seat['metadata']['seat']['seatColumn'], ['A', 'F'], true) ? 'window' : (in_array($seat['metadata']['seat']['seatColumn'], ['C', 'D'], true) ? 'aisle' : 'middle');
+
+            return $seat;
+        })->all();
+        $bags = collect($this->baggageGroup()['services'])->map(fn (array $bag) => $bag + ['category' => 'baggage', 'segmentKey' => 'SEG1'])->all();
+        $bundle = ['services' => array_merge($bags, $seats)]; // no group type at all
+
+        $this->fakeAirline($this->verified(), $this->prebooked([$bundle]));
+
+        $page = $this->post(route('customer.flights.nuitee.passengers'), $this->details());
+
+        $page->assertOk()
+            ->assertSee('Choose your seats')
+            ->assertSee('Extra baggage')
+            ->assertSee('data-id="seat-14C"', false)
+            ->assertSee('ck-plane', false)
+            ->assertSee('JRO')
+            ->assertDontSee('<select', false);
+        $this->assertSame(17, preg_match_all('/<button[^>]*\sdata-ck-seat[\s>]/', $page->getContent()));
+    }
+
     public function test_a_fare_without_extras_goes_straight_to_the_review(): void
     {
         $this->fakeAirline($this->verified(), $this->prebooked([]));

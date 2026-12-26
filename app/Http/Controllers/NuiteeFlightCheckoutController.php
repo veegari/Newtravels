@@ -183,7 +183,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         // Store only the short-lived prebook reference and service catalogue; passenger PII is not stored in Laravel session.
         $checkoutKey = (string) Str::uuid();
         $sessionExpiry = now()->addMinutes(20)->timestamp;
-        $services = data_get($prebook, 'servicesAttachable.groups', []);
+        $services = \App\Support\FlightServiceGroups::normalise((array) data_get($prebook, 'servicesAttachable.groups', []));
         $allowed = [];
         foreach ($services as $groupIndex => $group) {
             foreach (data_get($group, 'services', []) as $service) {

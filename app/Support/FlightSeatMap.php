@@ -35,7 +35,8 @@ final class FlightSeatMap
         }
 
         $columns = collect($seats)->pluck('column')->unique()->sort()->values()->all();
-        $blocks = self::BLOCKS[count($columns)] ?? self::halves(count($columns));
+        // Where the airline says which seats are on the aisle, trust that; otherwise fall back to the usual layout.
+        $blocks = self::blocksFromPositions($seats, $columns) ?? self::BLOCKS[count($columns)] ?? self::halves(count($columns));
         $aisleAfter = [];
         $running = 0;
         foreach ($blocks as $block) {
@@ -56,7 +57,7 @@ final class FlightSeatMap
             foreach ($columns as $index => $column) {
                 $seat = $cells[$column] ?? null;
                 if ($seat !== null) {
-                    $seat['kind'] = self::kind($index, count($columns), $aisleAfter);
+                    $seat['kind'] = $seat['position'] ?? self::kind($index, count($columns), $aisleAfter);
                     $seat['tier'] = $seat['price'] === null ? 0 : $tiers['byPrice'][(string) $seat['price']];
                     $row['exit'] = $row['exit'] || $seat['exit'];
                 }
@@ -107,9 +108,47 @@ final class FlightSeatMap
             'available' => data_get($meta, 'available', true) !== false && (string) data_get($service, 'serviceId', '') !== '',
             'exit' => str_contains($type, 'exit'),
             'legroom' => str_contains($type, 'legroom') || str_contains($type, 'bulkhead'),
+            'position' => in_array($position = strtolower((string) data_get($meta, 'position', '')), ['window', 'middle', 'aisle'], true) ? $position : null,
             'kind' => 'middle',
             'tier' => 0,
         ];
+    }
+
+    /**
+     * Aisle blocks read from each seat's `position` (window, middle or aisle): the most common position in a seat
+     * letter decides that letter, and two aisle letters side by side have the aisle between them.
+     * Returns null when the airline sent no positions or they do not show an aisle.
+     *
+     * @param  list<array<string, mixed>>  $seats
+     * @param  list<string>  $columns
+     * @return list<int>|null
+     */
+    private static function blocksFromPositions(array $seats, array $columns): ?array
+    {
+        $types = [];
+        foreach ($columns as $column) {
+            $positions = collect($seats)->where('column', $column)->pluck('position')->filter()->countBy();
+            if ($positions->isEmpty()) {
+                return null;
+            }
+            $types[] = $positions->sortDesc()->keys()->first();
+        }
+
+        $blocks = [];
+        $size = 0;
+        foreach ($types as $index => $type) {
+            $size++;
+            if ($type === 'aisle' && ($types[$index + 1] ?? null) === 'aisle') {
+                $blocks[] = $size;
+                $size = 0;
+            }
+        }
+        if ($blocks === []) {
+            return null;
+        }
+        $blocks[] = $size;
+
+        return array_values(array_filter($blocks));
     }
 
     /** window, aisle or middle, from where the seat sits between the aisles. */

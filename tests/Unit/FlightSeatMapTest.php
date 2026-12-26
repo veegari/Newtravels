@@ -81,11 +81,46 @@ class FlightSeatMapTest extends TestCase
         $this->assertSame(10, $map['available']);
     }
 
+    /** @return array<int, array<string, mixed>> */
+    private function positioned(array $positions, int $row = 5): array
+    {
+        $services = [];
+        foreach ($positions as $letter => $position) {
+            $services[] = $this->seat($row, (string) $letter, 10.0, ['position' => $position]);
+        }
+
+        return $services;
+    }
+
+    public function test_the_aisle_is_read_from_the_airlines_seat_positions(): void
+    {
+        $threeFourThree = ['A' => 'window', 'B' => 'middle', 'C' => 'aisle', 'D' => 'aisle', 'E' => 'middle', 'F' => 'middle', 'G' => 'aisle', 'H' => 'aisle', 'J' => 'middle', 'K' => 'window'];
+        $map = FlightSeatMap::build(array_merge($this->positioned($threeFourThree, 5), $this->positioned($threeFourThree, 6)), 'USD');
+        $this->assertSame([3, 4, 3], $map['blocks']);
+
+        $twoTwo = ['A' => 'window', 'B' => 'aisle', 'C' => 'aisle', 'D' => 'window'];
+        $this->assertSame([2, 2], FlightSeatMap::build($this->positioned($twoTwo), 'USD')['blocks']);
+    }
+
+    public function test_the_seat_position_decides_window_aisle_or_middle(): void
+    {
+        $map = FlightSeatMap::build($this->positioned(['A' => 'window', 'B' => 'middle', 'C' => 'aisle', 'D' => 'aisle', 'E' => 'middle', 'F' => 'window']), 'USD');
+
+        $this->assertSame(['window', 'middle', 'aisle', 'aisle', 'middle', 'window'], array_values(array_map(fn (array $seat): string => $seat['kind'], $map['rows'][5]['seats'])));
+    }
+
+    public function test_unusable_positions_fall_back_to_the_usual_layout(): void
+    {
+        $map = FlightSeatMap::build($this->positioned(['A' => 'window', 'B' => 'seat', 'C' => 'seat', 'D' => 'seat', 'E' => 'seat', 'F' => 'window']), 'USD');
+
+        $this->assertSame([3, 3], $map['blocks']);
+    }
+
     public function test_exit_rows_and_extra_legroom_are_flagged_from_the_seat_type(): void
     {
         $services = array_merge(
             $this->cabin('ABCDEF', 10, 10),
-            [$this->seat(11, 'A', 20.0, ['seatType' => 'EXIT_ROW']), $this->seat(11, 'B', 20.0, ['seatType' => 'extra legroom'])],
+            [$this->seat(11, 'A', 20.0, ['seatType' => 'exit_row']), $this->seat(11, 'B', 20.0, ['seatType' => 'extra_legroom'])],
         );
 
         $map = FlightSeatMap::build($services, 'USD');
