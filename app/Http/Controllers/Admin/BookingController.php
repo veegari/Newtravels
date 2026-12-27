@@ -92,6 +92,56 @@ class BookingController extends \Illuminate\Routing\Controller
     }
 
 
+
+    public function confirmAccommodationAvailability(
+        string $module,
+        string $reference,
+        Request $request,
+        LegacyBookingRepository $bookings,
+        \\App\\Services\\BookingLifecycleNotifier $notifier,
+        \\App\\Services\\BookingAuditTrail $audit,
+    ): RedirectResponse {
+        $this->authorizeStaff('viewAny', FlightBooking::class);
+        abort_unless($module === 'hotels', 404);
+
+        $booking = $bookings->findForAdmin($module, $reference);
+        Gate::authorize('update', $booking);
+        abort_if((string) $booking->payment_status === 'paid', 422, 'This booking is already paid.');
+
+        $validated = $request->validate([
+            'payment_instructions' => ['required', 'string', 'min:5', 'max:5000'],
+            'payment_deadline' => ['nullable', 'date', 'after:now'],
+        ]);
+
+        $data = $this->bookingData($booking);
+        $wasConfirmed = ! empty($data['availability_confirmed_at']);
+        $data['availability_confirmed_at'] = $data['availability_confirmed_at'] ?? now()->toIso8601String();
+        $data['availability_confirmed_by'] = (string) Auth::user()->getAuthIdentifier();
+        $data['payment_instructions'] = $validated['payment_instructions'];
+        $data['payment_deadline'] = $validated['payment_deadline'] ?? null;
+        $booking->forceFill([
+            'booking_data' => json_encode($data, JSON_THROW_ON_ERROR),
+        ])->save();
+
+        $audit->record(
+            $module,
+            $reference,
+            $wasConfirmed ? 'availability.confirmation_resent' : 'availability.confirmed',
+            $wasConfirmed ? 'Staff resent availability confirmation and payment instructions.' : 'Staff manually confirmed accommodation availability and sent payment instructions.',
+            $wasConfirmed ? 'availability_confirmed' : 'pending_availability',
+            'availability_confirmed',
+            ['payment_deadline' => $validated['payment_deadline'] ?? null],
+            'staff',
+            (string) Auth::user()->getAuthIdentifier(),
+        );
+
+        $emailSent = $notifier->sendAvailabilityConfirmed($module, $reference);
+        return redirect()->route('admin.bookings.show', [$module, $reference])
+            ->with($emailSent ? 'status' : 'warning', $emailSent
+                ? 'Availability confirmed. Payment instructions have been emailed to the customer. The booking remains unpaid.'
+                : 'Availability was recorded, but the email could not be sent. Check the customer email and Resend configuration, then submit again to resend.');
+    }
+
     public function markHotelBookingPaid(
         string $module,
         string $reference,
