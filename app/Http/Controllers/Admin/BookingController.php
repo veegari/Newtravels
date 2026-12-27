@@ -129,7 +129,6 @@ class BookingController extends \Illuminate\Routing\Controller
                 'payment_status' => 'paid',
                 'booking_status' => 'confirmed',
                 'payment_gateway' => 'manual',
-                'payment_date' => now()->toDateString(),
                 'booking_data' => json_encode($data, JSON_THROW_ON_ERROR),
             ])->save();
 
