@@ -12,13 +12,6 @@ use Illuminate\View\View;
 class ModulePageController extends \Illuminate\Routing\Controller
 {
     private const PAGES = [
-        'houses' => [
-            'title' => 'Houses for rent and for sale',
-            'badge' => 'Houses', 'icon' => 'ts-stays',
-            'headline' => 'Find the perfect house to rent or buy',
-            'lead' => 'Houses, apartments and villas for rent and for sale, listed by our team.',
-            'heading' => 'Featured houses', 'none' => 'No houses listed yet.',
-        ],
         'hotels' => [
             'title' => 'Hotels',
             'badge' => 'Hotels', 'icon' => 'ts-stays',
@@ -56,7 +49,6 @@ class ModulePageController extends \Illuminate\Routing\Controller
             'module' => $module,
             'page' => self::PAGES[$module],
         ] + match ($module) {
-            'houses' => ['groups' => FeaturedListings::houses()],
             'hotels' => ['groups' => FeaturedListings::hotels()],
             'vacation-rentals' => ['groups' => FeaturedListings::vacationRentals()],
             'tours' => ['cards' => FeaturedListings::tours()],
