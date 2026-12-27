@@ -250,7 +250,6 @@ class BookingStatusManagementTest extends TestCase
             'payment_status' => 'paid',
             'booking_status' => 'confirmed',
             'payment_gateway' => 'manual',
-            'payment_date' => now()->toDateString(),
         ]);
 
         Notification::assertSentOnDemand(BookingInvoiceNotification::class);
