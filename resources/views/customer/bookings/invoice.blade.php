@@ -11,7 +11,7 @@
             </div>
             <section class="pt-card pt-content" id="invoice">
                 <div class="d-flex justify-content-between flex-wrap gap-3 border-bottom pb-4 mb-4">
-                    <div><div class="h4 fw-bold mb-1">{{ config('app.name', 'Travel') }}</div><div class="pt-muted small">Booking invoice</div></div>
+                    <div><img src="{{ asset('assets/img/umepata-logo.png') }}" alt="Umepata" style="display:block;width:190px;max-width:100%;height:auto;margin-bottom:8px"><div class="pt-muted small">Booking invoice</div></div>
                     <div class="text-sm-end"><div class="pt-muted small">Invoice reference</div><div class="fw-bold">{{ $booking->booking_ref_no }}</div><div class="pt-muted small mt-2">Date: {{ $booking->booking_date ? \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d M Y') : '—' }}</div></div>
                 </div>
                 <div class="row g-3 mb-4">
