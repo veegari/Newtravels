@@ -219,4 +219,4 @@ class SupplierBookingReconciliationService
             'ticket_issued' => ! empty($data['supplier_ticket_issued_at']),
         ];
     }
-}}
+}
