@@ -8,6 +8,7 @@ use App\Models\HotelBooking;
 use App\Models\TourBooking;
 use App\Notifications\BookingLifecycleNotification;
 use App\Notifications\AccommodationOrderReceivedNotification;
+use App\Notifications\AccommodationAvailabilityConfirmedNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
