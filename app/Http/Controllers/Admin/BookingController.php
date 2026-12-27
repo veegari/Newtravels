@@ -98,8 +98,8 @@ class BookingController extends \Illuminate\Routing\Controller
         string $reference,
         Request $request,
         LegacyBookingRepository $bookings,
-        \App\Services\\BookingLifecycleNotifier $notifier,
-        \App\Services\\BookingAuditTrail $audit,
+        \App\Services\BookingLifecycleNotifier $notifier,
+        \App\Services\BookingAuditTrail $audit,
     ): RedirectResponse {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         abort_unless($module === 'hotels', 404);
@@ -113,15 +113,26 @@ class BookingController extends \Illuminate\Routing\Controller
             'payment_deadline' => ['nullable', 'date', 'after:now'],
         ]);
 
-        $data = $this->bookingData($booking);
-        $wasConfirmed = ! empty($data['availability_confirmed_at']);
-        $data['availability_confirmed_at'] = $data['availability_confirmed_at'] ?? now()->toIso8601String();
-        $data['availability_confirmed_by'] = (string) Auth::user()->getAuthIdentifier();
-        $data['payment_instructions'] = $validated['payment_instructions'];
-        $data['payment_deadline'] = $validated['payment_deadline'] ?? null;
-        $booking->forceFill([
-            'booking_data' => json_encode($data, JSON_THROW_ON_ERROR),
-        ])->save();
+        // Save on a fresh copy of the row: the copy found above carries the page-only "booking_module" label,
+        // which is not a database column and would make the save fail.
+        $wasConfirmed = false;
+        DB::transaction(function () use ($booking, $reference, $validated, &$wasConfirmed): void {
+            $locked = $booking::query()
+                ->where('booking_ref_no', $reference)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_if((string) $locked->payment_status === 'paid', 422, 'This booking is already paid.');
+
+            $data = $this->bookingData($locked);
+            $wasConfirmed = ! empty($data['availability_confirmed_at']);
+            $data['availability_confirmed_at'] = $data['availability_confirmed_at'] ?? now()->toIso8601String();
+            $data['availability_confirmed_by'] = (string) Auth::user()->getAuthIdentifier();
+            $data['payment_instructions'] = $validated['payment_instructions'];
+            $data['payment_deadline'] = $validated['payment_deadline'] ?? null;
+            $locked->forceFill([
+                'booking_data' => json_encode($data, JSON_THROW_ON_ERROR),
+            ])->save();
+        });
 
         $audit->record(
             $module,

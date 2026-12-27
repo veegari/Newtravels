@@ -255,6 +255,41 @@ class BookingStatusManagementTest extends TestCase
         Notification::assertSentOnDemand(BookingInvoiceNotification::class);
     }
 
+    public function test_booking_manager_can_confirm_availability_and_customer_gets_payment_instructions_by_email(): void
+    {
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'BookingsManager',
+            'permissions' => json_encode(['bookings' => ['page_access' => true, 'edit' => true]]),
+        ]);
+        $this->insertBooking('hotels_bookings', 'HT-AVAILABLE', 'customer-1', 'unpaid', 'pending', [
+            'source' => 'hotel_room_category_rate_sheet',
+        ]);
+        Notification::fake();
+
+        $this->actingAs($this->user('BookingsManager', 'manager-1'))
+            ->post('/admin/bookings/hotels/HT-AVAILABLE/confirm-accommodation-availability', [
+                'payment_instructions' => 'Pay by bank transfer and quote the booking reference.',
+            ])
+            ->assertRedirect('/admin/bookings/hotels/HT-AVAILABLE')
+            ->assertSessionHas('status');
+
+        $saved = json_decode((string) \Illuminate\Support\Facades\DB::table('hotels_bookings')
+            ->where('booking_ref_no', 'HT-AVAILABLE')->value('booking_data'), true);
+        $this->assertNotEmpty($saved['availability_confirmed_at']);
+        $this->assertSame('Pay by bank transfer and quote the booking reference.', $saved['payment_instructions']);
+        $this->assertDatabaseHas('hotels_bookings', ['booking_ref_no' => 'HT-AVAILABLE', 'payment_status' => 'unpaid']);
+
+        Notification::assertSentOnDemand(
+            \App\Notifications\AccommodationAvailabilityConfirmedNotification::class,
+            fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === 'jane@example.com',
+        );
+
+        // The booking page itself opens for a hotel request that has had its availability confirmed.
+        $this->actingAs($this->user('BookingsManager', 'manager-1'))
+            ->get('/admin/bookings/hotels/HT-AVAILABLE')
+            ->assertOk();
+    }
+
     private function insertBooking(
         string $table,
         string $reference,
