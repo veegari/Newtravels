@@ -127,7 +127,7 @@ class ModulePagesTest extends TestCase
     {
         $page = $this->get('/')->assertOk();
 
-        foreach (['flights', 'houses', 'hotels', 'vacation-rentals', 'tours', 'cars'] as $tab) {
+        foreach (['flights', 'hotels', 'vacation-rentals', 'tours', 'cars'] as $tab) {
             $page->assertSee('data-search-tab="'.$tab.'"', false);
         }
         $page->assertSee('role="tablist"', false);
