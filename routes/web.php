@@ -36,6 +36,10 @@ Route::get('/search/{module}', TravelSearchController::class)->where('module', '
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
     ->where(['module' => 'hotels|vacation-rentals|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
+Route::get('/invoice/{module}/{reference}', [AdminBookingController::class, 'publicAccommodationInvoice'])
+    ->where(['module' => 'hotels', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+    ->middleware('signed')
+    ->name('customer.bookings.invoice.public');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [CustomerAccountController::class, 'showLogin'])->name('login');
@@ -107,6 +111,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
     Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings/{module}/{reference}/mark-accommodation-paid', [AdminBookingController::class, 'markHotelBookingPaid'])
+        ->where(['module' => 'hotels', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.mark-accommodation-paid');
+    Route::post('/bookings/{module}/{reference}/send-accommodation-invoice', [AdminBookingController::class, 'sendAccommodationInvoice'])
+        ->where(['module' => 'hotels', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.send-accommodation-invoice');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->name('bookings.show');
