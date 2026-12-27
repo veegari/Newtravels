@@ -96,7 +96,7 @@
                             @csrf
                             <label class="form-label fw-semibold" for="payment_status">Payment status</label>
                             <select class="form-select mb-2" id="payment_status" name="payment_status" required>
-                                <option value="unpaid" selected>Unpaid</option>
+                                <option value="" selected disabled>Select payment status</option>
                                 <option value="paid">Paid — payment received</option>
                             </select>
                             <button type="submit" class="btn btn-success w-100">Save payment status</button>
