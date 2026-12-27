@@ -83,9 +83,35 @@
                     <div class="col-12"><div class="detail-label">Checkout session</div><div class="detail-value text-break">{{ $bookingData['stripe_checkout_session_id'] ?? '—' }}</div></div>
                 </div>
                 @if (!$isPaid)
-                    <div class="alert alert-warning small mt-3 mb-0">Payment has not been confirmed by the gateway. Do not manually mark this booking as paid.</div>
+                    <div class="alert alert-warning small mt-3 mb-0">Payment is currently unpaid. Only mark it as paid after you have independently verified that the customer has paid.</div>
                 @endif
             </section>
+
+            @if ($module === 'hotels')
+                <section class="card-panel p-3 p-lg-4 mb-4">
+                    <h2 class="h5 fw-bold mb-2">Customer invoice and payment</h2>
+                    <p class="small muted">Send the accommodation invoice through Umepata's Resend email service. This applies to hotel and vacation-rental bookings.</p>
+                    @if (!$isPaid && $canManage)
+                        <form method="POST" action="{{ route('admin.bookings.mark-accommodation-paid', [$module, $booking->booking_ref_no]) }}" class="mb-3" onsubmit="return confirm('Confirm that you have verified receipt of this payment? The booking will automatically become confirmed and the customer will receive a payment confirmation email with an invoice link.')">
+                            @csrf
+                            <label class="form-label fw-semibold" for="payment_status">Payment status</label>
+                            <select class="form-select mb-2" id="payment_status" name="payment_status" required>
+                                <option value="unpaid" selected>Unpaid</option>
+                                <option value="paid">Paid — payment received</option>
+                            </select>
+                            <button type="submit" class="btn btn-success w-100">Save payment status</button>
+                        </form>
+                    @elseif ($isPaid)
+                        <div class="alert alert-success small">Payment is recorded as paid. Booking status: {{ ucfirst($booking->booking_status ?? 'confirmed') }}.</div>
+                    @endif
+                    @if ($canManage)
+                        <form method="POST" action="{{ route('admin.bookings.send-accommodation-invoice', [$module, $booking->booking_ref_no]) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-primary w-100">Send / resend invoice by email</button>
+                        </form>
+                    @endif
+                </section>
+            @endif
 
             <section class="card-panel p-3 p-lg-4 mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
