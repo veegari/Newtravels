@@ -326,6 +326,33 @@
 .umepata-site .ck-pay-body { display: grid; gap: 16px; padding: 0 26px 26px; }
 .umepata-site .ck-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* ---- Card payment and the "booked" page ---- */
+.umepata-site .ck-pay-form { display: grid; gap: 16px; }
+.umepata-site .ck-pay-form .ck-field[hidden] { display: none; }
+.umepata-site .ck-pay-form .ck-field :is(input:not([type="radio"]):not([type="checkbox"])) {
+    width: 100%; min-height: 54px; padding: 0 16px; border: 1.5px solid var(--ck-line-2); border-radius: 15px; background: #fff; color: var(--ck-text); font: 500 16px/1.2 "Inter", sans-serif;
+}
+.umepata-site .ck-stripe { min-height: 54px; padding: 17px 16px; border: 1.5px solid var(--ck-line-2); border-radius: 15px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.umepata-site .ck-stripe:hover { border-color: #c4bfae; }
+.umepata-site .ck-stripe:focus-within { border-color: var(--ck-green); box-shadow: 0 0 0 4px rgba(8, 62, 39, .12); }
+.umepata-site .ck-stripe-loading { color: var(--ck-muted); font-size: 14px; }
+.umepata-site .ck-secure { display: flex; align-items: flex-start; gap: 10px; color: var(--ck-muted); font-size: 13px; line-height: 1.45; }
+.umepata-site .ck-secure .ck-i { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; color: var(--ck-green); }
+.umepata-site .ck .ck-pay-submit { width: 100%; min-height: 58px; font-size: 16px; }
+.umepata-site .ck-ref { margin-top: 6px; word-break: break-all; }
+.umepata-site .ck-or { flex: 1 1 100%; padding-top: 14px; border-top: 1px solid var(--ck-line); color: var(--ck-muted); font-size: 13.5px; }
+.umepata-site .ck-done-head { display: flex; align-items: center; gap: 16px; padding: 22px 26px; border: 1px solid var(--ck-line); border-radius: 28px; background: #fff; box-shadow: 0 10px 30px rgba(8, 62, 39, .06); }
+.umepata-site .ck-done-head p { color: var(--ck-muted); font-size: 13.5px; font-weight: 500; }
+.umepata-site .ck .ck-done-head h1 { color: var(--ck-ink); font: 800 clamp(24px, 2.6vw, 32px)/1.15 "Manrope", "Inter", sans-serif; letter-spacing: -.02em; }
+.umepata-site .ck-done-mark { flex: 0 0 auto; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ck-green); color: #fff; }
+.umepata-site .ck-done-mark .ck-i { width: 26px; height: 26px; }
+.umepata-site .ck-done-card { display: grid; gap: 6px; padding: 24px 26px; }
+.umepata-site .ck-done-ref { color: var(--ck-green); font: 800 clamp(28px, 4vw, 38px)/1.1 "Manrope", "Inter", sans-serif; letter-spacing: .02em; word-break: break-all; }
+.umepata-site .ck-done-pnr { display: grid; gap: 2px; margin-top: 8px; padding: 12px 16px; border-radius: 16px; background: var(--ck-cream); }
+.umepata-site .ck-done-pnr dt { color: var(--ck-muted); font-size: 13px; }
+.umepata-site .ck-done-pnr dd { margin: 0; color: var(--ck-ink); font: 800 20px/1.2 "Manrope", "Inter", sans-serif; letter-spacing: .08em; }
+.umepata-site .ck-next { display: grid; gap: 10px; margin: 0 26px 18px; padding: 0 0 0 20px; color: var(--ck-text); font-size: 14.5px; line-height: 1.5; list-style: disc; }
+
 /* ---- Tablet and phone ---- */
 @media (max-width: 1020px) {
     .umepata-site .ck-grid { grid-template-columns: minmax(0, 1fr); }
@@ -381,6 +408,9 @@
     .umepata-site .ck-lines, .umepata-site .ck-empty { margin-left: 18px; margin-right: 18px; }
     .umepata-site .ck-pay-body { padding: 0 18px 20px; }
     .umepata-site .ck-actions .ck-btn { flex: 1 1 100%; }
+    .umepata-site .ck-done-head { padding: 18px; gap: 14px; border-radius: 24px; }
+    .umepata-site .ck-done-card { padding: 20px 18px; }
+    .umepata-site .ck-next { margin: 0 18px 16px; }
     .umepata-site .ck-fold summary { padding: 18px; }
     .umepata-site .ck-fold ul { padding: 0 18px 20px; }
 }

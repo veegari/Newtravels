@@ -30,6 +30,8 @@ Route::post('/flights/nuitee/select', [NuiteeFlightCheckoutController::class, 's
 Route::post('/flights/nuitee/passengers', [NuiteeFlightCheckoutController::class, 'passengers'])->middleware('throttle:10,1')->name('customer.flights.nuitee.passengers');
 Route::post('/flights/nuitee/services', [NuiteeFlightCheckoutController::class, 'services'])->middleware('throttle:15,1')->name('customer.flights.nuitee.services');
 Route::get('/flights/nuitee/payment-choice/{checkout}', [NuiteeFlightCheckoutController::class, 'paymentChoice'])->middleware('throttle:30,1')->name('customer.flights.nuitee.payment-choice');
+Route::post('/flights/nuitee/pay/{checkout}', [NuiteeFlightCheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('customer.flights.nuitee.pay');
+Route::get('/flights/nuitee/confirmation/{checkout}', [NuiteeFlightCheckoutController::class, 'confirmation'])->middleware('throttle:30,1')->name('customer.flights.nuitee.confirmation');
 Route::get('/{module}', ModulePageController::class)->where('module', 'houses|hotels|vacation-rentals|flights|tours')->name('travel.module');
 Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:15,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])

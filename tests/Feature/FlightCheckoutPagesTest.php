@@ -109,9 +109,9 @@ class FlightCheckoutPagesTest extends TestCase
         ]];
     }
 
-    private function prebooked(array $groups): array
+    private function prebooked(array $groups, array $payment = []): array
     {
-        return ['data' => [['prebookId' => 'pre-1', 'price' => 420.0, 'currency' => 'USD', 'servicesAttachable' => ['groups' => $groups]]]];
+        return ['data' => [['prebookId' => 'pre-1', 'price' => 420.0, 'currency' => 'USD', 'servicesAttachable' => ['groups' => $groups]] + $payment]];
     }
 
     private function fakeAirline(array $verified, array $prebook, ?array $attached = null): MockInterface
@@ -394,5 +394,50 @@ class FlightCheckoutPagesTest extends TestCase
         session(['nuitee_checkout.'.$key.'.expires_at' => now()->subMinute()->timestamp]);
 
         $this->get(route('customer.flights.nuitee.payment-choice', $key))->assertStatus(422);
+    }
+    public function test_the_stripe_payment_from_the_prebook_is_kept_on_the_server_and_replaced_after_every_change_of_extras(): void
+    {
+        $mock = $this->fakeAirline($this->verified(), $this->prebooked([$this->seatGroup()], ['transactionId' => 'txn-1', 'secretKey' => 'pi_1_secret_a', 'publishableKey' => 'pk_test_abc']));
+        $mock->shouldReceive('attachServices')->once()->andReturn(['data' => [['price' => 445.0, 'currency' => 'USD', 'transactionId' => 'txn-2', 'secretKey' => 'pi_2_secret_b']]]);
+
+        $this->post(route('customer.flights.nuitee.passengers'), $this->details());
+        $key = array_key_first(session('nuitee_checkout'));
+        $this->assertSame(['txn-1', 'pi_1_secret_a', 'pk_test_abc'], [session("nuitee_checkout.$key.transaction_id"), session("nuitee_checkout.$key.secret_key"), session("nuitee_checkout.$key.publishable_key")]);
+
+        $this->post(route('customer.flights.nuitee.services'), ['checkout_key' => $key, 'services' => [0 => [0 => 'seat-12A']]]);
+
+        // The newest payment wins; the public key is kept because the extras answer did not repeat it.
+        $this->assertSame(['txn-2', 'pi_2_secret_b', 'pk_test_abc'], [session("nuitee_checkout.$key.transaction_id"), session("nuitee_checkout.$key.secret_key"), session("nuitee_checkout.$key.publishable_key")]);
+        $this->assertSame(445.0, session("nuitee_checkout.$key.price"));
+    }
+
+    public function test_an_answer_for_the_extras_without_a_payment_switches_card_payment_off_instead_of_using_the_old_one(): void
+    {
+        $mock = $this->fakeAirline($this->verified(), $this->prebooked([$this->seatGroup()], ['transactionId' => 'txn-1', 'secretKey' => 'pi_1_secret_a', 'publishableKey' => 'pk_test_abc']));
+        $mock->shouldReceive('attachServices')->once()->andReturn(['data' => [['price' => 445.0, 'currency' => 'USD']]]);
+
+        $this->post(route('customer.flights.nuitee.passengers'), $this->details());
+        $key = array_key_first(session('nuitee_checkout'));
+        $this->post(route('customer.flights.nuitee.services'), ['checkout_key' => $key, 'services' => [0 => [0 => 'seat-12A']]]);
+
+        $this->assertNull(session("nuitee_checkout.$key.secret_key"));
+        $this->assertNull(session("nuitee_checkout.$key.transaction_id"));
+    }
+
+    public function test_taking_the_extras_off_again_tells_the_airline_so_the_payment_matches_the_new_total(): void
+    {
+        $mock = $this->fakeAirline($this->verified(), $this->prebooked([$this->seatGroup()], ['transactionId' => 'txn-1', 'secretKey' => 'pi_1_secret_a', 'publishableKey' => 'pk_test_abc']));
+        $mock->shouldReceive('attachServices')->twice()->andReturn(
+            ['data' => [['price' => 445.0, 'currency' => 'USD', 'transactionId' => 'txn-2', 'secretKey' => 'pi_2_secret_b']]],
+            ['data' => [['price' => 420.0, 'currency' => 'USD', 'transactionId' => 'txn-3', 'secretKey' => 'pi_3_secret_c']]],
+        );
+
+        $this->post(route('customer.flights.nuitee.passengers'), $this->details());
+        $key = array_key_first(session('nuitee_checkout'));
+        $this->post(route('customer.flights.nuitee.services'), ['checkout_key' => $key, 'services' => [0 => [0 => 'seat-12A']]]);
+        $this->post(route('customer.flights.nuitee.services'), ['checkout_key' => $key, 'skip' => '1']);
+
+        $this->assertSame('txn-3', session("nuitee_checkout.$key.transaction_id"));
+        $this->assertSame(420.0, session("nuitee_checkout.$key.price"));
     }
 }

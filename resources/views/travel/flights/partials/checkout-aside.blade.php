@@ -1,7 +1,7 @@
 {{--
     Price panel beside every step.
-    Needs: $quote, $currency, $fareTotal (the flight itself), optionally $extras (list), $grand (total) and $live (true when the
-    extras total is updated by the page as the traveller chooses).
+    Needs: $quote, $currency, $fareTotal (the flight itself), optionally $extras (list), $grand (total), $live (true when the
+    extras total is updated by the page as the traveller chooses) and $payNow (true when this page takes a card payment).
 --}}
 @php
     $extras = $extras ?? [];
@@ -43,7 +43,11 @@
         <ul>
             <li><span><svg class="ck-i" aria-hidden="true"><use href="#ck-shield"/></svg></span>Fare checked with the airline just now</li>
             <li><span><svg class="ck-i" aria-hidden="true"><use href="#ck-lock"/></svg></span>Passport details go to the airline and are not kept in our session</li>
-            <li><span><svg class="ck-i" aria-hidden="true"><use href="#ck-check"/></svg></span>Nothing is charged on this page</li>
+            @if(! empty($payNow))
+                <li><span><svg class="ck-i" aria-hidden="true"><use href="#ck-check"/></svg></span>Card payment is handled by Stripe. We never see your card number</li>
+            @else
+                <li><span><svg class="ck-i" aria-hidden="true"><use href="#ck-check"/></svg></span>Nothing is charged on this page</li>
+            @endif
         </ul>
         @if(config('umepata.contact.phone'))
             <p class="ck-help">Need a hand? <a href="tel:{{ preg_replace('/[^\d+]/', '', config('umepata.contact.phone')) }}">{{ config('umepata.contact.phone') }}</a></p>

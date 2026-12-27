@@ -2,10 +2,17 @@
 
 namespace App\Http\Controllers {
 
+use App\Notifications\FlightBookedNotification;
 use App\Services\FlightSuppliers\NuiteeClient;
+use App\Services\FlightSuppliers\StripePaymentCheck;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
@@ -191,6 +198,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
                 if ($id !== '') $allowed[$id] = ['group' => $groupIndex, 'category' => data_get($service, 'category', data_get($group, 'type'))];
             }
         }
+        // The Stripe payment Nuitee created for this prebook. Kept on the server; the browser only gets what it needs on the pay page.
         session()->put('nuitee_checkout.'.$checkoutKey, [
             'prebook_id' => $prebookId,
             'quote' => $quote,
@@ -200,7 +208,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'price' => (float) data_get($prebook, 'price', $quote['verified_amount']),
             'currency' => strtoupper((string) data_get($prebook, 'currency', $quote['verified_currency'])),
             'expires_at' => $sessionExpiry,
-        ]);
+        ] + $this->paymentFrom($prebook));
 
         if (empty($services)) {
             return redirect()->route('customer.flights.nuitee.payment-choice', ['checkout' => $checkoutKey]);
@@ -223,7 +231,10 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
     {
         $key = (string) $request->input('checkout_key', '');
         $state = session('nuitee_checkout.'.$key);
-        if (!is_array($state) || (int) ($state['expires_at'] ?? 0) < now()->timestamp) abort(422, 'This flight checkout has expired. Please search again.');
+        if (!is_array($state)) abort(422, 'This flight checkout has expired. Please search again.');
+        // Once the card has been authorised the total is locked in: changing seats now would leave a payment for the old total.
+        if ($this->paymentStarted($state)) return redirect()->route('customer.flights.nuitee.payment-choice', ['checkout' => $key]);
+        if ((int) ($state['expires_at'] ?? 0) < now()->timestamp) abort(422, 'This flight checkout has expired. Please search again.');
 
         $selected = [];
         // "Skip extras" sends the same form but means no extras, whatever was picked on the page.
@@ -240,13 +251,16 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             }
         }
 
-        if ($selected !== []) {
+        // Also call the airline when the traveller removes extras picked earlier: Nuitee creates a fresh Stripe payment for every change.
+        if ($selected !== [] || !empty($state['selected_services'])) {
             try {
                 $response = $client->attachServices($state['prebook_id'], $selected, true);
                 $updated = data_get($response, 'data.0', []);
                 $state['price'] = (float) data_get($updated, 'price', $state['price']);
                 $state['currency'] = strtoupper((string) data_get($updated, 'currency', $state['currency']));
                 $state['selected_services'] = $selected;
+                // Always the newest payment: the one from before the extras were changed is stale.
+                $state = $this->paymentFrom($updated, $state) + $state;
                 session()->put('nuitee_checkout.'.$key, $state);
             } catch (Throwable $exception) {
                 report($exception);
@@ -262,11 +276,21 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
         return redirect()->route('customer.flights.nuitee.payment-choice', ['checkout' => $key]);
     }
 
-    /** Final review only. This page intentionally has no payment or booking action. */
-    public function paymentChoice(string $checkout): View
+    /**
+     * Final review, and the payment step.
+     *
+     * With card payments switched on (and Nuitee's Stripe payment ready) the traveller can pay here by card; the call/email
+     * option stays beside it. With them off, this page only reviews the booking, exactly as before.
+     */
+    public function paymentChoice(string $checkout): View|RedirectResponse
     {
         $state = session('nuitee_checkout.'.$checkout);
-        if (!is_array($state) || (int) ($state['expires_at'] ?? 0) < now()->timestamp) abort(422, 'This flight checkout has expired. Please search again.');
+        if (!is_array($state)) abort(422, 'This flight checkout has expired. Please search again.');
+        if (!empty($state['booking'])) return redirect()->route('customer.flights.nuitee.confirmation', ['checkout' => $checkout]);
+        // A traveller whose card is already authorised must still be able to finish, even if the timer has run out.
+        if (!$this->paymentStarted($state) && (int) ($state['expires_at'] ?? 0) < now()->timestamp) abort(422, 'This flight checkout has expired. Please search again.');
+
+        $payment = $this->paymentView($state);
 
         return view('travel.flights.payment-choice', [
             'quote' => $state['quote'],
@@ -278,7 +302,210 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'checkoutKey' => $checkout,
             'hasExtrasStep' => !empty($state['services']),
             'expiresAt' => (int) $state['expires_at'],
+            'payment' => $payment,
+            'prebookId' => (string) ($state['prebook_id'] ?? ''),
         ]);
+    }
+
+    /**
+     * Called by the browser after Stripe has accepted the card. The website then checks the payment with Stripe, and only
+     * if it is good asks the airline (through Nuitee) to issue the ticket. Safe to call again: Nuitee returns the existing
+     * booking for the same prebook instead of making a second one.
+     */
+    public function pay(Request $request, NuiteeClient $client, StripePaymentCheck $stripe, string $checkout): JsonResponse
+    {
+        $state = session('nuitee_checkout.'.$checkout);
+        if (!is_array($state)) return $this->payReply('expired', 'This flight checkout has expired. Please search again.', 422);
+        if (!empty($state['booking'])) return $this->payReply('booked', 'Your flight is booked.', 200, ['redirect' => route('customer.flights.nuitee.confirmation', ['checkout' => $checkout])]);
+        if (!$this->cardPaymentsReady($state)) return $this->payReply('unavailable', 'Card payment is not available for this booking. Please call or email our team.', 404);
+
+        $progress = (string) ($state['payment_status'] ?? '');
+        if ($progress === 'failed') return $this->payReply('failed', $this->failedMessage(), 409);
+        // The timer covers choosing a fare. A card payment that began just before it ran out (a bank check can take a minute) may still finish.
+        if ($progress !== 'authorised' && (int) ($state['expires_at'] ?? 0) + 900 < now()->timestamp) {
+            return $this->payReply('expired', 'This flight checkout has expired. Please search again.', 422);
+        }
+
+        // The payment reference must be the one Nuitee created for this prebook (and for its latest set of extras).
+        $expected = StripePaymentCheck::paymentId((string) $state['secret_key']);
+        $given = trim((string) $request->input('payment_intent', ''));
+        if (($given === '' && $progress !== 'authorised') || ($given !== '' && $given !== $expected)) {
+            return $this->payReply('unpaid', 'That card payment does not match this booking. Please try the payment again.', 422);
+        }
+
+        // Never book on the browser's word alone: ask Stripe whether the payment is really good.
+        try {
+            $status = $stripe->status((string) $state['publishable_key'], (string) $state['secret_key']);
+        } catch (Throwable $exception) {
+            report($exception);
+            return $this->payReply('retry', 'We could not confirm your card payment just now. Please do not pay again. Try once more in a moment.', 202);
+        }
+        if (!in_array($status, StripePaymentCheck::GOOD_STATUSES, true)) {
+            return $this->payReply('unpaid', 'Your card payment was not completed, so nothing has been booked. Please check your card details and try again.', 422);
+        }
+
+        // From here on the card is good: whatever happens next, the traveller must never be asked to pay a second time.
+        $state['payment_status'] = 'authorised';
+        session()->put('nuitee_checkout.'.$checkout, $state);
+
+        $lock = null;
+        try {
+            $lock = Cache::lock('nuitee-flight-book:'.sha1((string) $state['prebook_id']), 190);
+            if (!$lock->get()) {
+                return $this->payReply('retry', 'Your booking is already being finished. Please wait a moment and try again. Do not pay again.', 202);
+            }
+        } catch (Throwable) {
+            $lock = null; // A cache without locks must not stop the booking; Nuitee itself also refuses a second booking for one prebook.
+        }
+
+        try {
+            $response = $client->book([
+                'prebookId' => $state['prebook_id'],
+                'payment' => ['method' => 'TRANSACTION_ID', 'transactionId' => $state['transaction_id']],
+            ], true);
+            $booked = data_get($response, 'data.0', []);
+            $bookingId = trim((string) data_get($booked, 'bookingId', ''));
+            $bookingRef = trim((string) data_get($booked, 'bookingRef', ''));
+            if ($bookingId === '' && $bookingRef === '') {
+                // The airline answered "created" without saying which booking. Do not claim a ticket we cannot point to.
+                throw new \RuntimeException('Nuitee confirmed the booking without a booking reference.');
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+            $http = (int) $exception->getCode();
+            // Nuitee: 400, 401, 403, 404 will never succeed on a retry. 409 (still being processed), 5xx and timeouts can; booking is repeat-safe.
+            $final = in_array($http, [400, 401, 403, 404], true);
+            Log::warning('nuitee.flight_booking_after_payment_failed', ['prebook_id' => $state['prebook_id'], 'http' => $http, 'final' => $final]);
+            if ($final) {
+                $state['payment_status'] = 'failed';
+                session()->put('nuitee_checkout.'.$checkout, $state);
+                return $this->payReply('failed', $this->failedMessage(), 409);
+            }
+            return $this->payReply('retry', 'Your card payment is accepted, but the airline has not confirmed the ticket yet. Please do not pay again. Press the button to try again.', 202);
+        } finally {
+            $lock?->release();
+        }
+
+        $state['payment_status'] = 'booked';
+        $state['booking'] = [
+            'id' => $bookingId,
+            'ref' => $bookingRef,
+            'status' => (string) data_get($booked, 'status', ''),
+            'pnrs' => collect((array) data_get($booked, 'airlineLocators', []))
+                ->map(fn ($locator) => trim((string) data_get($locator, 'airlinePnr', '')))
+                ->filter()->unique()->values()->all(),
+            'booked_at' => now()->timestamp,
+        ];
+        session()->put('nuitee_checkout.'.$checkout, $state);
+        Log::info('nuitee.flight_booked', ['prebook_id' => $state['prebook_id'], 'booking_id' => $bookingId, 'booking_ref' => $bookingRef]);
+        $this->tellTheTeam($state);
+
+        return $this->payReply('booked', 'Your flight is booked.', 200, ['redirect' => route('customer.flights.nuitee.confirmation', ['checkout' => $checkout])]);
+    }
+
+    /** The "you are booked" page. */
+    public function confirmation(string $checkout): View
+    {
+        $state = session('nuitee_checkout.'.$checkout);
+        abort_unless(is_array($state) && !empty($state['booking']), 404);
+
+        return view('travel.flights.booking-confirmed', [
+            'quote' => $state['quote'],
+            'passengerCount' => $state['passenger_count'],
+            'total' => $state['price'],
+            'currency' => $state['currency'],
+            'extras' => $this->chosenExtras($state),
+            'booking' => $state['booking'],
+        ]);
+    }
+
+    /** Whether the traveller has paid, or tried to pay, so the total and extras are locked. */
+    private function paymentStarted(array $state): bool
+    {
+        return !empty($state['booking']) || in_array($state['payment_status'] ?? null, ['authorised', 'booked', 'failed'], true);
+    }
+
+    /**
+     * The Stripe payment Nuitee created. Nuitee replaces it every time extras change, so this overwrites, never merges:
+     * a stale secret would make the traveller pay for the old total. Missing values come back as null, which switches card payment off.
+     */
+    private function paymentFrom(array $data, array $previous = []): array
+    {
+        $transaction = trim((string) data_get($data, 'transactionId', ''));
+        $secret = trim((string) data_get($data, 'secretKey', ''));
+        $publishable = trim((string) data_get($data, 'publishableKey', ''));
+        if ($publishable === '') $publishable = trim((string) ($previous['publishable_key'] ?? ''));
+        if ($publishable === '') $publishable = trim((string) config('flight_suppliers.stripe_publishable_key', ''));
+
+        return [
+            'transaction_id' => $transaction !== '' ? $transaction : null,
+            'secret_key' => $secret !== '' ? $secret : null,
+            'publishable_key' => $publishable !== '' ? $publishable : null,
+        ];
+    }
+
+    /** Card payment needs the switch on, and all three of Nuitee's payment values. */
+    private function cardPaymentsReady(array $state): bool
+    {
+        return (bool) config('flight_suppliers.card_payments', false)
+            && filled($state['transaction_id'] ?? null) && filled($state['secret_key'] ?? null) && filled($state['publishable_key'] ?? null)
+            && str_starts_with((string) $state['publishable_key'], 'pk_')
+            && StripePaymentCheck::paymentId((string) $state['secret_key']) !== '';
+    }
+
+    /** What the payment box on the review page should show. */
+    private function paymentView(array $state): array
+    {
+        $progress = (string) ($state['payment_status'] ?? '');
+        if ($progress === 'failed') return ['mode' => 'failed', 'message' => $this->failedMessage()];
+        if (!$this->cardPaymentsReady($state)) return ['mode' => 'off'];
+        if ($progress === 'authorised') return ['mode' => 'retry'];
+
+        return [
+            'mode' => 'card',
+            // Only what Stripe's card form needs. These two values are meant for the traveller's browser.
+            'publishable_key' => (string) $state['publishable_key'],
+            'client_secret' => (string) $state['secret_key'],
+        ];
+    }
+
+    private function failedMessage(): string
+    {
+        return 'We could not complete this booking with the airline. No ticket has been issued. Please do not try to pay again. Call or email our team with the reference below and we will sort it out.';
+    }
+
+    private function payReply(string $status, string $message, int $http, array $extra = []): JsonResponse
+    {
+        return response()->json(['status' => $status, 'message' => $message] + $extra, $http);
+    }
+
+    /** A short email to the Umepata team, so a paid booking is never only in Nuitee's dashboard. Never allowed to break the booking. */
+    private function tellTheTeam(array $state): void
+    {
+        $email = (string) config('umepata.contact.email', '');
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) return;
+
+        $quote = $state['quote'];
+        $slices = $quote['flight']['slices'] ?? [];
+        $route = trim(($slices[0]['from'] ?? '').' to '.(end($slices)['to'] ?? ''));
+        $details = [
+            'Airline' => (string) ($quote['flight']['airline'] ?? ''),
+            'Route' => $route,
+            'Travellers' => (string) $state['passenger_count'],
+            'Paid by card' => $state['currency'].' '.number_format((float) $state['price'], 2),
+            'Nuitee booking id' => (string) $state['booking']['id'],
+            'Nuitee booking reference' => (string) $state['booking']['ref'],
+            'Airline booking reference (PNR)' => implode(', ', $state['booking']['pnrs']),
+            'Nuitee prebook id' => (string) $state['prebook_id'],
+        ];
+
+        dispatch(function () use ($email, $details): void {
+            try {
+                Notification::route('mail', $email)->notify(new FlightBookedNotification($details));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        })->afterResponse();
     }
 
     /** The extras the traveller picked, with the airline's names and prices, for the final review. */

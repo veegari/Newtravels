@@ -47,6 +47,15 @@ Inventory images are stored on Laravel's public disk under `storage/app/public`.
 
 Supplier adapters are structured for provider credentials and API implementations to be configured later. Do not enable live suppliers until credentials, provider environments, test bookings and reconciliation procedures have been verified. Payment credentials are also configured later; never commit secrets.
 
+### Flight card payments (Nuitee + Stripe)
+
+The flight review page can take a card payment through the Stripe payment that Nuitee creates for each prebook. It is **off by default**; the page then keeps asking travellers to call or email. Settings (environment values only, never in code or Git):
+
+- `FLIGHT_CARD_PAYMENTS=true` shows the card form.
+- `NUITEE_STRIPE_PUBLISHABLE_KEY` is only a fallback for the Stripe public key (`pk_test_…` or `pk_live_…`) in case Nuitee's prebook answer does not include one.
+
+Card numbers are typed into Stripe's own fields and never reach this site. After Stripe accepts the card, the server asks Stripe (public key + the payment's client secret, no Stripe secret key) whether the payment is good, and only then asks Nuitee to issue the ticket. Try it with Nuitee's sandbox API key and Stripe test cards before switching it on for the live key. Paid bookings are not stored in the database; they are logged, emailed to `umepata.contact.email`, and visible in the Nuitee dashboard.
+
 ## Deployment readiness
 
 A successful code transfer or CI run is not production certification. Complete dependency-lockfile validation, MySQL compatibility testing, staging booking/payment tests, supplier certification and operational rollback planning before production cutover.

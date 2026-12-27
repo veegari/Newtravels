@@ -1,6 +1,7 @@
 {{--
     Top of every flight checkout page: back button, title, the five steps and the countdown.
     Needs: $step (3 travellers, 4 seats and extras, 5 review), $title, $quote, $expiresAt, $backUrl.
+    Optional: $payNow (step 5 is called "Review & pay") and $showTimer (false hides the countdown once the card is paid).
 --}}
 @php
     $slices = $quote['flight']['slices'] ?? [];
@@ -8,7 +9,7 @@
     $last = end($slices) ?: $first;
     $roundTrip = count($slices) > 1 && ($last['to'] ?? null) === ($first['from'] ?? null);
     $routeText = ($first['from'] ?? '').($roundTrip ? ' ⇄ ' : ' → ').($roundTrip ? $first['to'] : ($last['to'] ?? ''));
-    $steps = [1 => 'Search', 2 => 'Select fare', 3 => 'Traveller details', 4 => 'Seats & extras', 5 => 'Review'];
+    $steps = [1 => 'Search', 2 => 'Select fare', 3 => 'Traveller details', 4 => 'Seats & extras', 5 => ! empty($payNow) ? 'Review & pay' : 'Review'];
     $totalSeconds = $step <= 3 ? 600 : 1200;
 @endphp
 <header class="ck-head">
@@ -32,11 +33,13 @@
     </ol>
     <p class="ck-steps-phone">Step {{ $step }} of {{ count($steps) }} · <strong>{{ $steps[$step] }}</strong></p>
 
+    @if($showTimer ?? true)
     <div class="ck-timer" data-ck-timer data-expires="{{ $expiresAt }}" data-now="{{ now()->timestamp }}" data-total="{{ $totalSeconds }}" role="timer" aria-live="off">
         <span class="ck-timer-label"><svg class="ck-i" aria-hidden="true"><use href="#ck-clock"/></svg>Time left</span>
         <strong data-ck-time>{{ gmdate('i:s', max(0, min($totalSeconds, $expiresAt - now()->timestamp))) }}</strong>
         <i class="ck-timer-bar" aria-hidden="true"><b data-ck-bar></b></i>
     </div>
+    @endif
 </header>
 
 <div class="ck-expired" data-ck-expired hidden role="alert">
