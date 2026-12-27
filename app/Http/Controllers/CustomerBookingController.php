@@ -36,6 +36,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         $roomCategoryRequest = ($bookingData['source'] ?? null) === 'hotel_room_category_rate_sheet';
 
         return view('customer.bookings.show', [
+            'customer' => $customer,
             'booking' => $booking,
             'module' => $module,
             'bookingData' => is_array($bookingData) ? $bookingData : [],
@@ -61,6 +62,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         Gate::forUser($customer)->authorize('view', $booking);
 
         return view('customer.bookings.invoice', [
+            'customer' => $customer,
             'booking' => $booking,
             'module' => $module,
         ]);
