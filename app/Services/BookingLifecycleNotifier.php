@@ -108,7 +108,7 @@ class BookingLifecycleNotifier
                 $data = json_decode($data, true) ?: [];
             }
             Notification::route('mail', $email)->notify(
-                new \App\Notifications\\AccommodationAvailabilityConfirmedNotification([
+                new AccommodationAvailabilityConfirmedNotification([
                     'customer_name' => trim((string) ($booking->first_name ?? '').' '.(string) ($booking->last_name ?? '')),
                     'property_name' => (string) ($booking->hotel_name ?? 'Accommodation'),
                     'reference' => $reference,
