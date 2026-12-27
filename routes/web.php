@@ -16,7 +16,6 @@ use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
-use App\Http\Controllers\Admin\HouseAdminController;
 use App\Http\Controllers\Admin\HotelRateSheetController;
 use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
 use App\Http\Controllers\ModulePageController;
@@ -32,10 +31,10 @@ Route::post('/flights/nuitee/services', [NuiteeFlightCheckoutController::class, 
 Route::get('/flights/nuitee/payment-choice/{checkout}', [NuiteeFlightCheckoutController::class, 'paymentChoice'])->middleware('throttle:30,1')->name('customer.flights.nuitee.payment-choice');
 Route::post('/flights/nuitee/pay/{checkout}', [NuiteeFlightCheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('customer.flights.nuitee.pay');
 Route::get('/flights/nuitee/confirmation/{checkout}', [NuiteeFlightCheckoutController::class, 'confirmation'])->middleware('throttle:30,1')->name('customer.flights.nuitee.confirmation');
-Route::get('/{module}', ModulePageController::class)->where('module', 'houses|hotels|vacation-rentals|flights|tours')->name('travel.module');
-Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|houses|tours|cars')->middleware('throttle:15,1')->name('travel.search');
+Route::get('/{module}', ModulePageController::class)->where('module', 'hotels|vacation-rentals|flights|tours')->name('travel.module');
+Route::get('/search/{module}', TravelSearchController::class)->where('module', 'flights|hotels|vacation-rentals|tours|cars')->middleware('throttle:15,1')->name('travel.search');
 Route::get('/details/{module}/{id}', [TravelDetailController::class, 'show'])
-    ->where(['module' => 'hotels|vacation-rentals|houses|tours|cars', 'id' => '[0-9]+'])
+    ->where(['module' => 'hotels|vacation-rentals|tours|cars', 'id' => '[0-9]+'])
     ->name('travel.detail');
 
 Route::middleware('guest')->group(function (): void {
@@ -107,13 +106,6 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::post('/inventory/hotel-contracts', [ManagedInventoryController::class, 'storeContract'])->name('inventory.contracts.store');
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
     Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
-    Route::get('/houses', [HouseAdminController::class, 'index'])->name('houses.index');
-    Route::get('/houses/create', [HouseAdminController::class, 'create'])->name('houses.create');
-    Route::post('/houses', [HouseAdminController::class, 'store'])->name('houses.store');
-    Route::get('/houses/{id}', [HouseAdminController::class, 'edit'])->whereNumber('id')->name('houses.edit');
-    Route::put('/houses/{id}', [HouseAdminController::class, 'update'])->whereNumber('id')->name('houses.update');
-    Route::delete('/houses/{id}/images/{imageId}', [HouseAdminController::class, 'destroyImage'])->whereNumber('id')->whereNumber('imageId')->name('houses.images.destroy');
-    Route::put('/houses/{id}/images/{imageId}/cover', [HouseAdminController::class, 'makeCover'])->whereNumber('id')->whereNumber('imageId')->name('houses.images.cover');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{module}/{reference}', [AdminBookingController::class, 'show'])
         ->where(['module' => 'flights|hotels|tours|cars', 'reference' => '[A-Za-z0-9._-]{1,17}'])
