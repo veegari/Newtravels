@@ -7,6 +7,7 @@ use App\Models\FlightBooking;
 use App\Models\HotelBooking;
 use App\Models\TourBooking;
 use App\Notifications\BookingLifecycleNotification;
+use App\Notifications\AccommodationOrderReceivedNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -69,7 +70,7 @@ class BookingLifecycleNotifier
             ];
 
             Notification::route('mail', $email)->notify(
-                new AppNotificationsAccommodationOrderReceivedNotification($details)
+                new AccommodationOrderReceivedNotification($details)
             );
 
             return true;
