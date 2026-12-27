@@ -320,6 +320,16 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
 
     private function bookingCustomer(Request $request): \App\Models\LegacyUser
     {
-        return $request->user() ?? app(GuestBookingIdentity::class)->resolve($request);
+        $authenticated = $request->user();
+
+        // Admin/staff sessions (or inactive customer accounts) must not own customer bookings.
+        if ($authenticated instanceof \App\Models\LegacyUser
+            && (string) $authenticated->status === '1'
+            && $authenticated->user_type === 'Customer'
+            && filled($authenticated->user_id)) {
+            return $authenticated;
+        }
+
+        return app(GuestBookingIdentity::class)->resolve($request);
     }
 }
