@@ -9,6 +9,7 @@ use App\Models\TourBooking;
 use App\Notifications\BookingLifecycleNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 
 class BookingLifecycleNotifier
@@ -79,7 +80,7 @@ class BookingLifecycleNotifier
             );
 
             Notification::route('mail', $email)->notify(
-                new \\App\\Notifications\\BookingInvoiceNotification(
+                new \App\Notifications\BookingInvoiceNotification(
                     $details,
                     $invoiceUrl,
                     $paymentReceived,
