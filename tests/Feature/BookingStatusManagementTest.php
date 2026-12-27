@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\LegacyUser;
 use App\Models\LegacyUserRole;
+use App\Notifications\BookingInvoiceNotification;
 use App\Services\ModuleSuppliers\ModuleSupplierBookingService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Notification;
 use Mockery;
 use Tests\TestCase;
 
