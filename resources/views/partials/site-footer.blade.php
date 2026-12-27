@@ -1,5 +1,5 @@
 @php
-    $siteName = config('app.name', 'Umepata');
+    $siteName = 'Umepata';
     $contactPhone = trim((string) config('umepata.contact.phone'));
     $contactEmail = trim((string) config('umepata.contact.email'));
     // +255695350970 reads better as +255 695 350 970; any other number is shown as it was saved.
