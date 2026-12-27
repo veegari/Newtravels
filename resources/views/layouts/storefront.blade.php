@@ -22,7 +22,6 @@
         <div class="site-container header-inner">
             <a class="site-brand" href="{{ route('home') }}" aria-label="{{ config('app.name', 'Umepata') }} home">
                 <img class="site-logo" src="{{ asset('assets/img/umepata-logo.png') }}" alt="{{ config('app.name', 'Umepata') }}">
-                <span class="brand-copy"><strong>{{ config('app.name', 'Umepata') }}</strong><small>Find it · Book it · Experience it</small></span>
             </a>
             <details class="mobile-menu">
                 <summary aria-label="Open navigation"><span></span><span></span><span></span></summary>
