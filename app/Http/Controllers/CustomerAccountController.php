@@ -135,12 +135,13 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
         ]);
 
         try {
-            Mail::raw(
-                "Hello {$user->first_name},\n\nPlease activate your account using this link:\n{$activationUrl}\n\nIf you did not create this account, you can ignore this email.",
-                function ($message) use ($user) {
-                    $message->to($user->email)->subject('Activate your account');
-                }
-            );
+            Mail::send('emails.customer-activation', [
+                'user' => $user,
+                'activationUrl' => $activationUrl,
+                'ignoreMessage' => 'If you did not create this account, you can ignore this email.',
+            ], function ($message) use ($user) {
+                $message->to($user->email)->subject('Activate your Umepata account');
+            });
         } catch (\Throwable $exception) {
             Log::error('Customer activation email could not be sent.', [
                 'user_id' => $user->user_id,
@@ -179,12 +180,13 @@ class CustomerAccountController extends \Illuminate\Routing\Controller
             ]);
 
             try {
-                Mail::raw(
-                    "Hello {$user->first_name},\n\nPlease activate your account using this link:\n{$activationUrl}\n\nIf you did not request this email, you can ignore it.",
-                    function ($message) use ($user): void {
-                        $message->to($user->email)->subject('Activate your account');
-                    }
-                );
+                Mail::send('emails.customer-activation', [
+                    'user' => $user,
+                    'activationUrl' => $activationUrl,
+                    'ignoreMessage' => 'If you did not request this email, you can ignore it.',
+                ], function ($message) use ($user): void {
+                    $message->to($user->email)->subject('Activate your Umepata account');
+                });
             } catch (\Throwable $exception) {
                 Log::error('Customer activation email could not be resent.', [
                     'user_id' => $user->user_id,
