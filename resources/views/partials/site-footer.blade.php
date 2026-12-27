@@ -42,7 +42,6 @@
                 <h4 class="uf-h">Explore</h4>
                 <ul class="uf-menu">
                     <li><a href="{{ route('travel.module', 'vacation-rentals') }}">Vacation Rentals (bnb)</a></li>
-                    <li><a href="{{ route('travel.module', 'houses') }}">Houses for rent &amp; sale</a></li>
                     <li><a href="{{ route('travel.module', 'hotels') }}">Hotels</a></li>
                     <li><a href="{{ route('travel.module', 'flights') }}">Flights</a></li>
                     <li><a href="{{ route('travel.module', 'tours') }}">Tours &amp; experiences</a></li>
@@ -77,7 +76,7 @@
         @if ($contactPhone !== '' || $contactEmail !== '')
             <div class="uf-side">
                 <h4 class="uf-h">Talk to us</h4>
-                <p class="uf-note">Questions about a stay, a house or a trip? Our team is happy to help.</p>
+                <p class="uf-note">Questions about a stay or a trip? Our team is happy to help.</p>
                 <ul class="uf-contact">
                     @if ($contactPhone !== '')
                         <li>
