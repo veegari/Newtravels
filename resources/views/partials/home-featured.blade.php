@@ -2,7 +2,6 @@
 @php
     $sections = [
         'vacation-rentals' => ['eyebrow' => 'Stay like a local', 'title' => 'Featured vacation rentals', 'lead' => 'Entire homes and apartments by the night, hosted across Tanzania.', 'icon' => 'ts-stays', 'none' => 'No vacation rentals listed yet.', 'all' => 'View all rentals', 'mode' => 'city'],
-        'houses' => ['eyebrow' => 'Find your next home', 'title' => 'Featured houses', 'lead' => 'Houses to rent by the month or to buy, handpicked by our team.', 'icon' => 'ts-stays', 'none' => 'No houses listed yet.', 'all' => 'View all houses', 'mode' => 'purpose'],
         'hotels' => ['eyebrow' => 'Find your stay', 'title' => 'Featured hotels', 'lead' => 'Top-rated hotels in popular cities, at great rates.', 'icon' => 'ts-stays', 'none' => 'No hotels listed yet.', 'all' => 'View all hotels', 'mode' => 'city'],
         'tours' => ['eyebrow' => 'Make it memorable', 'title' => 'Featured tours', 'lead' => 'Day trips, safaris and experiences worth the journey.', 'icon' => 'ts-compass', 'none' => 'No tours listed yet.', 'all' => 'View all tours', 'mode' => 'flat'],
         'cars' => ['eyebrow' => 'Take the road', 'title' => 'Cars for your journey', 'lead' => 'Choose a vehicle and request a rental quote.', 'icon' => 'ts-car', 'none' => 'No cars listed yet.', 'all' => 'Search cars', 'mode' => 'flat'],
