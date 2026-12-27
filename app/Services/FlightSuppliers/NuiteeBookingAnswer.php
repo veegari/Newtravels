@@ -41,7 +41,7 @@ class NuiteeBookingAnswer
         }
 
         $word = strtolower($status);
-        $state = in_array($word, self::FAILED, true) ? 'failed' : ($word === '' || in_array($word, self::CONFIRMED, true) ? 'confirmed' : 'pending');
+        $state = in_array($word, self::FAILED, true) ? 'failed' : (in_array($word, self::CONFIRMED, true) ? 'confirmed' : 'pending');
 
         return ['id' => $id, 'ref' => $ref, 'status' => $status, 'state' => $state, 'pnrs' => array_values(array_unique($pnrs))];
     }
