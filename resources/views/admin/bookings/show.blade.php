@@ -92,6 +92,24 @@
                     <h2 class="h5 fw-bold mb-2">Customer invoice and payment</h2>
                     <p class="small muted">Send the accommodation invoice through Umepata's Resend email service. This applies to hotel and vacation-rental bookings.</p>
                     @if (!$isPaid && $canManage)
+                        <div class="border rounded p-3 mb-3">
+                            <h3 class="h6 fw-bold mb-1">Availability confirmation</h3>
+                            @if (!empty($bookingData['availability_confirmed_at']))
+                                <div class="alert alert-success small mb-3">Availability was confirmed on {{ $bookingData['availability_confirmed_at'] }}. You can resend updated payment instructions below.</div>
+                            @else
+                                <p class="small muted mb-3">Check availability directly with the property first. Confirming here sends the customer payment instructions but does not mark the booking as paid.</p>
+                            @endif
+                            <form method="POST" action="{{ route('admin.bookings.confirm-accommodation-availability', [$module, $booking->booking_ref_no]) }}" onsubmit="return confirm('Confirm availability and email these payment instructions to the customer? The booking will remain unpaid.')">
+                                @csrf
+                                <label class="form-label fw-semibold" for="payment_instructions">Payment methods and instructions</label>
+                                <textarea class="form-control mb-2" id="payment_instructions" name="payment_instructions" rows="5" required minlength="5" maxlength="5000" placeholder="Enter the approved payment methods, account details, mobile money numbers, and how the customer should identify this booking.">{{ old('payment_instructions', $bookingData['payment_instructions'] ?? '') }}</textarea>
+                                <label class="form-label fw-semibold" for="payment_deadline">Payment deadline (optional)</label>
+                                <input class="form-control mb-3" type="datetime-local" id="payment_deadline" name="payment_deadline" value="{{ old('payment_deadline', !empty($bookingData['payment_deadline']) ? date('Y-m-d\\TH:i', strtotime($bookingData['payment_deadline'])) : '') }}">
+                                <button type="submit" class="btn btn-primary w-100">{{ !empty($bookingData['availability_confirmed_at']) ? 'Resend availability & payment email' : 'Confirm availability & send payment email' }}</button>
+                            </form>
+                        </div>
+                    @endif
+                    @if (!$isPaid && $canManage)
                         <form method="POST" action="{{ route('admin.bookings.mark-accommodation-paid', [$module, $booking->booking_ref_no]) }}" class="mb-3" onsubmit="return confirm('Confirm that you have verified receipt of this payment? The booking will automatically become confirmed and the customer will receive a payment confirmation email with an invoice link.')">
                             @csrf
                             <label class="form-label fw-semibold" for="payment_status">Payment status</label>
