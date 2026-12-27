@@ -224,6 +224,36 @@ class BookingStatusManagementTest extends TestCase
             ->assertSessionHas('status', 'Supplier booking confirmed successfully.');
     }
 
+
+    public function test_booking_manager_can_manually_mark_hotel_booking_paid_and_customer_receives_confirmation_email(): void
+    {
+        LegacyUserRole::query()->forceCreate([
+            'type_name' => 'BookingsManager',
+            'permissions' => json_encode(['bookings' => ['page_access' => true, 'edit' => true]]),
+        ]);
+        $this->insertBooking('hotels_bookings', 'HT-MANUAL-PAID', 'customer-1', 'unpaid', 'pending', [
+            'managed_inventory' => true,
+        ]);
+        Notification::fake();
+
+        $this->actingAs($this->user('BookingsManager', 'manager-1'))
+            ->post('/admin/bookings/hotels/HT-MANUAL-PAID/mark-accommodation-paid', [
+                'payment_status' => 'paid',
+            ])
+            ->assertRedirect('/admin/bookings/hotels/HT-MANUAL-PAID')
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('hotels_bookings', [
+            'booking_ref_no' => 'HT-MANUAL-PAID',
+            'payment_status' => 'paid',
+            'booking_status' => 'confirmed',
+            'payment_gateway' => 'manual',
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        Notification::assertSentOnDemand(BookingInvoiceNotification::class);
+    }
+
     private function insertBooking(
         string $table,
         string $reference,
