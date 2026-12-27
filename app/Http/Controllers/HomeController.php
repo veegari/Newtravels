@@ -14,7 +14,6 @@ class HomeController extends \Illuminate\Routing\Controller
         // Featured listings for the homepage sections, in the order they appear on the page.
         $featured = [
             'vacation-rentals' => $this->safely(fn () => FeaturedListings::vacationRentals(), []),
-            'houses' => $this->safely(fn () => FeaturedListings::houses(), []),
             'hotels' => $this->safely(fn () => FeaturedListings::hotels(), []),
             'tours' => $this->safely(fn () => FeaturedListings::tours(), collect()),
             'cars' => $this->safely(fn () => FeaturedListings::cars(), collect()),
