@@ -20,6 +20,79 @@ class BookingLifecycleNotifier
         'cars' => CarBooking::class,
     ];
 
+
+    public function sendInvoice(string $module, string $reference): bool
+    {
+        return $this->sendAccommodationEmail($module, $reference, false);
+    }
+
+    public function sendPaymentReceived(string $module, string $reference): bool
+    {
+        return $this->sendAccommodationEmail($module, $reference, true);
+    }
+
+    private function sendAccommodationEmail(string $module, string $reference, bool $paymentReceived): bool
+    {
+        try {
+            if ($module !== 'hotels') {
+                return false;
+            }
+
+            $booking = HotelBooking::query()->where('booking_ref_no', $reference)->first();
+            if (! $booking) {
+                return false;
+            }
+
+            $userData = $booking->user_data ?? [];
+            if (is_string($userData)) {
+                $userData = json_decode($userData, true) ?: [];
+            }
+
+            $email = trim((string) ($booking->email ?? (is_array($userData) ? ($userData['email'] ?? '') : '')));
+            if ($email === '') {
+                $email = trim((string) DB::table('users')->where('user_id', $booking->user_id)->value('email'));
+            }
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return false;
+            }
+
+            $bookingData = $booking->booking_data ?? [];
+            if (is_string($bookingData)) {
+                $bookingData = json_decode($bookingData, true) ?: [];
+            }
+
+            $details = [
+                'customer_name' => trim((string) ($booking->first_name ?? ($userData['first_name'] ?? '')).' '.(string) ($booking->last_name ?? ($userData['last_name'] ?? ''))),
+                'property_name' => (string) ($booking->hotel_name ?? 'Accommodation'),
+                'reference' => $reference,
+                'amount' => trim((string) ($booking->currency_markup ?? $booking->currency_original ?? '').' '.(string) ($booking->price_markup ?? '')),
+                'checkin' => (string) ($booking->checkin ?? ''),
+                'checkout' => (string) ($booking->checkout ?? ''),
+                'payment_status' => (string) ($booking->payment_status ?? 'unpaid'),
+                'booking_status' => (string) ($booking->booking_status ?? 'pending'),
+            ];
+
+            $invoiceUrl = URL::temporarySignedRoute(
+                'customer.bookings.invoice.public',
+                now()->addDays(30),
+                ['module' => 'hotels', 'reference' => $reference],
+            );
+
+            Notification::route('mail', $email)->notify(
+                new \\App\\Notifications\\BookingInvoiceNotification(
+                    $details,
+                    $invoiceUrl,
+                    $paymentReceived,
+                )
+            );
+
+            return true;
+        } catch (Throwable $exception) {
+            report($exception);
+            return false;
+        }
+    }
+
     public function send(string $module, string $reference, string $subject, string $message): void
     {
         try {
