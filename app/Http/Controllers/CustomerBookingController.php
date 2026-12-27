@@ -65,7 +65,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             'module' => $module,
         ]);
     }
-    public function store(string $module, Request $request, LegacyBookingCreationService $creator): RedirectResponse
+    public function store(string $module, Request $request, LegacyBookingCreationService $creator, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $customer = $this->bookingCustomer($request);
 
@@ -115,12 +115,16 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
             throw ValidationException::withMessages(['quote' => $exception->getMessage()]);
         }
 
+        if ($module === 'hotels') {
+            $notifier->sendOrderReceived($module, (string) $booking->booking_ref_no);
+        }
+
         return redirect()->route('customer.bookings.show', [$module, $booking->booking_ref_no])
             ->with('status', 'Your booking request has been saved. Payment is not yet confirmed.');
     }
 
 
-    public function storeRoomCategory(Request $request, \App\Services\HotelRoomCategoryBookingService $bookings): RedirectResponse
+    public function storeRoomCategory(Request $request, \App\Services\HotelRoomCategoryBookingService $bookings, \App\Services\BookingLifecycleNotifier $notifier): RedirectResponse
     {
         $customer = $this->bookingCustomer($request);
         $validated = $request->validate([
@@ -165,6 +169,8 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
         } catch (\Throwable $exception) {
             report($exception);
         }
+
+        $notifier->sendOrderReceived('hotels', (string) $booking->booking_ref_no);
 
         return redirect()->route('customer.bookings.show', ['hotels', $booking->booking_ref_no])
             ->with('status', 'Your booking request has been received. We will confirm availability before arranging payment.');
