@@ -266,13 +266,64 @@ class FlightCardPaymentTest extends TestCase
         $this->pay()->assertStatus(202)->assertJsonPath('status', 'retry');
     }
 
-    public function test_a_booking_answer_with_no_reference_is_not_shown_as_a_confirmed_ticket(): void
+    public function test_the_booking_reference_is_found_wherever_nuitee_puts_it_in_the_answer(): void
+    {
+        $answers = [
+            'a single booking object' => ['data' => ['bookingId' => 'bk-9', 'bookingRef' => 'UMP-4821', 'airlineLocators' => [['airlinePnr' => 'QX7R2P']]]],
+            'fields at the top' => ['bookingId' => 'bk-9', 'bookingRef' => 'UMP-4821', 'airlineLocators' => [['airlinePnr' => 'QX7R2P']]],
+            'inside a booking object' => ['data' => [['booking' => ['bookingId' => 'bk-9', 'bookingRef' => 'UMP-4821'], 'airlineLocators' => [['airlinePnr' => 'QX7R2P']]]]],
+        ];
+
+        foreach ($answers as $label => $answer) {
+            $this->checkout();
+            $this->stripeSays('requires_capture');
+            $this->airlineBooks($answer);
+
+            $this->pay()->assertOk()->assertJsonPath('status', 'booked');
+            $this->get(route('customer.flights.nuitee.confirmation', self::KEY))->assertSee('UMP-4821')->assertSee('Your flight is booked', false);
+            $this->assertSame('UMP-4821', session('nuitee_checkout.'.self::KEY.'.booking.ref'), $label);
+            $this->app->forgetInstance(NuiteeClient::class);
+        }
+    }
+
+    public function test_a_successful_booking_answer_that_is_not_understood_still_ends_on_the_confirmation_never_on_an_error(): void
     {
         $this->checkout();
         $this->stripeSays('succeeded');
-        $this->airlineBooks(['data' => [['status' => 'CONFIRMED']]]);
+        $this->airlineBooks(['data' => [['message' => 'Booking created', 'confirmationCode' => 'ZZ1']]]);
 
-        $this->pay()->assertStatus(202)->assertJsonPath('status', 'retry');
+        $this->pay()->assertOk()->assertJsonPath('status', 'booked');
+
+        // No reference could be read, so the page says so and gives the prebook id to quote, instead of showing a failure.
+        $this->get(route('customer.flights.nuitee.confirmation', self::KEY))
+            ->assertOk()
+            ->assertSee('Your reference')
+            ->assertSee('We could not show your booking reference on this page')
+            ->assertSee('pre-1');
+    }
+
+    public function test_a_booking_that_the_airline_has_not_confirmed_yet_says_so_and_never_asks_for_a_second_payment(): void
+    {
+        $this->checkout();
+        $this->stripeSays('succeeded');
+        $this->airlineBooks(['data' => [['bookingId' => 'bk-9', 'bookingRef' => 'UMP-4821', 'status' => 'PROCESSING', 'airlineLocators' => []]]]);
+
+        $this->pay()->assertOk()->assertJsonPath('status', 'booked');
+
+        $this->get(route('customer.flights.nuitee.confirmation', self::KEY))
+            ->assertOk()
+            ->assertSee('Your booking is being confirmed')
+            ->assertSee('UMP-4821')
+            ->assertSee('Please do not pay again');
+    }
+
+    public function test_an_answer_that_says_the_booking_failed_is_treated_as_a_failure_even_with_a_2xx_status(): void
+    {
+        $this->checkout();
+        $this->stripeSays('succeeded');
+        $this->airlineBooks(['data' => [['bookingId' => 'bk-9', 'status' => 'FAILED']]]);
+
+        $this->pay()->assertStatus(409)->assertJsonPath('status', 'failed');
         $this->get(route('customer.flights.nuitee.confirmation', self::KEY))->assertNotFound();
     }
 

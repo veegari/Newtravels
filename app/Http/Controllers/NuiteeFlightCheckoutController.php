@@ -3,6 +3,7 @@
 namespace App\Http\Controllers {
 
 use App\Notifications\FlightBookedNotification;
+use App\Services\FlightSuppliers\NuiteeBookingAnswer;
 use App\Services\FlightSuppliers\NuiteeClient;
 use App\Services\FlightSuppliers\StripePaymentCheck;
 use Illuminate\Http\JsonResponse;
@@ -363,13 +364,6 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
                 'prebookId' => $state['prebook_id'],
                 'payment' => ['method' => 'TRANSACTION_ID', 'transactionId' => $state['transaction_id']],
             ], true);
-            $booked = data_get($response, 'data.0', []);
-            $bookingId = trim((string) data_get($booked, 'bookingId', ''));
-            $bookingRef = trim((string) data_get($booked, 'bookingRef', ''));
-            if ($bookingId === '' && $bookingRef === '') {
-                // The airline answered "created" without saying which booking. Do not claim a ticket we cannot point to.
-                throw new \RuntimeException('Nuitee confirmed the booking without a booking reference.');
-            }
         } catch (Throwable $exception) {
             report($exception);
             $http = (int) $exception->getCode();
@@ -386,18 +380,23 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             $lock?->release();
         }
 
+        // A 2xx answer means Nuitee holds a booking, whatever shape it came in. Read it tolerantly; never show a paid traveller a failure for it.
+        $answer = NuiteeBookingAnswer::from($response);
+        if ($answer['state'] === 'failed') {
+            Log::warning('nuitee.flight_booking_answer_failed', ['prebook_id' => $state['prebook_id'], 'status' => $answer['status']]);
+            $state['payment_status'] = 'failed';
+            session()->put('nuitee_checkout.'.$checkout, $state);
+            return $this->payReply('failed', $this->failedMessage(), 409);
+        }
+        if ($answer['id'] === '' && $answer['ref'] === '') {
+            // Not understood: write down only the layout of the answer (no values) so it can be matched exactly next time.
+            Log::warning('nuitee.flight_booking_answer_not_understood', ['prebook_id' => $state['prebook_id'], 'shape' => NuiteeBookingAnswer::shape($response)]);
+        }
+
         $state['payment_status'] = 'booked';
-        $state['booking'] = [
-            'id' => $bookingId,
-            'ref' => $bookingRef,
-            'status' => (string) data_get($booked, 'status', ''),
-            'pnrs' => collect((array) data_get($booked, 'airlineLocators', []))
-                ->map(fn ($locator) => trim((string) data_get($locator, 'airlinePnr', '')))
-                ->filter()->unique()->values()->all(),
-            'booked_at' => now()->timestamp,
-        ];
+        $state['booking'] = $answer + ['booked_at' => now()->timestamp];
         session()->put('nuitee_checkout.'.$checkout, $state);
-        Log::info('nuitee.flight_booked', ['prebook_id' => $state['prebook_id'], 'booking_id' => $bookingId, 'booking_ref' => $bookingRef]);
+        Log::info('nuitee.flight_booked', ['prebook_id' => $state['prebook_id'], 'booking_id' => $answer['id'], 'booking_ref' => $answer['ref'], 'status' => $answer['status']]);
         $this->tellTheTeam($state);
 
         return $this->payReply('booked', 'Your flight is booked.', 200, ['redirect' => route('customer.flights.nuitee.confirmation', ['checkout' => $checkout])]);
@@ -416,6 +415,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'currency' => $state['currency'],
             'extras' => $this->chosenExtras($state),
             'booking' => $state['booking'],
+            'prebookId' => (string) ($state['prebook_id'] ?? ''),
         ]);
     }
 
@@ -493,6 +493,7 @@ class NuiteeFlightCheckoutController extends \Illuminate\Routing\Controller
             'Route' => $route,
             'Travellers' => (string) $state['passenger_count'],
             'Paid by card' => $state['currency'].' '.number_format((float) $state['price'], 2),
+            'Nuitee status' => (string) ($state['booking']['status'] ?? ''),
             'Nuitee booking id' => (string) $state['booking']['id'],
             'Nuitee booking reference' => (string) $state['booking']['ref'],
             'Airline booking reference (PNR)' => implode(', ', $state['booking']['pnrs']),

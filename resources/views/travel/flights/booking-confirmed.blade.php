@@ -13,7 +13,8 @@
     $fareTotal = (float) $total - collect($extras)->sum(fn ($extra) => $extra['price'] ?? 0);
     $extraIcon = fn (string $type) => match ($type) { 'SEAT' => 'ck-seat', 'BAGGAGE' => 'ck-bag', default => 'ck-ticket' };
     $extraLabel = fn (string $type) => match ($type) { 'SEAT' => 'Seat', 'BAGGAGE' => 'Extra baggage', default => ucfirst(strtolower($type)) };
-    $reference = $booking['ref'] !== '' ? $booking['ref'] : $booking['id'];
+    $reference = ($booking['ref'] ?? '') !== '' ? $booking['ref'] : ($booking['id'] ?? '');
+    $pending = ($booking['state'] ?? 'confirmed') === 'pending';
 @endphp
 
 @section('content')
@@ -24,22 +25,29 @@
             <span class="ck-done-mark" aria-hidden="true"><svg class="ck-i"><use href="#ck-check"/></svg></span>
             <div>
                 <p>{{ $routeText }}</p>
-                <h1>Your flight is booked</h1>
+                <h1>{{ $pending ? 'Your booking is being confirmed' : 'Your flight is booked' }}</h1>
             </div>
         </header>
 
         <div class="ck-grid">
             <div class="ck-main">
                 <section class="ck-card ck-done-card" aria-labelledby="done-ref">
-                    <p class="ck-eyebrow" id="done-ref">Booking reference</p>
-                    <strong class="ck-done-ref">{{ $reference }}</strong>
+                    <p class="ck-eyebrow" id="done-ref">{{ $reference !== '' ? 'Booking reference' : 'Your reference' }}</p>
+                    <strong class="ck-done-ref">{{ $reference !== '' ? $reference : $prebookId }}</strong>
                     @if(count($booking['pnrs']) > 0)
                         <dl class="ck-done-pnr">
                             <dt>Airline booking {{ count($booking['pnrs']) === 1 ? 'reference' : 'references' }}</dt>
                             <dd>{{ implode(' · ', $booking['pnrs']) }}</dd>
                         </dl>
                     @endif
-                    <p class="ck-note">Keep this reference. You will need it if you contact us about this booking. Your confirmation is sent to the contact email you entered.</p>
+                    @if($pending)
+                        <p class="ck-note">Your payment is accepted and the airline is still confirming your ticket. You will get an email when it is done. Please do not pay again.</p>
+                    @endif
+                    @if($reference === '')
+                        <p class="ck-note">We could not show your booking reference on this page. It is in your confirmation email. If you contact us, quote the reference above.</p>
+                    @else
+                        <p class="ck-note">Keep this reference. You will need it if you contact us about this booking. Your confirmation is sent to the contact email you entered.</p>
+                    @endif
                 </section>
 
                 @include('travel.flights.partials.checkout-ticket', ['quote' => $quote])
