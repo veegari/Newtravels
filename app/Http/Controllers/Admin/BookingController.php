@@ -98,8 +98,8 @@ class BookingController extends \Illuminate\Routing\Controller
         string $reference,
         Request $request,
         LegacyBookingRepository $bookings,
-        \\App\\Services\\BookingLifecycleNotifier $notifier,
-        \\App\\Services\\BookingAuditTrail $audit,
+        \App\Services\\BookingLifecycleNotifier $notifier,
+        \App\Services\\BookingAuditTrail $audit,
     ): RedirectResponse {
         $this->authorizeStaff('viewAny', FlightBooking::class);
         abort_unless($module === 'hotels', 404);
