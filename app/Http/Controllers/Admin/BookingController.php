@@ -15,6 +15,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -88,6 +89,109 @@ class BookingController extends \Illuminate\Routing\Controller
             'auditEvents' => Schema::hasTable('booking_audit_events')
                 ? DB::table('booking_audit_events')->where('module', $module)->where('booking_reference', $reference)->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get()
                 : collect(),
+        ]);
+    }
+
+
+    public function markHotelBookingPaid(
+        string $module,
+        string $reference,
+        LegacyBookingRepository $bookings,
+        \\App\\Services\\BookingLifecycleNotifier $notifier,
+        \\App\\Services\\BookingAuditTrail $audit,
+    ): RedirectResponse {
+        $this->authorizeStaff('viewAny', FlightBooking::class);
+        abort_unless($module === 'hotels', 404);
+
+        $booking = $bookings->findForAdmin($module, $reference);
+        Gate::authorize('update', $booking);
+
+        $request = request();
+        $request->validate(['payment_status' => ['required', 'in:paid']]);
+
+        $result = DB::transaction(function () use ($booking, $reference): array {
+            $locked = $booking::query()
+                ->where('booking_ref_no', $reference)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((string) $locked->payment_status === 'paid') {
+                return ['changed' => false, 'booking' => $locked];
+            }
+
+            abort_unless((string) $locked->payment_status === 'unpaid', 422, 'Only unpaid accommodation bookings can be manually marked as paid.');
+
+            $data = $this->bookingData($locked);
+            $data['payment_confirmation_method'] = 'manual_admin';
+            $data['payment_confirmed_at'] = now()->toIso8601String();
+            $data['manual_payment_marked_at'] = now()->toIso8601String();
+            $data['manual_payment_marked_by'] = (string) Auth::user()->getAuthIdentifier();
+
+            $locked->forceFill([
+                'payment_status' => 'paid',
+                'booking_status' => 'confirmed',
+                'payment_gateway' => 'manual',
+                'payment_date' => now()->toDateString(),
+                'booking_data' => json_encode($data, JSON_THROW_ON_ERROR),
+            ])->save();
+
+            return ['changed' => true, 'booking' => $locked];
+        });
+
+        if ($result['changed']) {
+            $audit->record(
+                $module,
+                $reference,
+                'payment.manually_confirmed',
+                'Staff manually recorded accommodation payment and confirmed the booking.',
+                'unpaid',
+                'paid',
+                ['gateway' => 'manual', 'amount' => $result['booking']->price_markup, 'currency' => $result['booking']->currency_markup],
+                'staff',
+                (string) Auth::user()->getAuthIdentifier(),
+            );
+
+            $notifier->sendPaymentReceived($module, $reference);
+            return redirect()->route('admin.bookings.show', [$module, $reference])
+                ->with('status', 'Payment recorded, booking confirmed, and the customer payment confirmation email sent.');
+        }
+
+        return redirect()->route('admin.bookings.show', [$module, $reference])
+            ->with('status', 'This booking is already marked as paid. No duplicate payment email was sent.');
+    }
+
+    public function sendAccommodationInvoice(
+        string $module,
+        string $reference,
+        LegacyBookingRepository $bookings,
+        \\App\\Services\\BookingLifecycleNotifier $notifier,
+    ): RedirectResponse {
+        $this->authorizeStaff('viewAny', FlightBooking::class);
+        abort_unless($module === 'hotels', 404);
+
+        $booking = $bookings->findForAdmin($module, $reference);
+        Gate::authorize('update', $booking);
+
+        if (! $notifier->sendInvoice($module, $reference)) {
+            return back()->withErrors(['invoice' => 'The invoice email could not be sent. Check that the booking has a valid customer email address and Resend is configured.']);
+        }
+
+        return redirect()->route('admin.bookings.show', [$module, $reference])
+            ->with('status', 'Booking invoice emailed to the customer.');
+    }
+
+    public function publicAccommodationInvoice(
+        string $module,
+        string $reference,
+        LegacyBookingRepository $bookings,
+    ): View {
+        abort_unless($module === 'hotels', 404);
+        $booking = $bookings->findForAdmin($module, $reference);
+
+        return view('emails.booking-invoice-page', [
+            'booking' => $booking,
+            'module' => $module,
+            'bookingData' => $this->bookingData($booking),
         ]);
     }
 
