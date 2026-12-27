@@ -13,7 +13,7 @@
         :root{--ink:#172033;--muted:#68758a;--line:#e7ebf2;--bg:#f3f5fd;--primary:#0b2443;--accent:#f5bd22}
         *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
         a{color:var(--primary);text-decoration:none}.admin-nav{background:#fff;border-bottom:1px solid var(--line)}
-        .brand{font-weight:800;font-size:1.2rem;color:var(--primary)}.brand-mark{display:inline-grid;place-items:center;background:var(--accent);color:var(--primary);width:32px;height:32px;border-radius:9px;margin-right:8px}
+        .brand img{display:block;width:190px;height:auto;max-height:48px;object-fit:contain}
         .main{padding:32px 0 56px}.card-panel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(22,39,66,.04)}
         .eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
         .page-title{font-size:1.55rem;font-weight:800;letter-spacing:-.04em}.muted{color:var(--muted)}
@@ -34,7 +34,7 @@
 <body>
 <nav class="navbar admin-nav">
     <div class="container d-flex justify-content-between align-items-center">
-        <a class="brand d-flex align-items-center" href="{{ route('admin.bookings.index') }}"><span class="brand-mark">U</span>{{ config('app.name', 'Umepata') }} <span class="ms-2 muted fw-semibold small">Administration</span></a>
+        <a class="brand d-flex align-items-center gap-2" href="{{ route('admin.bookings.index') }}" aria-label="Umepata administration"><img src="{{ asset('assets/img/umepata-logo.png') }}" alt="Umepata"><span class="ms-1 muted fw-semibold small">Administration</span></a>
         <div class="d-flex align-items-center gap-3"><a class="fw-semibold small" href="{{ route('admin.dashboard') }}">Dashboard</a><a class="fw-semibold small" href="{{ route('admin.customers.index') }}">Customers</a><a class="fw-semibold small" href="{{ route('admin.suppliers.index') }}">Suppliers</a><a class="fw-semibold small" href="{{ route('admin.whatsapp.index') }}">WhatsApp</a><a class="fw-semibold small" href="{{ route('admin.inventory.index', 'hotels') }}">Hotels</a><a class="fw-semibold small" href="{{ route('admin.inventory.index', ['hotels', 'type' => 'vacation-rentals']) }}">Vacation rentals</a><a class="fw-semibold small" href="{{ route('admin.inventory.index', 'tours') }}">Tours</a><a class="fw-semibold small" href="{{ route('admin.inventory.index', 'cars') }}">Cars</a><a class="fw-semibold small" href="{{ route('admin.bookings.index') }}">Bookings</a><form method="POST" action="{{ route('customer.logout') }}" class="m-0">@csrf<button class="btn btn-outline-dark btn-sm" type="submit">Sign out</button></form></div>
     </div>
 </nav>
