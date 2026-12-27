@@ -111,6 +111,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/inventory/hotel-contracts/{contractId}', [ManagedInventoryController::class, 'updateContract'])->whereNumber('contractId')->name('inventory.contracts.update');
     Route::put('/inventory/hotels/{hotelId}/rates/{rateId}', [ManagedInventoryController::class, 'updateRate'])->whereNumber('hotelId')->whereNumber('rateId')->name('inventory.rates.update');
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings/{module}/{reference}/confirm-accommodation-availability', [AdminBookingController::class, 'confirmAccommodationAvailability'])
+        ->where(['module' => 'hotels', 'reference' => '[A-Za-z0-9._-]{1,17}'])
+        ->middleware('throttle:5,1')
+        ->name('bookings.confirm-accommodation-availability');
     Route::post('/bookings/{module}/{reference}/mark-accommodation-paid', [AdminBookingController::class, 'markHotelBookingPaid'])
         ->where(['module' => 'hotels', 'reference' => '[A-Za-z0-9._-]{1,17}'])
         ->middleware('throttle:5,1')
