@@ -26,7 +26,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     {
         $customer = $this->bookingCustomer(request());
         $booking = $bookings->findForCustomer($module, $reference, $customer);
-        Gate::authorize('view', $booking);
+        Gate::forUser($customer)->authorize('view', $booking);
 
         $bookingData = $booking->booking_data ?? [];
         if (is_string($bookingData)) {
@@ -58,7 +58,7 @@ class CustomerBookingController extends \Illuminate\Routing\Controller
     {
         $customer = $this->bookingCustomer(request());
         $booking = $bookings->findForCustomer($module, $reference, $customer);
-        Gate::authorize('view', $booking);
+        Gate::forUser($customer)->authorize('view', $booking);
 
         return view('customer.bookings.invoice', [
             'booking' => $booking,
