@@ -19,12 +19,11 @@ class TravelSearchController extends \Illuminate\Routing\Controller
 {
     public function __invoke(string $module, Request $request): View
     {
-        abort_unless(in_array($module, ['flights', 'hotels', 'vacation-rentals', 'houses', 'tours', 'cars'], true), 404);
+        abort_unless(in_array($module, ['flights', 'hotels', 'vacation-rentals', 'tours', 'cars'], true), 404);
 
         return match ($module) {
             'hotels' => $this->hotels($request),
             'vacation-rentals' => $this->vacationRentals($request),
-            'houses' => $this->houses($request),
             'tours' => $this->tours($request),
             'cars' => $this->cars($request),
             default => $this->flights($request),
