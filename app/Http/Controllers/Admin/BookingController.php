@@ -15,7 +15,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -106,8 +105,7 @@ class BookingController extends \Illuminate\Routing\Controller
         $booking = $bookings->findForAdmin($module, $reference);
         Gate::authorize('update', $booking);
 
-        $request = request();
-        $request->validate(['payment_status' => ['required', 'in:paid']]);
+        request()->validate(['payment_status' => ['required', 'in:paid']]);
 
         $result = DB::transaction(function () use ($booking, $reference): array {
             $locked = $booking::query()
@@ -151,9 +149,11 @@ class BookingController extends \Illuminate\Routing\Controller
                 (string) Auth::user()->getAuthIdentifier(),
             );
 
-            $notifier->sendPaymentReceived($module, $reference);
+            $emailSent = $notifier->sendPaymentReceived($module, $reference);
             return redirect()->route('admin.bookings.show', [$module, $reference])
-                ->with('status', 'Payment recorded, booking confirmed, and the customer payment confirmation email sent.');
+                ->with($emailSent ? 'status' : 'warning', $emailSent
+                    ? 'Payment recorded, booking confirmed, and the customer payment confirmation email sent.'
+                    : 'Payment was recorded and the booking confirmed, but the email could not be sent. Use Send / resend invoice by email after checking the customer email and Resend configuration.');
         }
 
         return redirect()->route('admin.bookings.show', [$module, $reference])
