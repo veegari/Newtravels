@@ -83,7 +83,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_can_register_and_receives_an_activation_message(): void
     {
-        Mail::shouldReceive('raw')->once();
+        Mail::shouldReceive('send')->once();
 
         $response = $this->post(route('customer.signup.submit'), [
             'first_name' => 'Asha',
@@ -352,7 +352,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_pending_customer_can_request_a_new_activation_email(): void
     {
-        Mail::shouldReceive('raw')->once();
+        Mail::shouldReceive('send')->once();
         $user = LegacyUser::query()->create([
             'user_id' => '20261211123456132', 'first_name' => 'Asha', 'last_name' => 'Mushi',
             'email' => 'resend@example.test', 'email_code' => '123456',
