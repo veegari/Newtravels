@@ -80,6 +80,51 @@ class BookingLifecycleNotifier
         }
     }
 
+
+    public function sendAvailabilityConfirmed(string $module, string $reference): bool
+    {
+        try {
+            if ($module !== 'hotels') {
+                return false;
+            }
+            $booking = HotelBooking::query()->where('booking_ref_no', $reference)->first();
+            if (! $booking) {
+                return false;
+            }
+            $userData = $booking->user_data ?? [];
+            if (is_string($userData)) {
+                $userData = json_decode($userData, true) ?: [];
+            }
+            $email = trim((string) ($booking->email ?? (is_array($userData) ? ($userData['email'] ?? '') : '')));
+            if ($email === '') {
+                $email = trim((string) DB::table('users')->where('user_id', $booking->user_id)->value('email'));
+            }
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return false;
+            }
+            $data = $booking->booking_data ?? [];
+            if (is_string($data)) {
+                $data = json_decode($data, true) ?: [];
+            }
+            Notification::route('mail', $email)->notify(
+                new \\App\\Notifications\\AccommodationAvailabilityConfirmedNotification([
+                    'customer_name' => trim((string) ($booking->first_name ?? '').' '.(string) ($booking->last_name ?? '')),
+                    'property_name' => (string) ($booking->hotel_name ?? 'Accommodation'),
+                    'reference' => $reference,
+                    'amount' => trim((string) ($booking->currency_markup ?? $booking->currency_original ?? '').' '.(string) ($booking->price_markup ?? '')),
+                    'checkin' => (string) ($booking->checkin ?? ''),
+                    'checkout' => (string) ($booking->checkout ?? ''),
+                    'payment_instructions' => (string) ($data['payment_instructions'] ?? ''),
+                    'payment_deadline' => (string) ($data['payment_deadline'] ?? ''),
+                ])
+            );
+            return true;
+        } catch (Throwable $exception) {
+            report($exception);
+            return false;
+        }
+    }
+
     public function sendInvoice(string $module, string $reference): bool
     {
         return $this->sendAccommodationEmail($module, $reference, false);
