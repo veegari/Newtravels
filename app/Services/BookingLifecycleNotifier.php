@@ -22,6 +22,63 @@ class BookingLifecycleNotifier
     ];
 
 
+
+    public function sendOrderReceived(string $module, string $reference): bool
+    {
+        try {
+            if ($module !== 'hotels') {
+                return false;
+            }
+
+            $booking = HotelBooking::query()->where('booking_ref_no', $reference)->first();
+            if (! $booking) {
+                return false;
+            }
+
+            $userData = $booking->user_data ?? [];
+            if (is_string($userData)) {
+                $userData = json_decode($userData, true) ?: [];
+            }
+            $email = trim((string) ($booking->email ?? (is_array($userData) ? ($userData['email'] ?? '') : '')));
+            if ($email === '') {
+                $email = trim((string) DB::table('users')->where('user_id', $booking->user_id)->value('email'));
+            }
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return false;
+            }
+
+            $bookingData = $booking->booking_data ?? [];
+            if (is_string($bookingData)) {
+                $bookingData = json_decode($bookingData, true) ?: [];
+            }
+            $roomData = $booking->room_data ?? [];
+            if (is_string($roomData)) {
+                $roomData = json_decode($roomData, true) ?: [];
+            }
+            $firstRoom = is_array($roomData) ? ($roomData[0] ?? []) : [];
+            $details = [
+                'customer_name' => trim((string) ($booking->first_name ?? '').' '.(string) ($booking->last_name ?? '')),
+                'property_name' => (string) ($booking->hotel_name ?? 'Accommodation'),
+                'room_name' => (string) ($firstRoom['room_name'] ?? ($bookingData['room_category'] ?? '')),
+                'reference' => $reference,
+                'amount' => trim((string) ($booking->currency_markup ?? $booking->currency_original ?? '').' '.(string) ($booking->price_markup ?? '')),
+                'checkin' => (string) ($booking->checkin ?? ''),
+                'checkout' => (string) ($booking->checkout ?? ''),
+                'guest_count' => (int) ($booking->adults ?? 0) + (int) ($booking->childs ?? 0),
+                'room_count' => (int) ($bookingData['quantity'] ?? ($firstRoom['room_qaunitity'] ?? 1)),
+            ];
+
+            Notification::route('mail', $email)->notify(
+                new AppNotificationsAccommodationOrderReceivedNotification($details)
+            );
+
+            return true;
+        } catch (Throwable $exception) {
+            report($exception);
+            return false;
+        }
+    }
+
     public function sendInvoice(string $module, string $reference): bool
     {
         return $this->sendAccommodationEmail($module, $reference, false);
