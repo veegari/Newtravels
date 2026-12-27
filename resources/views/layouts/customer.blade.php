@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'My Account') — {{ config('app.name', 'Umepata') }}</title>
+    <title>@yield('title', 'My Account') — Umepata</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
         *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;background:var(--pt-bg);color:var(--pt-ink);min-height:100vh}
         a{color:var(--pt-primary);text-decoration:none}a:hover{color:#31577e}
         .pt-navbar{background:#fff;border-bottom:1px solid var(--pt-line);box-shadow:0 2px 12px rgba(19,35,59,.04)}
-        .pt-brand{font-weight:800;font-size:1.35rem;letter-spacing:-.05em;color:var(--pt-primary)}.pt-brand-mark{display:inline-grid;place-items:center;background:var(--pt-accent);color:var(--pt-primary);width:34px;height:34px;border-radius:10px;margin-right:8px}
+        .pt-brand img{display:block;width:190px;height:auto;max-height:48px;object-fit:contain}
         .pt-nav-link{font-size:.9rem;font-weight:600;color:#526078;padding:.7rem .85rem;border-radius:10px}.pt-nav-link:hover,.pt-nav-link.active{background:#f0f3f8;color:var(--pt-primary)}
         .pt-main{padding:36px 0 64px}.pt-card{background:#fff;border:1px solid var(--pt-line);border-radius:var(--pt-radius);box-shadow:0 8px 30px rgba(22,39,66,.045)}
         .pt-sidebar{padding:18px}.pt-user{padding:16px 12px 20px;border-bottom:1px solid var(--pt-line);margin-bottom:14px}
@@ -42,7 +42,7 @@
 <body>
 <nav class="navbar navbar-expand-lg pt-navbar">
     <div class="container">
-        <a class="navbar-brand pt-brand d-flex align-items-center" href="{{ route('home') }}"><span class="pt-brand-mark">U</span><span>{{ config('app.name', 'Umepata') }}</span></a>
+        <a class="navbar-brand pt-brand d-flex align-items-center" href="{{ route('home') }}" aria-label="Umepata home"><img src="{{ asset('assets/img/umepata-logo.png') }}" alt="Umepata"></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ptNav" aria-controls="ptNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="ptNav">
             <div class="ms-auto d-flex flex-column flex-lg-row align-items-lg-center gap-lg-2 py-3 py-lg-0">
@@ -74,7 +74,7 @@
 </div>
 @endif
 @yield('content')
-<footer class="pt-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>© {{ date('Y') }} {{ config('app.name', 'Umepata') }}</span><span>Secure customer account</span></div></footer>
+<footer class="pt-footer"><div class="container d-flex flex-column flex-sm-row justify-content-between gap-2"><span>© {{ date('Y') }} Umepata</span><span>Secure customer account</span></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
 @livewireScripts
