@@ -21,7 +21,7 @@ class PaymentSettingsController extends \\Illuminate\\Routing\\Controller
             'environment' => (string) config('services.snippe.environment', 'sandbox'),
             'apiKeyConfigured' => filled(config('services.snippe.api_key')),
             'webhookSecretConfigured' => filled(config('services.snippe.webhook_secret')),
-            'webhookUrl' => url('/webhooks/snippe'),
+            'webhookUrl' => url('/api/webhooks/snippe'),
             'webhookReady' => filled(config('services.snippe.webhook_secret')),
         ]);
     }
