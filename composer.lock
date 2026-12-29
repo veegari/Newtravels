@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "714b38b6a2ca54ee5a53fc6675821086",
+    "content-hash": "f8cda3fd002857ff4ebb81553a08f38e",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -2715,16 +2715,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v4.4.12",
+            "version": "v4.4.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "95088069cfd8f648769c4b326395a38b893bf5b0"
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/95088069cfd8f648769c4b326395a38b893bf5b0",
-                "reference": "95088069cfd8f648769c4b326395a38b893bf5b0",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/bc405ddd36eea5f08a60113ea79d3030ba3b9911",
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911",
                 "shasum": ""
             },
             "require": {
@@ -2779,7 +2779,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v4.4.12"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.14"
             },
             "funding": [
                 {
@@ -2787,7 +2787,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T16:18:20+00:00"
+            "time": "2026-12-29T02:38:59+00:00"
         },
         {
             "name": "monolog/monolog",
