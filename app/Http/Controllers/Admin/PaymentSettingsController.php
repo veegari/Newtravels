@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\FlightBooking;
-use App\\Services\\Payments\\SnippeClient;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\View\\View;
+use App\Models\FlightBooking;
+use App\Services\Payments\SnippeClient;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 use Throwable;
 
-class PaymentSettingsController extends \\Illuminate\\Routing\\Controller
+class PaymentSettingsController extends \Illuminate\Routing\Controller
 {
     public function index(): View
     {
