@@ -37,6 +37,15 @@ return [
         'webhook_tolerance' => (int) env('STRIPE_WEBHOOK_TOLERANCE', 300),
     ],
 
+    'snippe' => [
+        'base_url' => env('SNIPPE_BASE_URL', 'https://api.snippe.sh'),
+        'api_key' => env('SNIPPE_API_KEY'),
+        'webhook_secret' => env('SNIPPE_WEBHOOK_SECRET'),
+        'enabled' => (bool) env('SNIPPE_ENABLED', false),
+        'environment' => env('SNIPPE_ENVIRONMENT', 'sandbox'),
+        'webhook_tolerance' => (int) env('SNIPPE_WEBHOOK_TOLERANCE', 300),
+    ],
+
     'whatsapp' => [
         'verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
         'app_secret' => env('WHATSAPP_APP_SECRET'),
