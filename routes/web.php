@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\InventoryContentController;
 use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
+use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HotelRateSheetController;
 use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
@@ -62,6 +63,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/suppliers', [SupplierIntegrationController::class, 'index'])->name('suppliers.index');
     Route::get('/whatsapp', [WhatsAppSettingsController::class, 'index'])->name('whatsapp.index');
+    Route::get('/payments', [PaymentSettingsController::class, 'index'])->name('payments.index');
+    Route::post('/payments/snippe/test-connection', [PaymentSettingsController::class, 'testConnection'])->middleware('throttle:5,1')->name('payments.snippe.test-connection');
     Route::put('/whatsapp', [WhatsAppSettingsController::class, 'update'])->middleware('throttle:10,1')->name('whatsapp.update');
     Route::post('/whatsapp/test-connection', [WhatsAppSettingsController::class, 'testConnection'])->middleware('throttle:5,1')->name('whatsapp.test-connection');
     Route::put('/suppliers/{provider}', [SupplierIntegrationController::class, 'update'])->where('provider', 'ratehawk|duffel|travel_terminus|flightota|welltravel|nuitee')->middleware('throttle:10,1')->name('suppliers.update');
