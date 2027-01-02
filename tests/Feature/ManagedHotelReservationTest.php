@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\LegacyUser;
+use App\Services\AvailabilityFeeds;
 use App\Services\LegacyBookingCreationService;
 use App\Services\ManagedHotelReservationService;
 use App\Services\BookingQuoteService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
@@ -219,6 +221,29 @@ class ManagedHotelReservationTest extends TestCase
             $this->request(),
             app(BookingQuoteService::class),
         );
+    }
+
+    public function test_managed_hotel_quote_rejects_nights_taken_in_the_hotels_ical_calendar_and_accepts_the_others(): void
+    {
+        (require base_path('database/migrations/2027_01_02_000001_create_availability_feeds_table.php'))->up();
+        AvailabilityFeeds::forget();
+        DB::table('availability_feeds')->insert([
+            'hotel_id' => 5, 'room_category_id' => 0, 'url' => Crypt::encryptString('https://calendar.example.test/hotel.ics'), 'enabled' => true,
+            'ranges' => json_encode([['2027-02-11', '2027-02-13']]), 'events_count' => 1,
+            'last_checked_at' => now(), 'last_success_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(ManagedHotelReservationService::class)->quote($this->customer(), $this->request(), app(BookingQuoteService::class));
+            $this->fail('The nights are taken in the hotel calendar, so the quote should have been refused.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        // The same stay when the calendar only has other dates: the quote is issued as before.
+        DB::table('availability_feeds')->update(['ranges' => json_encode([['2027-03-01', '2027-03-04']])]);
+        $issued = app(ManagedHotelReservationService::class)->quote($this->customer(), $this->request(), app(BookingQuoteService::class));
+        $this->assertNotEmpty($issued['quote_token']);
     }
 
     private function customer(): LegacyUser

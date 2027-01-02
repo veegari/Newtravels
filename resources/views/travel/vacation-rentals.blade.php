@@ -117,6 +117,9 @@
                                 @if((float) $rental->cleaning_fee > 0)
                                     <p class="vr-fee">incl. {{ $money((float) $rental->cleaning_fee, $rental->currency) }} cleaning fee</p>
                                 @endif
+                                @if($rental->calendar_checked ?? false)
+                                    <p class="vr-fee">Dates free on the host's calendar</p>
+                                @endif
                                 <a class="vr-primary" href="{{ $link }}">View rental</a>
                             </div>
                         </li>

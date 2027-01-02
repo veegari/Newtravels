@@ -146,6 +146,7 @@ body.umepata-site:has(.vr) { margin: 0; }
 .umepata-site .vr .vr-estimate button { grid-column: 1 / -1; height: 46px; border: 0; border-radius: 14px; background: var(--vr-green); color: #fff; font-size: 14px; font-weight: 700; transition: background-color .15s; }
 .umepata-site .vr .vr-estimate button:hover { background: #0b5236; }
 .umepata-site .vr p.vr-problem { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff1ec; color: #8a2a0c; font-size: 13px; line-height: 1.45; }
+.umepata-site .vr p.vr-good { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #eaf5ee; color: #0d4a2c; font-size: 13px; line-height: 1.45; }
 .umepata-site .vr-quote { margin-top: 14px; }
 .umepata-site .vr-quote dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; }
 .umepata-site .vr-quote dd { font-weight: 600; white-space: nowrap; }

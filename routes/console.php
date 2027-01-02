@@ -192,3 +192,20 @@ Artisan::command('bookings:sync-supplier-status {--limit=100}', function (Suppli
 Schedule::command('bookings:sync-supplier-status --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Artisan::command('availability:refresh {--minutes=10 : Read again calendars last read more than this many minutes ago} {--limit=50 : Most calendars to read in one run}', function () {
+    if (! \App\Services\AvailabilityFeeds::ready()) {
+        $this->info('Availability calendars are not set up yet (the availability_feeds table does not exist). Nothing to do.');
+
+        return 0;
+    }
+
+    $result = \App\Services\AvailabilityFeeds::refreshStale((int) $this->option('minutes'), (int) $this->option('limit'));
+    $this->info("Availability calendars read: {$result['checked']}; updated: {$result['updated']}; with a problem: {$result['failed']}.");
+
+    return 0;
+})->purpose('Read the iCal availability calendars again so searches use recent dates');
+
+Schedule::command('availability:refresh')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

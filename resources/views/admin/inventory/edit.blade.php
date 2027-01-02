@@ -248,6 +248,10 @@ document.addEventListener('DOMContentLoaded', function () {
         @include('admin.inventory.partials.room-category-photos')
     @endif
 
+    @if($module === 'hotels' && ($availabilityReady ?? false))
+        @include('admin.inventory.partials.availability-feeds')
+    @endif
+
     @if($module === 'hotels')
         <section class="card-panel p-3 p-lg-4 mt-4">
             <h2 class="h5 fw-bold">Property amenities</h2>
