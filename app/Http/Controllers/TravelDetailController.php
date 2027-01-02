@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AvailabilityFeeds;
 use App\Services\HotelRoomCategories;
 use App\Services\HouseCatalogue;
 use App\Services\VacationRentalCatalogue;
@@ -77,6 +78,7 @@ class TravelDetailController extends \Illuminate\Routing\Controller
         // Optional price estimate for the dates and guests carried over from the search.
         $stay = null;
         $stayError = null;
+        $availability = AvailabilityFeeds::UNKNOWN;
         $input = request()->query();
         if (filled($input['checkin'] ?? null) || filled($input['checkout'] ?? null)) {
             $check = Validator::make($input, [
@@ -89,6 +91,8 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             } else {
                 $stay = VacationRentalCatalogue::quote($rental, $input['checkin'], $input['checkout'], (int) ($input['guests'] ?? 1))
                     + ['checkin' => $input['checkin'], 'checkout' => $input['checkout'], 'guests' => (int) ($input['guests'] ?? 1)];
+                // The owner's iCal calendar, read again first when it is a few minutes old. 'unknown' means no usable calendar.
+                $availability = AvailabilityFeeds::check($id, $input['checkin'], $input['checkout'], null, 1, true);
             }
         }
 
@@ -96,6 +100,7 @@ class TravelDetailController extends \Illuminate\Routing\Controller
             'rental' => $rental,
             'stay' => $stay,
             'stayError' => $stayError,
+            'availability' => $availability,
             'languages' => DB::table('languages')->where('status', '1')->orderBy('name')->get(['name', 'language_code', 'default']),
             'selectedLanguage' => strtolower((string) request()->query('lang', '')),
         ]);

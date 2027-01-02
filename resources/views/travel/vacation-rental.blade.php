@@ -133,6 +133,11 @@
                             @foreach($stay['problems'] as $problem)
                                 <p class="vr-problem" role="alert">{{ $problem }}</p>
                             @endforeach
+                            @if(($availability ?? 'unknown') === 'unavailable')
+                                <p class="vr-problem" role="alert">Sorry, this place is already booked for some of those dates. Please try other dates, or contact us and we will suggest alternatives.</p>
+                            @elseif(($availability ?? 'unknown') === 'available')
+                                <p class="vr-good">These dates look free on the host's calendar. We still confirm availability with you before the stay is final.</p>
+                            @endif
                             <dl>
                                 <div><dt>{{ $money((float) $rental->nightly_rate) }} × {{ $stay['nights'] }} {{ $stay['nights'] === 1 ? 'night' : 'nights' }}</dt><dd>{{ $money($stay['subtotal']) }}</dd></div>
                                 @if($stay['cleaning_fee'] > 0)<div><dt>Cleaning fee</dt><dd>{{ $money($stay['cleaning_fee']) }}</dd></div>@endif

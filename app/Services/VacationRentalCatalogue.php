@@ -207,14 +207,22 @@ class VacationRentalCatalogue
             ->orderByDesc('hotels.featured')->orderBy('rental.nightly_rate')->orderBy('hotels.id')
             ->limit(100)->get();
 
-        return $rows->map(function (object $row) use ($nights, $fallbackCurrency): object {
-            $row->currency = trim((string) $row->currency) !== '' ? trim((string) $row->currency) : $fallbackCurrency;
-            $row->nights = $nights;
-            $row->subtotal = round((float) $row->nightly_rate * $nights, 2);
-            $row->total = round($row->subtotal + (float) $row->cleaning_fee, 2);
+        // Rentals whose iCal calendar says the dates are taken are left out. A rental without a calendar (or whose
+        // calendar could not be read recently) stays in, and its dates are confirmed by hand as before.
+        $calendar = AvailabilityFeeds::propertyStatuses($rows->pluck('id')->map(fn ($id): int => (int) $id)->all(), $criteria['checkin'], $criteria['checkout']);
 
-            return $row;
-        });
+        return $rows
+            ->reject(fn (object $row): bool => ($calendar[(int) $row->id] ?? null) === AvailabilityFeeds::UNAVAILABLE)
+            ->values()
+            ->map(function (object $row) use ($nights, $fallbackCurrency, $calendar): object {
+                $row->currency = trim((string) $row->currency) !== '' ? trim((string) $row->currency) : $fallbackCurrency;
+                $row->nights = $nights;
+                $row->subtotal = round((float) $row->nightly_rate * $nights, 2);
+                $row->total = round($row->subtotal + (float) $row->cleaning_fee, 2);
+                $row->calendar_checked = ($calendar[(int) $row->id] ?? null) === AvailabilityFeeds::AVAILABLE;
+
+                return $row;
+            });
     }
 
     /** One published rental with its details, amenities and photos, or null. */

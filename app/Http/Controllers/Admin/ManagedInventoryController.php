@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\LegacyUserRole;
+use App\Services\AvailabilityFeeds;
 use App\Services\HotelRateImport;
 use App\Services\HotelRoomCategories;
 use App\Services\HotelRoomEditor;
@@ -109,6 +110,8 @@ class ManagedInventoryController extends \Illuminate\Routing\Controller
             $data['rental'] = VacationRentalCatalogue::details($id);
             $data['kinds'] = VacationRentalCatalogue::KINDS;
             $data['roomCategories'] = HotelRoomCategories::forAdmin($id);
+            $data['availabilityReady'] = AvailabilityFeeds::ready();
+            $data['availabilityFeeds'] = AvailabilityFeeds::forAdmin($id);
             $data['profitCalculator'] = HotelRoomCategories::profitCalculatorForAdmin($id);
             // The room editor: ready when the room tables exist. A room whose form was sent back with messages keeps what was typed.
             $data['roomEditorReady'] = HotelRoomCategories::ready();

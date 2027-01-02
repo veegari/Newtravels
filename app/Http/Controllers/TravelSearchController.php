@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AvailabilityFeeds;
 use App\Services\FlightSuppliers\DuffelClient;
 use App\Services\FlightSuppliers\FlightOfferPresenter;
 use App\Services\FlightSuppliers\FlightOtaClient;
@@ -330,7 +331,13 @@ class TravelSearchController extends \Illuminate\Routing\Controller
                 ->select('hotels.*', 'locations.city as city_name', 'locations.country as country_name')
                 ->orderByDesc('hotels.featured')->orderBy('hotels.hotel_order')->limit(100)->get();
 
+            // Hotels whose own iCal calendar says the dates are taken are left out.
+            $calendar = AvailabilityFeeds::propertyStatuses($hotels->pluck('id')->map(fn ($id): int => (int) $id)->all(), $criteria['checkin'], $criteria['checkout']);
+
             foreach ($hotels as $hotel) {
+                if (($calendar[(int) $hotel->id] ?? null) === AvailabilityFeeds::UNAVAILABLE) {
+                    continue;
+                }
                 $rooms = DB::table('hotels_rooms')
                     ->join('hotels_settings', 'hotels_settings.id', '=', 'hotels_rooms.room_type_id')
                     ->where('hotels_rooms.hotel_id', $hotel->id)

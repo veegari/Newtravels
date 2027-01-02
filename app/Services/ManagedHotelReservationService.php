@@ -265,6 +265,12 @@ class ManagedHotelReservationService
 
     private function availableRooms(array $request, int $capacity, bool $lock): int
     {
+        // The hotel's whole-property iCal calendar, when it has a recently read one. Only what is already stored is used
+        // here (no web request while rows are locked); the scheduled refresh keeps it current.
+        if (AvailabilityFeeds::check((int) $request['hotel_id'], (string) $request['checkin'], (string) $request['checkout']) === AvailabilityFeeds::UNAVAILABLE) {
+            return 0;
+        }
+
         $blockedQuery = DB::table('hotel_room_blocked_dates')
             ->where('room_id', $request['room_id'])
             ->where('blocked_date', '>=', $request['checkin'])

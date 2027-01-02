@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SupplierReconciliationController;
 use App\Http\Controllers\Admin\SupplierIntegrationController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
+use App\Http\Controllers\Admin\AvailabilityFeedAdminController;
 use App\Http\Controllers\Admin\VacationRentalAdminController;
 use App\Http\Controllers\Admin\HotelRateSheetController;
 use App\Http\Controllers\Admin\HotelRoomCategoryAdminController;
@@ -88,6 +89,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/inventory/hotels/{hotelId}/amenities', [InventoryContentController::class, 'updateHotelAmenities'])->whereNumber('hotelId')->name('inventory.hotels.amenities.update');
     Route::put('/inventory/hotels/{hotelId}/vacation-rental', [VacationRentalAdminController::class, 'update'])->whereNumber('hotelId')->name('inventory.vacation-rental.update');
     Route::delete('/inventory/hotels/{hotelId}/vacation-rental', [VacationRentalAdminController::class, 'destroy'])->whereNumber('hotelId')->name('inventory.vacation-rental.destroy');
+    Route::post('/inventory/hotels/{hotelId}/availability-feeds', [AvailabilityFeedAdminController::class, 'store'])->whereNumber('hotelId')->middleware('throttle:20,1')->name('inventory.availability-feeds.store');
+    Route::post('/inventory/hotels/{hotelId}/availability-feeds/{feedId}/refresh', [AvailabilityFeedAdminController::class, 'refresh'])->whereNumber('hotelId')->whereNumber('feedId')->middleware('throttle:20,1')->name('inventory.availability-feeds.refresh');
+    Route::delete('/inventory/hotels/{hotelId}/availability-feeds/{feedId}', [AvailabilityFeedAdminController::class, 'destroy'])->whereNumber('hotelId')->whereNumber('feedId')->name('inventory.availability-feeds.destroy');
     Route::put('/inventory/tours/{tourId}/lists', [InventoryContentController::class, 'updateTourLists'])->whereNumber('tourId')->name('inventory.tours.lists.update');
     Route::post('/inventory/{module}/{id}/gallery', [InventoryContentController::class, 'uploadGallery'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+'])->name('inventory.gallery.store');
     Route::delete('/inventory/{module}/{id}/gallery/{imageId}', [InventoryContentController::class, 'deleteGalleryImage'])->where(['module' => 'hotels|tours|cars', 'id' => '[0-9]+', 'imageId' => '[0-9]+'])->name('inventory.gallery.destroy');

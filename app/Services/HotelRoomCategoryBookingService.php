@@ -55,6 +55,12 @@ class HotelRoomCategoryBookingService
             throw new InvalidArgumentException('The requested room quantity exceeds the listed number of rooms.');
         }
 
+        // The hotel's own iCal calendar (if it gave us one and it was read recently) is checked before the request is taken.
+        // With no usable calendar the request goes through as before and the team confirms the dates by hand.
+        if (AvailabilityFeeds::check($hotelId, $checkin, $checkout, $categoryId, $quantity, true) === AvailabilityFeeds::UNAVAILABLE) {
+            throw new InvalidArgumentException('Sorry, '.trim((string) $category->name).' is not available for those dates. Please choose different dates or contact us.');
+        }
+
         $rackLines = DB::table('hotel_room_rates')->where('category_id', $categoryId)
             ->where('board', $board)->where('occupancy', $occupancy)->get();
         $hasStoForCategory = Schema::hasTable('hotel_room_sto_rates')
